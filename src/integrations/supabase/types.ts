@@ -14,16 +14,1046 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      appointments: {
+        Row: {
+          cancellation_reason: string | null
+          checked_in_at: string | null
+          checked_out_at: string | null
+          clinic_id: string | null
+          confirmed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          doctor_id: string | null
+          duration_minutes: number | null
+          id: string
+          notes: string | null
+          patient_id: string
+          procedure_id: string | null
+          scheduled_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+          type: Database["public"]["Enums"]["appointment_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          cancellation_reason?: string | null
+          checked_in_at?: string | null
+          checked_out_at?: string | null
+          clinic_id?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          doctor_id?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          patient_id: string
+          procedure_id?: string | null
+          scheduled_at: string
+          status?: Database["public"]["Enums"]["appointment_status"]
+          type?: Database["public"]["Enums"]["appointment_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          cancellation_reason?: string | null
+          checked_in_at?: string | null
+          checked_out_at?: string | null
+          clinic_id?: string | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          doctor_id?: string | null
+          duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          patient_id?: string
+          procedure_id?: string | null
+          scheduled_at?: string
+          status?: Database["public"]["Enums"]["appointment_status"]
+          type?: Database["public"]["Enums"]["appointment_type"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_procedure_id_fkey"
+            columns: ["procedure_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string | null
+          table_name: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clinics: {
+        Row: {
+          active: boolean | null
+          address: string
+          city: string
+          created_at: string | null
+          id: string
+          name: string
+          phone: string | null
+          state: string
+          zip_code: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          address: string
+          city: string
+          created_at?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          state: string
+          zip_code?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          address?: string
+          city?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          state?: string
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
+      exams: {
+        Row: {
+          appointment_id: string | null
+          created_at: string | null
+          id: string
+          name: string
+          notes: string | null
+          patient_id: string
+          received_at: string | null
+          requested_at: string | null
+          requested_by: string | null
+          result_url: string | null
+          status: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          patient_id: string
+          received_at?: string | null
+          requested_at?: string | null
+          requested_by?: string | null
+          result_url?: string | null
+          status?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          patient_id?: string
+          received_at?: string | null
+          requested_at?: string | null
+          requested_by?: string | null
+          result_url?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_categories: {
+        Row: {
+          active: boolean | null
+          id: string
+          name: string
+          parent_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Insert: {
+          active?: boolean | null
+          id?: string
+          name: string
+          parent_id?: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Update: {
+          active?: boolean | null
+          id?: string
+          name?: string
+          parent_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_transactions: {
+        Row: {
+          amount: number
+          appointment_id: string | null
+          category_id: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string
+          due_date: string | null
+          id: string
+          installment_number: number | null
+          notes: string | null
+          paid_date: string | null
+          patient_id: string | null
+          payment_method: string | null
+          status: Database["public"]["Enums"]["transaction_status"] | null
+          total_installments: number | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          appointment_id?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description: string
+          due_date?: string | null
+          id?: string
+          installment_number?: number | null
+          notes?: string | null
+          paid_date?: string | null
+          patient_id?: string | null
+          payment_method?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"] | null
+          total_installments?: number | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          appointment_id?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          id?: string
+          installment_number?: number | null
+          notes?: string | null
+          paid_date?: string | null
+          patient_id?: string | null
+          payment_method?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"] | null
+          total_installments?: number | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_transactions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gallery_items: {
+        Row: {
+          after_image_url: string | null
+          before_image_url: string | null
+          created_at: string | null
+          description: string | null
+          has_consent: boolean | null
+          id: string
+          is_public: boolean | null
+          patient_id: string | null
+          procedure_id: string | null
+          taken_at: string | null
+        }
+        Insert: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          has_consent?: boolean | null
+          id?: string
+          is_public?: boolean | null
+          patient_id?: string | null
+          procedure_id?: string | null
+          taken_at?: string | null
+        }
+        Update: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          has_consent?: boolean | null
+          id?: string
+          is_public?: boolean | null
+          patient_id?: string | null
+          procedure_id?: string | null
+          taken_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_items_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gallery_items_procedure_id_fkey"
+            columns: ["procedure_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_card_comments: {
+        Row: {
+          card_id: string
+          content: string
+          created_at: string | null
+          id: string
+          mentions: string[] | null
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          content: string
+          created_at?: string | null
+          id?: string
+          mentions?: string[] | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          content?: string
+          created_at?: string | null
+          id?: string
+          mentions?: string[] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_card_comments_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_card_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_cards: {
+        Row: {
+          assigned_to: string | null
+          column_id: string
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          estimated_value: number | null
+          id: string
+          patient_id: string | null
+          position: number
+          priority: string | null
+          procedure_id: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          column_id: string
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_value?: number | null
+          id?: string
+          patient_id?: string | null
+          position: number
+          priority?: string | null
+          procedure_id?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          column_id?: string
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_value?: number | null
+          id?: string
+          patient_id?: string | null
+          position?: number
+          priority?: string | null
+          procedure_id?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_cards_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_cards_column_id_fkey"
+            columns: ["column_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_columns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_cards_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_cards_procedure_id_fkey"
+            columns: ["procedure_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_checklist_items: {
+        Row: {
+          card_id: string
+          completed: boolean | null
+          created_at: string | null
+          id: string
+          position: number
+          title: string
+        }
+        Insert: {
+          card_id: string
+          completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          position: number
+          title: string
+        }
+        Update: {
+          card_id?: string
+          completed?: boolean | null
+          created_at?: string | null
+          id?: string
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_checklist_items_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_columns: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          id: string
+          name: string
+          position: number
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          position: number
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
+      patient_documents: {
+        Row: {
+          created_at: string | null
+          file_url: string
+          id: string
+          name: string
+          patient_id: string
+          type: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_url: string
+          id?: string
+          name: string
+          patient_id: string
+          type: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_url?: string
+          id?: string
+          name?: string
+          patient_id?: string
+          type?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_documents_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patients: {
+        Row: {
+          address: Json | null
+          allergies: string[] | null
+          assigned_to: string | null
+          birth_date: string | null
+          clinic_id: string | null
+          comorbidities: string[] | null
+          consent_terms: Json | null
+          cpf: string | null
+          created_at: string | null
+          email: string | null
+          full_name: string
+          gender: string | null
+          health_insurance: string | null
+          id: string
+          medications: string[] | null
+          notes: string | null
+          origin: string | null
+          phone: string
+          procedure_interest_id: string | null
+          responsible_name: string | null
+          responsible_phone: string | null
+          status: Database["public"]["Enums"]["patient_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: Json | null
+          allergies?: string[] | null
+          assigned_to?: string | null
+          birth_date?: string | null
+          clinic_id?: string | null
+          comorbidities?: string[] | null
+          consent_terms?: Json | null
+          cpf?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name: string
+          gender?: string | null
+          health_insurance?: string | null
+          id?: string
+          medications?: string[] | null
+          notes?: string | null
+          origin?: string | null
+          phone: string
+          procedure_interest_id?: string | null
+          responsible_name?: string | null
+          responsible_phone?: string | null
+          status?: Database["public"]["Enums"]["patient_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: Json | null
+          allergies?: string[] | null
+          assigned_to?: string | null
+          birth_date?: string | null
+          clinic_id?: string | null
+          comorbidities?: string[] | null
+          consent_terms?: Json | null
+          cpf?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string
+          gender?: string | null
+          health_insurance?: string | null
+          id?: string
+          medications?: string[] | null
+          notes?: string | null
+          origin?: string | null
+          phone?: string
+          procedure_interest_id?: string | null
+          responsible_name?: string | null
+          responsible_phone?: string | null
+          status?: Database["public"]["Enums"]["patient_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patients_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patients_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patients_procedure_interest_id_fkey"
+            columns: ["procedure_interest_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      procedures: {
+        Row: {
+          active: boolean | null
+          base_price: number | null
+          category: string
+          contraindications: string[] | null
+          created_at: string | null
+          description: string | null
+          duration_minutes: number | null
+          faqs: Json | null
+          id: string
+          indications: string[] | null
+          name: string
+          preparation: string[] | null
+          recovery_days: number | null
+          updated_at: string | null
+          whatsapp_flow_id: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          base_price?: number | null
+          category: string
+          contraindications?: string[] | null
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          faqs?: Json | null
+          id?: string
+          indications?: string[] | null
+          name: string
+          preparation?: string[] | null
+          recovery_days?: number | null
+          updated_at?: string | null
+          whatsapp_flow_id?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          base_price?: number | null
+          category?: string
+          contraindications?: string[] | null
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          faqs?: Json | null
+          id?: string
+          indications?: string[] | null
+          name?: string
+          preparation?: string[] | null
+          recovery_days?: number | null
+          updated_at?: string | null
+          whatsapp_flow_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          active: boolean | null
+          avatar_url: string | null
+          created_at: string | null
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name: string
+          id: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      whatsapp_conversations: {
+        Row: {
+          ai_enabled: boolean | null
+          assigned_to: string | null
+          created_at: string | null
+          id: string
+          last_message_at: string | null
+          patient_id: string | null
+          phone: string
+          profile_name: string | null
+          profile_photo_url: string | null
+          status: Database["public"]["Enums"]["conversation_status"] | null
+          tags: string[] | null
+          unread_count: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          ai_enabled?: boolean | null
+          assigned_to?: string | null
+          created_at?: string | null
+          id?: string
+          last_message_at?: string | null
+          patient_id?: string | null
+          phone: string
+          profile_name?: string | null
+          profile_photo_url?: string | null
+          status?: Database["public"]["Enums"]["conversation_status"] | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          ai_enabled?: boolean | null
+          assigned_to?: string | null
+          created_at?: string | null
+          id?: string
+          last_message_at?: string | null
+          patient_id?: string | null
+          phone?: string
+          profile_name?: string | null
+          profile_photo_url?: string | null
+          status?: Database["public"]["Enums"]["conversation_status"] | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_conversations_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string | null
+          direction: string
+          id: string
+          is_ai_response: boolean | null
+          media_url: string | null
+          message_type: string | null
+          sent_by: string | null
+          status: string | null
+          wa_message_id: string | null
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string | null
+          direction: string
+          id?: string
+          is_ai_response?: boolean | null
+          media_url?: string | null
+          message_type?: string | null
+          sent_by?: string | null
+          status?: string | null
+          wa_message_id?: string | null
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string | null
+          direction?: string
+          id?: string
+          is_ai_response?: boolean | null
+          media_url?: string | null
+          message_type?: string | null
+          sent_by?: string | null
+          status?: string | null
+          wa_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_templates: {
+        Row: {
+          active: boolean | null
+          buttons: Json | null
+          category: string
+          content: string
+          created_at: string | null
+          id: string
+          media_url: string | null
+          name: string
+        }
+        Insert: {
+          active?: boolean | null
+          buttons?: Json | null
+          category: string
+          content: string
+          created_at?: string | null
+          id?: string
+          media_url?: string | null
+          name: string
+        }
+        Update: {
+          active?: boolean | null
+          buttons?: Json | null
+          category?: string
+          content?: string
+          created_at?: string | null
+          id?: string
+          media_url?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_role: {
+        Args: { user_id: string }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
+      has_any_role: {
+        Args: {
+          allowed_roles: Database["public"]["Enums"]["user_role"][]
+          user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      appointment_status:
+        | "agendado"
+        | "confirmado"
+        | "em_espera"
+        | "em_atendimento"
+        | "concluido"
+        | "cancelado"
+        | "falta"
+      appointment_type:
+        | "avaliacao"
+        | "retorno"
+        | "procedimento"
+        | "pos_op"
+        | "revisao"
+      conversation_status:
+        | "novo"
+        | "em_atendimento"
+        | "avaliacao_agendada"
+        | "pre_op"
+        | "pos_op"
+        | "finalizado"
+        | "arquivado"
+      patient_status:
+        | "lead"
+        | "avaliacao"
+        | "pre_op"
+        | "pos_op"
+        | "recuperacao"
+        | "finalizado"
+        | "arquivado"
+      transaction_status: "pendente" | "pago" | "atrasado" | "cancelado"
+      transaction_type: "receita" | "despesa"
+      user_role:
+        | "master"
+        | "admin"
+        | "secretaria"
+        | "enfermagem"
+        | "financeiro"
+        | "medico"
+        | "marketing"
+        | "leitura"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +1180,53 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      appointment_status: [
+        "agendado",
+        "confirmado",
+        "em_espera",
+        "em_atendimento",
+        "concluido",
+        "cancelado",
+        "falta",
+      ],
+      appointment_type: [
+        "avaliacao",
+        "retorno",
+        "procedimento",
+        "pos_op",
+        "revisao",
+      ],
+      conversation_status: [
+        "novo",
+        "em_atendimento",
+        "avaliacao_agendada",
+        "pre_op",
+        "pos_op",
+        "finalizado",
+        "arquivado",
+      ],
+      patient_status: [
+        "lead",
+        "avaliacao",
+        "pre_op",
+        "pos_op",
+        "recuperacao",
+        "finalizado",
+        "arquivado",
+      ],
+      transaction_status: ["pendente", "pago", "atrasado", "cancelado"],
+      transaction_type: ["receita", "despesa"],
+      user_role: [
+        "master",
+        "admin",
+        "secretaria",
+        "enfermagem",
+        "financeiro",
+        "medico",
+        "marketing",
+        "leitura",
+      ],
+    },
   },
 } as const
