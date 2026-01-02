@@ -12,6 +12,7 @@ import { KanbanCardFormDialog } from '@/components/kanban/KanbanCardFormDialog';
 import { OnlineUsersIndicator } from '@/components/kanban/OnlineUsersIndicator';
 import { KanbanFiltersComponent, KanbanFilters, filterCards } from '@/components/kanban/KanbanFilters';
 import { ArchivedCardsPanel } from '@/components/kanban/ArchivedCardsPanel';
+import { AutomationsPanel } from '@/components/kanban/AutomationsPanel';
 
 function formatCurrency(value: number): string {
   return `R$ ${value.toLocaleString('pt-BR')}`;
@@ -80,6 +81,7 @@ export default function Kanban() {
         </div>
         <div className="flex items-center gap-3">
           <OnlineUsersIndicator users={onlineUsers} currentUserId={currentUserId} />
+          <AutomationsPanel />
           <ArchivedCardsPanel
             trigger={
               <Button variant="outline" className="gap-2">
