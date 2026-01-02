@@ -6,4 +6,5 @@ export { KanbanCardDetailDialog } from './KanbanCardDetailDialog';
 export { MentionInput } from './MentionInput';
 export { OnlineUsersIndicator } from './OnlineUsersIndicator';
 export { KanbanFiltersComponent, filterCards } from './KanbanFilters';
+export { ArchivedCardsPanel } from './ArchivedCardsPanel';
 export type { KanbanFilters, SortField, SortDirection } from './KanbanFilters';

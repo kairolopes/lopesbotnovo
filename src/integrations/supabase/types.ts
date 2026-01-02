@@ -473,6 +473,8 @@ export type Database = {
       }
       kanban_cards: {
         Row: {
+          archived: boolean
+          archived_at: string | null
           assigned_to: string | null
           column_id: string
           created_at: string | null
@@ -488,6 +490,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          archived?: boolean
+          archived_at?: string | null
           assigned_to?: string | null
           column_id: string
           created_at?: string | null
@@ -503,6 +507,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          archived?: boolean
+          archived_at?: string | null
           assigned_to?: string | null
           column_id?: string
           created_at?: string | null

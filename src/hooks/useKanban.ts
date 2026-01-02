@@ -39,6 +39,7 @@ export function useKanbanColumns() {
           procedure:procedures(name),
           assigned:profiles!kanban_cards_assigned_to_fkey(full_name)
         `)
+        .eq('archived', false)
         .order('position', { ascending: true });
 
       if (cardsError) throw cardsError;
@@ -207,7 +208,8 @@ export function useKanbanStats() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('kanban_cards')
-        .select('estimated_value');
+        .select('estimated_value, archived')
+        .eq('archived', false);
 
       if (error) throw error;
 
@@ -215,6 +217,60 @@ export function useKanbanStats() {
       const pipelineValue = data.reduce((acc, card) => acc + (card.estimated_value || 0), 0);
 
       return { totalCards, pipelineValue };
+    },
+  });
+}
+
+// Archive/Restore cards
+export function useArchiveKanbanCard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ cardId, archive }: { cardId: string; archive: boolean }) => {
+      const { data, error } = await supabase
+        .from('kanban_cards')
+        .update({ 
+          archived: archive,
+          archived_at: archive ? new Date().toISOString() : null 
+        })
+        .eq('id', cardId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, { archive }) => {
+      queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
+      queryClient.invalidateQueries({ queryKey: ['kanban-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['kanban-archived'] });
+      toast.success(archive ? 'Card arquivado!' : 'Card restaurado!');
+    },
+    onError: (error) => {
+      toast.error('Erro: ' + error.message);
+    },
+  });
+}
+
+// Fetch archived cards
+export function useArchivedCards() {
+  return useQuery({
+    queryKey: ['kanban-archived'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('kanban_cards')
+        .select(`
+          *,
+          patient:patients(full_name),
+          procedure:procedures(name),
+          assigned:profiles!kanban_cards_assigned_to_fkey(full_name),
+          column:kanban_columns(name, color)
+        `)
+        .eq('archived', true)
+        .order('archived_at', { ascending: false });
+
+      if (error) throw error;
+      return data;
     },
   });
 }
