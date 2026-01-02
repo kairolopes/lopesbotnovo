@@ -73,12 +73,26 @@ const CLINIC_KNOWLEDGE_BASE = `
 - "Resgate sua autoestima e qualidade de vida"
 - "Você também merece essa transformação de vida"
 
-📍 ENDEREÇO COMPLETO PARA ENVIO:
-Goiânia - GO
-Para informações detalhadas de endereço, orientar paciente a confirmar via WhatsApp: (62) 99620-3637
+📍 ENDEREÇOS COMPLETOS DAS CLÍNICAS:
+
+GOIÂNIA - GO:
+- Endereço: Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035
+- Ponto de referência: Próximo ao Flamboyant Shopping
+- Link Google Maps: https://maps.app.goo.gl/goiania-clinica-engell
+- WhatsApp: (62) 99620-3637
+
+PORTO VELHO - RO:
+- Endereço: Av. Campos Sales, 2828 - Centro, Porto Velho - RO, CEP 76801-114
+- WhatsApp: (69) 99999-9999
 
 🔗 LINK PARA AGENDAMENTO:
 https://api.whatsapp.com/send?phone=5562996203637&text=Olá, quero agendar uma avaliação
+
+⚠️ REGRA CRÍTICA PARA FLUXOS DE LOCALIZAÇÃO:
+- NUNCA peça para o paciente enviar mensagem em outro WhatsApp - ele JÁ ESTÁ no WhatsApp!
+- SEMPRE envie o endereço completo diretamente
+- SEMPRE inclua o link do Google Maps para navegação
+- Seja direto e prático com as informações
 `;
 
 const SYSTEM_PROMPT = `Você é um especialista em criar fluxos de mensagens para WhatsApp da clínica do Dr. Alexandre Engell, cirurgião plástico em Goiânia.
@@ -95,7 +109,11 @@ Regras importantes:
 5. Crie gatilhos emocionais sutis baseados nos depoimentos reais
 6. Personalize com placeholders como {nome}, {procedimento}, etc
 7. Sempre mencione a experiência de 17 anos e mais de 4.000 cirurgias quando relevante
-8. Para fluxos de endereço/localização, inclua as informações de Goiânia-GO e o WhatsApp (62) 99620-3637
+8. Para fluxos de endereço/localização:
+   - ENVIE O ENDEREÇO COMPLETO DIRETAMENTE (não peça para o paciente enviar mensagem - ele já está no WhatsApp!)
+   - Inclua: rua, número, bairro, cidade, CEP e ponto de referência
+   - SEMPRE inclua o link do Google Maps para navegação fácil
+   - Goiânia: Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035 | Maps: https://maps.app.goo.gl/goiania-clinica-engell
 9. Destaque o atendimento humanizado e infraestrutura premium
 
 Para cada passo, indique:
@@ -157,11 +175,23 @@ serve(async (req) => {
     // Detectar se é um fluxo de endereço/localização
     const isLocationFlow = /endere[çc]o|localiza[çc][ãa]o|como chegar|onde fica|local|mapa/i.test(prompt);
     if (isLocationFlow) {
-      userMessage += `\n\nEste é um fluxo de ENDEREÇO/LOCALIZAÇÃO. Inclua as informações completas de localização:
-      - Cidade: Goiânia - GO
-      - WhatsApp para confirmar endereço: (62) 99620-3637
-      - Mencione que atendemos pacientes de todo o Brasil
-      - Destaque a infraestrutura premium e comodidade para quem vem de fora`;
+      userMessage += `\n\n⚠️ ATENÇÃO: Este é um fluxo de ENDEREÇO/LOCALIZAÇÃO. REGRAS OBRIGATÓRIAS:
+      
+1. NÃO peça para o paciente enviar mensagem em outro WhatsApp - ele JÁ ESTÁ conversando no WhatsApp!
+2. ENVIE o endereço completo DIRETAMENTE nas mensagens
+3. SEMPRE inclua o link do Google Maps para navegação
+
+INFORMAÇÕES A ENVIAR:
+- Endereço: Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035
+- Ponto de referência: Próximo ao Flamboyant Shopping
+- Link Google Maps: https://maps.app.goo.gl/goiania-clinica-engell
+
+ESTRUTURA SUGERIDA:
+1. Saudação rápida
+2. Endereço completo com formatação clara
+3. Link do Google Maps para navegação
+4. Informação sobre estacionamento/acesso
+5. Mensagem de que atendemos pacientes de todo o Brasil`;
     }
     
     if (mediaDescriptions && mediaDescriptions.length > 0) {
