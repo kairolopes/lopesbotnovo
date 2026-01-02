@@ -429,6 +429,104 @@ export type Database = {
           },
         ]
       }
+      kanban_automation_logs: {
+        Row: {
+          action_result: Json | null
+          automation_id: string
+          card_id: string
+          error_message: string | null
+          executed_at: string
+          id: string
+          success: boolean
+          trigger_data: Json | null
+        }
+        Insert: {
+          action_result?: Json | null
+          automation_id: string
+          card_id: string
+          error_message?: string | null
+          executed_at?: string
+          id?: string
+          success?: boolean
+          trigger_data?: Json | null
+        }
+        Update: {
+          action_result?: Json | null
+          automation_id?: string
+          card_id?: string
+          error_message?: string | null
+          executed_at?: string
+          id?: string
+          success?: boolean
+          trigger_data?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_automation_logs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_automation_logs_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_automations: {
+        Row: {
+          action_config: Json
+          action_type: Database["public"]["Enums"]["automation_action"]
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          source_column_id: string | null
+          trigger_config: Json
+          trigger_type: Database["public"]["Enums"]["automation_trigger"]
+          updated_at: string
+        }
+        Insert: {
+          action_config?: Json
+          action_type: Database["public"]["Enums"]["automation_action"]
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          source_column_id?: string | null
+          trigger_config?: Json
+          trigger_type: Database["public"]["Enums"]["automation_trigger"]
+          updated_at?: string
+        }
+        Update: {
+          action_config?: Json
+          action_type?: Database["public"]["Enums"]["automation_action"]
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          source_column_id?: string | null
+          trigger_config?: Json
+          trigger_type?: Database["public"]["Enums"]["automation_trigger"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_automations_source_column_id_fkey"
+            columns: ["source_column_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_columns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kanban_card_comments: {
         Row: {
           card_id: string
@@ -1061,6 +1159,16 @@ export type Database = {
         | "procedimento"
         | "pos_op"
         | "revisao"
+      automation_action:
+        | "move_to_column"
+        | "send_whatsapp"
+        | "change_priority"
+        | "assign_user"
+      automation_trigger:
+        | "checklist_complete"
+        | "card_overdue"
+        | "days_in_column"
+        | "card_moved_to_column"
       conversation_status:
         | "novo"
         | "em_atendimento"
@@ -1230,6 +1338,18 @@ export const Constants = {
         "procedimento",
         "pos_op",
         "revisao",
+      ],
+      automation_action: [
+        "move_to_column",
+        "send_whatsapp",
+        "change_priority",
+        "assign_user",
+      ],
+      automation_trigger: [
+        "checklist_complete",
+        "card_overdue",
+        "days_in_column",
+        "card_moved_to_column",
       ],
       conversation_status: [
         "novo",
