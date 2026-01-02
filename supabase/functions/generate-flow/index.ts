@@ -73,16 +73,18 @@ const CLINIC_KNOWLEDGE_BASE = `
 - "Resgate sua autoestima e qualidade de vida"
 - "Você também merece essa transformação de vida"
 
-📍 ENDEREÇOS COMPLETOS DAS CLÍNICAS:
+📍 ENDEREÇOS E COORDENADAS GPS DAS CLÍNICAS:
 
 GOIÂNIA - GO:
 - Endereço: Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035
 - Ponto de referência: Próximo ao Flamboyant Shopping
+- Coordenadas GPS: -16.6997, -49.2637
 - Link Google Maps: https://maps.app.goo.gl/goiania-clinica-engell
 - WhatsApp: (62) 99620-3637
 
 PORTO VELHO - RO:
 - Endereço: Av. Campos Sales, 2828 - Centro, Porto Velho - RO, CEP 76801-114
+- Coordenadas GPS: -8.7619, -63.9039
 - WhatsApp: (69) 99999-9999
 
 🔗 LINK PARA AGENDAMENTO:
@@ -91,6 +93,7 @@ https://api.whatsapp.com/send?phone=5562996203637&text=Olá, quero agendar uma a
 ⚠️ REGRA CRÍTICA PARA FLUXOS DE LOCALIZAÇÃO:
 - NUNCA peça para o paciente enviar mensagem em outro WhatsApp - ele JÁ ESTÁ no WhatsApp!
 - SEMPRE envie o endereço completo diretamente
+- SEMPRE inclua um passo do tipo "location" com as coordenadas GPS
 - SEMPRE inclua o link do Google Maps para navegação
 - Seja direto e prático com as informações
 `;
@@ -117,10 +120,11 @@ Regras importantes:
 9. Destaque o atendimento humanizado e infraestrutura premium
 
 Para cada passo, indique:
-- tipo: "text", "image", "video", "delay"
+- tipo: "text", "image", "video", "delay", ou "location" (para enviar localização com pin no mapa)
 - conteúdo da mensagem
 - delay em segundos antes de enviar (para parecer digitação)
 - se deve simular digitação
+- Para tipo "location": inclua latitude, longitude, location_name e location_address
 
 TIPOS DE FLUXOS COMUNS:
 - Boas-vindas/Primeiro contato
@@ -142,6 +146,16 @@ Responda APENAS em JSON válido com o seguinte formato:
       "content": "Mensagem aqui",
       "delay_seconds": 3,
       "typing_simulation": true
+    },
+    {
+      "type": "location",
+      "content": "📍 Localização da clínica",
+      "latitude": -16.6997,
+      "longitude": -49.2637,
+      "location_name": "Clínica Dr. Alexandre Engell",
+      "location_address": "Av. T-4, 1015 - Setor Bueno, Goiânia - GO",
+      "delay_seconds": 2,
+      "typing_simulation": false
     },
     {
       "type": "delay",
@@ -179,19 +193,20 @@ serve(async (req) => {
       
 1. NÃO peça para o paciente enviar mensagem em outro WhatsApp - ele JÁ ESTÁ conversando no WhatsApp!
 2. ENVIE o endereço completo DIRETAMENTE nas mensagens
-3. SEMPRE inclua o link do Google Maps para navegação
+3. OBRIGATÓRIO: Inclua um passo do tipo "location" com as coordenadas GPS para enviar o pin da localização no mapa
+4. SEMPRE inclua o link do Google Maps para navegação
 
 INFORMAÇÕES A ENVIAR:
 - Endereço: Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035
 - Ponto de referência: Próximo ao Flamboyant Shopping
-- Link Google Maps: https://maps.app.goo.gl/goiania-clinica-engell
+- Coordenadas GPS: latitude -16.6997, longitude -49.2637
 
-ESTRUTURA SUGERIDA:
-1. Saudação rápida
-2. Endereço completo com formatação clara
-3. Link do Google Maps para navegação
-4. Informação sobre estacionamento/acesso
-5. Mensagem de que atendemos pacientes de todo o Brasil`;
+ESTRUTURA OBRIGATÓRIA PARA FLUXO DE LOCALIZAÇÃO:
+1. Saudação rápida (tipo: text)
+2. Endereço completo com formatação clara (tipo: text)
+3. PIN DA LOCALIZAÇÃO NO MAPA (tipo: location, com latitude: -16.6997, longitude: -49.2637, location_name: "Clínica Dr. Alexandre Engell", location_address: "Av. T-4, 1015 - Setor Bueno, Goiânia - GO")
+4. Link do Google Maps para navegação (tipo: text)
+5. Informação sobre estacionamento/acesso (tipo: text)`;
     }
     
     if (mediaDescriptions && mediaDescriptions.length > 0) {

@@ -6,12 +6,35 @@ export interface FlowStep {
   id?: string;
   flow_id?: string;
   position: number;
-  message_type: 'text' | 'image' | 'video' | 'audio' | 'delay';
+  message_type: 'text' | 'image' | 'video' | 'audio' | 'delay' | 'location';
   content: string | null;
   media_url: string | null;
   delay_seconds: number;
   typing_simulation: boolean;
+  // Campos para tipo location
+  latitude?: number;
+  longitude?: number;
+  location_name?: string;
+  location_address?: string;
 }
+
+// Coordenadas das clínicas
+export const CLINIC_LOCATIONS = {
+  goiania: {
+    latitude: -16.6997,
+    longitude: -49.2637,
+    name: "Clínica Dr. Alexandre Engell",
+    address: "Av. T-4, 1015 - Setor Bueno, Goiânia - GO, CEP 74230-035",
+    mapsUrl: "https://maps.app.goo.gl/goiania-clinica-engell"
+  },
+  portoVelho: {
+    latitude: -8.7619,
+    longitude: -63.9039,
+    name: "Clínica Dr. Alexandre Engell",
+    address: "Av. Campos Sales, 2828 - Centro, Porto Velho - RO, CEP 76801-114",
+    mapsUrl: "https://maps.app.goo.gl/portovelho-clinica-engell"
+  }
+};
 
 export interface WhatsAppFlow {
   id: string;

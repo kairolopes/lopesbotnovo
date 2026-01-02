@@ -19,9 +19,10 @@ import {
   Loader2,
   Check,
   X,
-  Edit2
+  Edit2,
+  MapPin
 } from "lucide-react";
-import { useGenerateFlowWithAI, useCreateFlow, useUploadFlowMedia, FlowStep } from "@/hooks/useWhatsAppFlows";
+import { useGenerateFlowWithAI, useCreateFlow, useUploadFlowMedia, FlowStep, CLINIC_LOCATIONS } from "@/hooks/useWhatsAppFlows";
 import { toast } from "sonner";
 
 interface FlowCreatorDialogProps {
@@ -30,11 +31,15 @@ interface FlowCreatorDialogProps {
 }
 
 interface GeneratedStep {
-  type: 'text' | 'image' | 'video' | 'audio' | 'delay';
+  type: 'text' | 'image' | 'video' | 'audio' | 'delay' | 'location';
   content: string | null;
   delay_seconds: number;
   typing_simulation: boolean;
   media_url?: string | null;
+  latitude?: number;
+  longitude?: number;
+  location_name?: string;
+  location_address?: string;
 }
 
 export function FlowCreatorDialog({ open, onOpenChange }: FlowCreatorDialogProps) {
@@ -174,6 +179,7 @@ export function FlowCreatorDialog({ open, onOpenChange }: FlowCreatorDialogProps
       case 'image': return <Image className="h-4 w-4" />;
       case 'video': return <Video className="h-4 w-4" />;
       case 'delay': return <Clock className="h-4 w-4" />;
+      case 'location': return <MapPin className="h-4 w-4" />;
       default: return <MessageSquare className="h-4 w-4" />;
     }
   };
@@ -184,6 +190,7 @@ export function FlowCreatorDialog({ open, onOpenChange }: FlowCreatorDialogProps
       case 'image': return 'Imagem';
       case 'video': return 'Vídeo';
       case 'delay': return 'Pausa';
+      case 'location': return 'Localização';
       default: return type;
     }
   };
@@ -341,9 +348,21 @@ export function FlowCreatorDialog({ open, onOpenChange }: FlowCreatorDialogProps
                               </Button>
                             </div>
                           ) : (
-                            <p className="text-sm whitespace-pre-wrap">
-                              {s.content || (s.type === 'delay' ? `Pausa de ${s.delay_seconds} segundos` : '')}
-                            </p>
+                            <div className="space-y-1">
+                              <p className="text-sm whitespace-pre-wrap">
+                                {s.content || (s.type === 'delay' ? `Pausa de ${s.delay_seconds} segundos` : '')}
+                              </p>
+                              {s.type === 'location' && s.latitude && s.longitude && (
+                                <div className="bg-muted rounded-lg p-2 flex items-center gap-2">
+                                  <MapPin className="h-4 w-4 text-red-500" />
+                                  <div className="text-xs">
+                                    <p className="font-medium">{s.location_name || 'Localização'}</p>
+                                    <p className="text-muted-foreground">{s.location_address}</p>
+                                    <p className="text-muted-foreground">GPS: {s.latitude}, {s.longitude}</p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
 

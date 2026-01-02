@@ -30,9 +30,10 @@ import {
   Trash2,
   Save,
   Hash,
-  Info
+  Info,
+  MapPin
 } from "lucide-react";
-import { useWhatsAppFlowWithSteps, useUpdateFlow, useDeleteFlow, FlowStep } from "@/hooks/useWhatsAppFlows";
+import { useWhatsAppFlowWithSteps, useUpdateFlow, useDeleteFlow, FlowStep, CLINIC_LOCATIONS } from "@/hooks/useWhatsAppFlows";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -152,6 +153,7 @@ export function FlowPreviewDialog({ flowId, open, onOpenChange }: FlowPreviewDia
       case 'image': return <Image className="h-4 w-4" />;
       case 'video': return <Video className="h-4 w-4" />;
       case 'delay': return <Clock className="h-4 w-4" />;
+      case 'location': return <MapPin className="h-4 w-4" />;
       default: return <MessageSquare className="h-4 w-4" />;
     }
   };
@@ -315,6 +317,27 @@ export function FlowPreviewDialog({ flowId, open, onOpenChange }: FlowPreviewDia
                               controls 
                               className="rounded-lg mb-2 max-w-full"
                             />
+                          )}
+                          {step.message_type === 'location' && (
+                            <div className="bg-gray-100 dark:bg-zinc-700 rounded-lg p-3 mb-2">
+                              <div className="flex items-center gap-2 mb-2">
+                                <MapPin className="h-5 w-5 text-red-500" />
+                                <span className="font-medium text-sm">Localização</span>
+                              </div>
+                              <div className="bg-gray-200 dark:bg-zinc-600 rounded h-24 flex items-center justify-center mb-2">
+                                <a 
+                                  href={`https://maps.google.com/?q=${(step as any).latitude || CLINIC_LOCATIONS.goiania.latitude},${(step as any).longitude || CLINIC_LOCATIONS.goiania.longitude}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-blue-500 underline flex items-center gap-1"
+                                >
+                                  <MapPin className="h-4 w-4" />
+                                  Abrir no Google Maps
+                                </a>
+                              </div>
+                              <p className="text-xs font-medium">{(step as any).location_name || 'Clínica Dr. Alexandre Engell'}</p>
+                              <p className="text-xs text-gray-500">{(step as any).location_address || CLINIC_LOCATIONS.goiania.address}</p>
+                            </div>
                           )}
                           <p className="text-sm whitespace-pre-wrap">{step.content}</p>
                           <div className="flex items-center justify-end gap-1 mt-1">
