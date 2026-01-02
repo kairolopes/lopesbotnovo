@@ -37,6 +37,7 @@ import {
 import { useWhatsAppFlows, useDeleteFlow, useUpdateFlow } from "@/hooks/useWhatsAppFlows";
 import { FlowCreatorDialog } from "./FlowCreatorDialog";
 import { FlowPreviewDialog } from "./FlowPreviewDialog";
+import { FlowEditorDialog } from "./FlowEditorDialog";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -44,6 +45,7 @@ export function FlowsPanel() {
   const [search, setSearch] = useState("");
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [previewFlowId, setPreviewFlowId] = useState<string | null>(null);
+  const [editFlowId, setEditFlowId] = useState<string | null>(null);
   const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
 
   const { data: flows, isLoading } = useWhatsAppFlows();
@@ -161,6 +163,10 @@ export function FlowsPanel() {
                             <Play className="h-4 w-4 mr-2" />
                             Visualizar
                           </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setEditFlowId(flow.id)}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleToggleActive(flow.id, flow.is_active)}>
                             {flow.is_active ? "Desativar" : "Ativar"}
                           </DropdownMenuItem>
@@ -188,6 +194,12 @@ export function FlowsPanel() {
         flowId={previewFlowId} 
         open={!!previewFlowId} 
         onOpenChange={(open) => !open && setPreviewFlowId(null)} 
+      />
+
+      <FlowEditorDialog
+        flowId={editFlowId}
+        open={!!editFlowId}
+        onOpenChange={(open) => !open && setEditFlowId(null)}
       />
 
       <AlertDialog open={!!deleteFlowId} onOpenChange={(open) => !open && setDeleteFlowId(null)}>
