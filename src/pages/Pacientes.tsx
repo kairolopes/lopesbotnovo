@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   Search,
   Plus,
@@ -15,6 +14,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
+import { PatientFormDialog } from '@/components/patients/PatientFormDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +85,7 @@ function calculateAge(birthDate: string | null): number | null {
 export default function Pacientes() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<PatientStatus | 'all'>('all');
+  const [isFormOpen, setIsFormOpen] = useState(false);
   
   const statusFilter = activeTab === 'all' ? undefined : activeTab;
   const { data: patients, isLoading } = usePatients(statusFilter);
@@ -109,11 +110,16 @@ export default function Pacientes() {
             Gerencie prontuários e jornadas dos pacientes
           </p>
         </div>
-        <Button className="gap-2 bg-primary hover:bg-primary-light">
+        <Button 
+          className="gap-2 bg-primary hover:bg-primary-light"
+          onClick={() => setIsFormOpen(true)}
+        >
           <Plus className="w-4 h-4" />
           Novo Paciente
         </Button>
       </div>
+
+      <PatientFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
