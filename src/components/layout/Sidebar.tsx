@@ -11,12 +11,13 @@ import {
   DollarSign,
   BarChart3,
   Settings,
-  Sparkles,
   Image,
   FileText,
   LogOut,
   Workflow,
   X,
+  HeartPulse,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -63,27 +64,31 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
 
   const userName = user?.user_metadata?.full_name || user?.email || 'Usuário';
 
-  // Hide sidebar on mobile when closed
   if (isMobile && !open) return null;
 
   return (
     <aside
       className={cn(
-        "fixed top-0 left-0 z-50 h-screen w-64 bg-sidebar flex flex-col border-r border-sidebar-border/30",
+        "fixed top-0 left-0 z-50 h-screen w-72 bg-sidebar flex flex-col",
         "transform transition-transform duration-300 ease-out",
         isMobile && !open && "-translate-x-full",
         isMobile && open && "translate-x-0 shadow-2xl"
       )}
     >
-      {/* Logo Header */}
-      <div className="h-16 flex items-center justify-between px-5 border-b border-sidebar-border/20">
+      {/* Logo */}
+      <div className="h-20 flex items-center justify-between px-6 border-b border-sidebar-border/30">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accent-light flex items-center justify-center shadow-md shadow-accent/20">
-            <Sparkles className="w-5 h-5 text-sidebar-primary-foreground" />
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-primary-light flex items-center justify-center shadow-lg glow-primary">
+            <HeartPulse className="w-6 h-6 text-white" />
           </div>
-          <span className="font-display font-bold text-xl text-sidebar-foreground tracking-tight">
-            ANGELL
-          </span>
+          <div>
+            <span className="font-display font-bold text-xl text-sidebar-foreground tracking-tight">
+              ANGELL
+            </span>
+            <p className="text-[10px] text-sidebar-foreground/50 uppercase tracking-widest">
+              Medical System
+            </p>
+          </div>
         </div>
         
         {isMobile && (
@@ -91,7 +96,7 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 -mr-2"
+            className="text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
           >
             <X className="w-5 h-5" />
           </Button>
@@ -99,49 +104,61 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-4 px-3 overflow-y-auto scrollbar-thin">
-        <ul className="space-y-1">
+      <nav className="flex-1 py-6 px-4 overflow-y-auto scrollbar-thin">
+        <div className="space-y-1.5">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             
             return (
-              <li key={item.path}>
-                <NavLink
-                  to={item.path}
-                  onClick={handleNavClick}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-                    isActive 
-                      ? "bg-sidebar-accent text-sidebar-primary" 
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
-                  )}
-                >
-                  <item.icon className={cn(
-                    "w-5 h-5 flex-shrink-0",
-                    isActive ? "text-sidebar-primary" : ""
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={handleNavClick}
+                className={cn(
+                  "nav-item group relative",
+                  isActive && "nav-item-active"
+                )}
+              >
+                {isActive && (
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-sidebar-primary rounded-r-full" />
+                )}
+                <item.icon className={cn(
+                  "w-5 h-5 flex-shrink-0 transition-colors",
+                  isActive ? "text-sidebar-primary" : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
+                )} />
+                <span className={cn(
+                  "flex-1 transition-colors",
+                  isActive ? "text-sidebar-primary font-semibold" : "text-sidebar-foreground/80 group-hover:text-sidebar-foreground"
+                )}>
+                  {item.label}
+                </span>
+                
+                {item.badge && (
+                  <span className="bg-accent text-accent-foreground text-xs font-bold px-2.5 py-1 rounded-full min-w-[28px] text-center">
+                    {item.badge}
+                  </span>
+                )}
+                
+                {!item.badge && (
+                  <ChevronRight className={cn(
+                    "w-4 h-4 opacity-0 group-hover:opacity-50 transition-opacity",
+                    isActive && "opacity-50"
                   )} />
-                  <span className="flex-1">{item.label}</span>
-                  
-                  {item.badge && (
-                    <span className="bg-destructive text-destructive-foreground text-xs font-semibold px-2 py-0.5 rounded-full min-w-[24px] text-center">
-                      {item.badge}
-                    </span>
-                  )}
-                </NavLink>
-              </li>
+                )}
+              </NavLink>
             );
           })}
-        </ul>
+        </div>
       </nav>
 
       {/* User Section */}
-      <div className="p-3 border-t border-sidebar-border/20">
-        <div className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-sidebar-accent/30 transition-colors cursor-pointer mb-2">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent to-accent-light flex items-center justify-center flex-shrink-0 shadow-sm">
-            <span className="text-sm font-semibold text-sidebar-primary-foreground">{userInitials}</span>
+      <div className="p-4 border-t border-sidebar-border/30">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-sidebar-accent/30 mb-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary-light flex items-center justify-center flex-shrink-0">
+            <span className="text-sm font-bold text-white">{userInitials}</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-sidebar-foreground truncate">
+            <p className="text-sm font-semibold text-sidebar-foreground truncate">
               {userName}
             </p>
             <p className="text-xs text-sidebar-foreground/50 truncate">
@@ -153,10 +170,10 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
         <Button
           variant="ghost"
           onClick={handleSignOut}
-          className="w-full justify-start gap-3 text-sidebar-foreground/60 hover:text-destructive hover:bg-sidebar-accent/30 h-10"
+          className="w-full justify-start gap-3 text-sidebar-foreground/60 hover:text-destructive hover:bg-destructive/10 h-11 rounded-xl"
         >
           <LogOut className="w-4 h-4" />
-          <span className="text-sm">Sair</span>
+          <span className="text-sm font-medium">Sair da conta</span>
         </Button>
       </div>
     </aside>

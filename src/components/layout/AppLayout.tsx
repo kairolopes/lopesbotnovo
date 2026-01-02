@@ -8,7 +8,6 @@ export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
 
-  // Close sidebar on route change for mobile
   useEffect(() => {
     if (isMobile) {
       setSidebarOpen(false);
@@ -19,11 +18,11 @@ export function AppLayout() {
   const closeSidebar = () => setSidebarOpen(false);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/20">
       {/* Mobile Overlay */}
       {sidebarOpen && isMobile && (
         <div 
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity"
           onClick={closeSidebar}
           aria-hidden="true"
         />
@@ -36,18 +35,16 @@ export function AppLayout() {
         isMobile={isMobile}
       />
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <div className={`
         min-h-screen flex flex-col transition-all duration-300
-        ${isMobile ? 'ml-0' : 'ml-64'}
+        ${isMobile ? 'ml-0' : 'ml-72'}
       `}>
-        {/* Header */}
         <Header onToggleSidebar={toggleSidebar} />
 
-        {/* Page Content */}
         <main className="flex-1 overflow-auto">
           <div className="container-padding py-6 lg:py-8">
-            <div className="max-w-7xl mx-auto">
+            <div className="max-w-7xl mx-auto animate-in">
               <Outlet />
             </div>
           </div>
