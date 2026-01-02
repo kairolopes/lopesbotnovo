@@ -12,6 +12,7 @@ import Agenda from "./pages/Agenda";
 import Kanban from "./pages/Kanban";
 import Procedimentos from "./pages/Procedimentos";
 import Financeiro from "./pages/Financeiro";
+import Fluxos from "./pages/Fluxos";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/kanban" element={<Kanban />} />
             <Route path="/procedimentos" element={<Procedimentos />} />
             <Route path="/financeiro" element={<Financeiro />} />
+            <Route path="/fluxos" element={<Fluxos />} />
             <Route path="/exames" element={<Dashboard />} />
             <Route path="/galeria" element={<Dashboard />} />
             <Route path="/relatorios" element={<Dashboard />} />
