@@ -3,3 +3,4 @@ export { KanbanColumn } from './KanbanColumn';
 export { KanbanCard } from './KanbanCard';
 export { KanbanCardFormDialog } from './KanbanCardFormDialog';
 export { KanbanCardDetailDialog } from './KanbanCardDetailDialog';
+export { MentionInput } from './MentionInput';

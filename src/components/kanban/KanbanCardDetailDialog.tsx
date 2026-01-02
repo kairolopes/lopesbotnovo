@@ -6,7 +6,6 @@ import {
   Calendar,
   User,
   DollarSign,
-  Tag,
   CheckSquare,
   Plus,
   Trash2,
@@ -15,6 +14,7 @@ import {
   MoreHorizontal,
   Flag,
   Stethoscope,
+  Wifi,
 } from 'lucide-react';
 import {
   Dialog,
@@ -54,10 +54,12 @@ import {
   useCardComments,
   useCreateComment,
   useProfiles,
+  parseMentions,
 } from '@/hooks/useKanbanComments';
 import { usePatients } from '@/hooks/usePatients';
 import { useProcedures } from '@/hooks/useProcedures';
 import { useAuth } from '@/hooks/useAuth';
+import { MentionInput } from './MentionInput';
 
 const priorityOptions = [
   { value: 'low', label: 'Baixa', color: 'bg-muted text-muted-foreground' },
@@ -79,6 +81,48 @@ function formatCurrency(value: number): string {
     style: 'currency',
     currency: 'BRL',
   }).format(value);
+}
+
+// Component to render comment content with highlighted mentions
+interface CommentContentProps {
+  content: string;
+  profiles: { id: string; full_name: string; avatar_url: string | null }[] | undefined;
+}
+
+function CommentContent({ content, profiles }: CommentContentProps) {
+  // Parse mentions: @[Name](userId)
+  const mentionRegex = /@\[([^\]]+)\]\(([^)]+)\)/g;
+  const parts: (string | JSX.Element)[] = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = mentionRegex.exec(content)) !== null) {
+    // Add text before the mention
+    if (match.index > lastIndex) {
+      parts.push(content.slice(lastIndex, match.index));
+    }
+    
+    const [, name, userId] = match;
+    const profile = profiles?.find(p => p.id === userId);
+    
+    parts.push(
+      <span
+        key={`mention-${match.index}`}
+        className="inline-flex items-center gap-1 px-1 py-0.5 rounded bg-primary/20 text-primary font-medium"
+      >
+        @{profile?.full_name || name}
+      </span>
+    );
+    
+    lastIndex = match.index + match[0].length;
+  }
+  
+  // Add remaining text
+  if (lastIndex < content.length) {
+    parts.push(content.slice(lastIndex));
+  }
+  
+  return <>{parts.length > 0 ? parts : content}</>;
 }
 
 interface KanbanCardDetailDialogProps {
@@ -368,16 +412,22 @@ export function KanbanCardDetailDialog({
 
                 {/* Comments */}
                 <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <MessageCircle className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium text-foreground">
-                      Comentários ({comments.length})
-                    </span>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium text-foreground">
+                        Comentários ({comments.length})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-success">
+                      <Wifi className="w-3 h-3" />
+                      <span>Tempo real</span>
+                    </div>
                   </div>
 
                   <div className="space-y-4 max-h-[200px] overflow-y-auto mb-4">
                     {comments.map((comment) => (
-                      <div key={comment.id} className="flex gap-3">
+                      <div key={comment.id} className="flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
                         <Avatar className="w-8 h-8 flex-shrink-0">
                           <AvatarImage src={comment.user?.avatar_url || undefined} />
                           <AvatarFallback className="text-xs">
@@ -399,16 +449,16 @@ export function KanbanCardDetailDialog({
                               )}
                             </span>
                           </div>
-                          <p className="text-sm text-foreground bg-muted/50 p-2 rounded-lg">
-                            {comment.content}
-                          </p>
+                          <div className="text-sm text-foreground bg-muted/50 p-2 rounded-lg">
+                            <CommentContent content={comment.content} profiles={profiles} />
+                          </div>
                         </div>
                       </div>
                     ))}
                     <div ref={commentsEndRef} />
                   </div>
 
-                  {/* Add comment */}
+                  {/* Add comment with mentions */}
                   <div className="flex items-start gap-3">
                     <Avatar className="w-8 h-8 flex-shrink-0">
                       <AvatarFallback className="text-xs">
@@ -416,17 +466,17 @@ export function KanbanCardDetailDialog({
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 flex gap-2">
-                      <Input
+                      <MentionInput
                         value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        placeholder="Escreva um comentário..."
-                        className="flex-1"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            handleSendComment();
-                          }
-                        }}
+                        onChange={setNewComment}
+                        onSubmit={handleSendComment}
+                        users={profiles?.map(p => ({
+                          id: p.id,
+                          full_name: p.full_name,
+                          avatar_url: p.avatar_url,
+                        })) || []}
+                        placeholder="Escreva um comentário... Use @ para mencionar"
+                        disabled={createComment.isPending}
                       />
                       <Button
                         size="icon"
