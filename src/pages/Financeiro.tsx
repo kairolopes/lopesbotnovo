@@ -1,22 +1,16 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  DollarSign,
   TrendingUp,
-  TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
   Plus,
   Filter,
   Download,
-  CreditCard,
   Wallet,
   Receipt,
   PiggyBank,
   Calendar,
-  ChevronRight,
-  Building,
-  User,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,68 +25,75 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { useTransactions, usePendingPayments, useFinancialStats, useProcedureRevenue } from '@/hooks/useFinancial';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
-const financialKPIs = [
-  {
-    title: 'Faturamento Mensal',
-    value: 'R$ 185.000',
-    change: '+22%',
-    trend: 'up',
-    icon: TrendingUp,
-    color: 'text-success',
-    bgColor: 'bg-success-light',
-  },
-  {
-    title: 'A Receber',
-    value: 'R$ 67.500',
-    change: '12 parcelas',
-    trend: 'neutral',
-    icon: Wallet,
-    color: 'text-info',
-    bgColor: 'bg-info-light',
-  },
-  {
-    title: 'A Pagar',
-    value: 'R$ 42.800',
-    change: '8 contas',
-    trend: 'neutral',
-    icon: Receipt,
-    color: 'text-warning',
-    bgColor: 'bg-warning-light',
-  },
-  {
-    title: 'Lucro Líquido',
-    value: 'R$ 98.200',
-    change: '+18%',
-    trend: 'up',
-    icon: PiggyBank,
-    color: 'text-success',
-    bgColor: 'bg-success-light',
-  },
-];
-
-const recentTransactions = [
-  { id: 1, type: 'income', description: 'Lipoescultura - Maria Silva', value: 15000, date: '02/01/2026', status: 'paid', method: 'PIX' },
-  { id: 2, type: 'income', description: 'Parcela 2/6 - Ana Costa', value: 3000, date: '02/01/2026', status: 'pending', method: 'Cartão' },
-  { id: 3, type: 'expense', description: 'Próteses Silicone - Mentor', value: 8500, date: '01/01/2026', status: 'paid', method: 'Boleto' },
-  { id: 4, type: 'income', description: 'Sinal - Abdominoplastia', value: 5000, date: '01/01/2026', status: 'paid', method: 'PIX' },
-  { id: 5, type: 'expense', description: 'Aluguel Sala - Janeiro', value: 6000, date: '01/01/2026', status: 'paid', method: 'Transferência' },
-  { id: 6, type: 'expense', description: 'Material Hospitalar', value: 3200, date: '30/12/2025', status: 'paid', method: 'Cartão' },
-];
-
-const pendingPayments = [
-  { id: 1, patient: 'Julia Ferreira', procedure: 'Mamoplastia', total: 19000, paid: 5000, remaining: 14000, parcels: '4/6', dueDate: '15/01' },
-  { id: 2, patient: 'Carla Souza', procedure: 'Lipo + Abdominoplastia', total: 35000, paid: 15000, remaining: 20000, parcels: '3/5', dueDate: '20/01' },
-  { id: 3, patient: 'Patricia Gomes', procedure: 'Lipoescultura', total: 16000, paid: 8000, remaining: 8000, parcels: '2/4', dueDate: '25/01' },
-];
-
-const procedureRevenue = [
-  { name: 'Lipoescultura', count: 12, revenue: 156000, percentage: 42 },
-  { name: 'Mamoplastia', count: 8, revenue: 128000, percentage: 35 },
-  { name: 'Abdominoplastia', count: 5, revenue: 85000, percentage: 23 },
-];
+function formatCurrency(value: number): string {
+  if (value >= 1000000) {
+    return `R$ ${(value / 1000000).toFixed(1)}M`;
+  }
+  if (value >= 1000) {
+    return `R$ ${(value / 1000).toFixed(0)}k`;
+  }
+  return `R$ ${value.toLocaleString('pt-BR')}`;
+}
 
 export default function Financeiro() {
+  const { data: transactions, isLoading: txLoading } = useTransactions();
+  const { data: pendingPayments, isLoading: pendingLoading } = usePendingPayments();
+  const { data: stats, isLoading: statsLoading } = useFinancialStats();
+  const { data: procedureRevenue, isLoading: revenueLoading } = useProcedureRevenue();
+
+  const isLoading = txLoading || statsLoading;
+
+  const financialKPIs = [
+    {
+      title: 'Faturamento Mensal',
+      value: formatCurrency(stats?.receivedIncome || 0),
+      change: '+22%',
+      trend: 'up',
+      icon: TrendingUp,
+      color: 'text-success',
+      bgColor: 'bg-success-light',
+    },
+    {
+      title: 'A Receber',
+      value: formatCurrency(stats?.pendingIncome || 0),
+      change: `${stats?.pendingIncomeCount || 0} parcelas`,
+      trend: 'neutral',
+      icon: Wallet,
+      color: 'text-info',
+      bgColor: 'bg-info-light',
+    },
+    {
+      title: 'A Pagar',
+      value: formatCurrency(stats?.pendingExpenses || 0),
+      change: `${stats?.pendingExpensesCount || 0} contas`,
+      trend: 'neutral',
+      icon: Receipt,
+      color: 'text-warning',
+      bgColor: 'bg-warning-light',
+    },
+    {
+      title: 'Lucro Líquido',
+      value: formatCurrency(stats?.netProfit || 0),
+      change: '+18%',
+      trend: 'up',
+      icon: PiggyBank,
+      color: 'text-success',
+      bgColor: 'bg-success-light',
+    },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -176,63 +177,78 @@ export default function Financeiro() {
 
             <TabsContent value="all" className="mt-0">
               <div className="card-elevated overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Descrição</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Método</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Valor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {recentTransactions.map((tx) => (
-                      <TableRow key={tx.id} className="cursor-pointer">
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <div className={cn(
-                              "w-8 h-8 rounded-lg flex items-center justify-center",
-                              tx.type === 'income' ? 'bg-success-light' : 'bg-destructive/10'
-                            )}>
-                              {tx.type === 'income' ? (
-                                <ArrowUpRight className="w-4 h-4 text-success" />
-                              ) : (
-                                <ArrowDownRight className="w-4 h-4 text-destructive" />
-                              )}
-                            </div>
-                            <span className="font-medium">{tx.description}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">{tx.date}</TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className="text-xs">
-                            {tx.method}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "text-xs",
-                              tx.status === 'paid'
-                                ? 'bg-success/10 text-success border-success/20'
-                                : 'bg-warning/10 text-warning border-warning/20'
-                            )}
-                          >
-                            {tx.status === 'paid' ? 'Pago' : 'Pendente'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className={cn(
-                          "text-right font-semibold",
-                          tx.type === 'income' ? 'text-success' : 'text-destructive'
-                        )}>
-                          {tx.type === 'income' ? '+' : '-'} R$ {tx.value.toLocaleString()}
-                        </TableCell>
+                {(transactions || []).length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    Nenhuma transação encontrada
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Descrição</TableHead>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Método</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Valor</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {(transactions || []).map((tx) => (
+                        <TableRow key={tx.id} className="cursor-pointer">
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className={cn(
+                                "w-8 h-8 rounded-lg flex items-center justify-center",
+                                tx.type === 'receita' ? 'bg-success-light' : 'bg-destructive/10'
+                              )}>
+                                {tx.type === 'receita' ? (
+                                  <ArrowUpRight className="w-4 h-4 text-success" />
+                                ) : (
+                                  <ArrowDownRight className="w-4 h-4 text-destructive" />
+                                )}
+                              </div>
+                              <div>
+                                <span className="font-medium">{tx.description}</span>
+                                {tx.patient?.full_name && (
+                                  <p className="text-xs text-muted-foreground">{tx.patient.full_name}</p>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {tx.created_at ? format(new Date(tx.created_at), 'dd/MM/yyyy', { locale: ptBR }) : '-'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-xs">
+                              {tx.payment_method || 'N/A'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-xs",
+                                tx.status === 'pago'
+                                  ? 'bg-success/10 text-success border-success/20'
+                                  : tx.status === 'pendente'
+                                  ? 'bg-warning/10 text-warning border-warning/20'
+                                  : 'bg-destructive/10 text-destructive border-destructive/20'
+                              )}
+                            >
+                              {tx.status === 'pago' ? 'Pago' : tx.status === 'pendente' ? 'Pendente' : tx.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className={cn(
+                            "text-right font-semibold",
+                            tx.type === 'receita' ? 'text-success' : 'text-destructive'
+                          )}>
+                            {tx.type === 'receita' ? '+' : '-'} R$ {tx.amount.toLocaleString('pt-BR')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </div>
             </TabsContent>
 
@@ -262,29 +278,39 @@ export default function Financeiro() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {pendingPayments.map((payment) => (
-                <div
-                  key={payment.id}
-                  className="p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium text-sm">{payment.patient}</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {payment.parcels}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mb-2">{payment.procedure}</p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Calendar className="w-3 h-3" />
-                      Vence: {payment.dueDate}
+              {(pendingPayments || []).length === 0 ? (
+                <p className="text-center text-muted-foreground py-4 text-sm">
+                  Nenhum pagamento pendente
+                </p>
+              ) : (
+                (pendingPayments || []).map((payment) => (
+                  <div
+                    key={payment.id}
+                    className="p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium text-sm">
+                        {payment.patient?.full_name || 'Paciente'}
+                      </span>
+                      {payment.installment_number && payment.total_installments && (
+                        <Badge variant="secondary" className="text-xs">
+                          {payment.installment_number}/{payment.total_installments}
+                        </Badge>
+                      )}
                     </div>
-                    <span className="font-semibold text-success text-sm">
-                      R$ {payment.remaining.toLocaleString()}
-                    </span>
+                    <p className="text-xs text-muted-foreground mb-2">{payment.description}</p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Calendar className="w-3 h-3" />
+                        Vence: {payment.due_date ? format(new Date(payment.due_date), 'dd/MM') : '-'}
+                      </div>
+                      <span className="font-semibold text-success text-sm">
+                        R$ {payment.amount.toLocaleString('pt-BR')}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -294,27 +320,33 @@ export default function Financeiro() {
               <CardTitle className="text-base font-semibold">Receita por Procedimento</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {procedureRevenue.map((proc) => (
-                <div key={proc.name} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-foreground">{proc.name}</span>
-                    <span className="font-medium">R$ {(proc.revenue / 1000).toFixed(0)}k</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 h-2 bg-secondary rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${proc.percentage}%` }}
-                        transition={{ duration: 0.8 }}
-                        className="h-full bg-primary rounded-full"
-                      />
+              {(procedureRevenue || []).length === 0 ? (
+                <p className="text-center text-muted-foreground py-4 text-sm">
+                  Nenhum dado disponível
+                </p>
+              ) : (
+                (procedureRevenue || []).map((proc) => (
+                  <div key={proc.name} className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-foreground">{proc.name}</span>
+                      <span className="font-medium">{formatCurrency(proc.revenue)}</span>
                     </div>
-                    <span className="text-xs text-muted-foreground w-10">
-                      {proc.percentage}%
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-2 bg-secondary rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${proc.percentage}%` }}
+                          transition={{ duration: 0.8 }}
+                          className="h-full bg-primary rounded-full"
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground w-10">
+                        {proc.percentage}%
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
