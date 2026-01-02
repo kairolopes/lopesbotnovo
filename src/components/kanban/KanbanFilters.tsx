@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, X, Filter, Calendar, User, Flag } from 'lucide-react';
+import { Search, X, Filter, Calendar, User, Flag, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,12 +21,17 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
+export type SortField = 'due_date' | 'estimated_value' | 'created_at' | null;
+export type SortDirection = 'asc' | 'desc';
+
 export interface KanbanFilters {
   search: string;
   assignedTo: string | null;
   priority: string | null;
   dueDateFrom: Date | null;
   dueDateTo: Date | null;
+  sortField: SortField;
+  sortDirection: SortDirection;
 }
 
 interface KanbanFiltersProps {
@@ -38,6 +43,12 @@ const PRIORITY_OPTIONS = [
   { value: 'high', label: 'Alta', color: 'bg-destructive' },
   { value: 'medium', label: 'Média', color: 'bg-warning' },
   { value: 'low', label: 'Baixa', color: 'bg-success' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'due_date', label: 'Data de vencimento' },
+  { value: 'estimated_value', label: 'Valor estimado' },
+  { value: 'created_at', label: 'Data de criação' },
 ];
 
 export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFiltersProps) {
@@ -62,11 +73,26 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
       priority: null,
       dueDateFrom: null,
       dueDateTo: null,
+      sortField: null,
+      sortDirection: 'asc',
     });
   };
 
   const clearFilter = (key: keyof KanbanFilters) => {
-    onFiltersChange({ ...filters, [key]: key === 'search' ? '' : null });
+    if (key === 'search') {
+      onFiltersChange({ ...filters, search: '' });
+    } else if (key === 'sortField') {
+      onFiltersChange({ ...filters, sortField: null, sortDirection: 'asc' });
+    } else {
+      onFiltersChange({ ...filters, [key]: null });
+    }
+  };
+
+  const toggleSortDirection = () => {
+    onFiltersChange({
+      ...filters,
+      sortDirection: filters.sortDirection === 'asc' ? 'desc' : 'asc',
+    });
   };
 
   return (
@@ -210,6 +236,43 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
         </PopoverContent>
       </Popover>
 
+      {/* Sort Dropdown */}
+      <div className="flex items-center gap-1">
+        <Select
+          value={filters.sortField || ''}
+          onValueChange={(value) => updateFilter('sortField', (value || null) as SortField)}
+        >
+          <SelectTrigger className="w-[180px]">
+            <div className="flex items-center gap-2">
+              <ArrowUpDown className="w-4 h-4" />
+              <SelectValue placeholder="Ordenar por" />
+            </div>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">Sem ordenação</SelectItem>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {filters.sortField && (
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleSortDirection}
+            title={filters.sortDirection === 'asc' ? 'Crescente' : 'Decrescente'}
+          >
+            {filters.sortDirection === 'asc' ? (
+              <ArrowUp className="w-4 h-4" />
+            ) : (
+              <ArrowDown className="w-4 h-4" />
+            )}
+          </Button>
+        )}
+      </div>
+
       {/* Active Filter Tags */}
       {activeFiltersCount > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -253,9 +316,11 @@ export function filterCards<T extends {
   assigned_to?: string | null;
   priority?: string | null;
   due_date?: string | null;
+  estimated_value?: number | null;
+  created_at?: string | null;
   patient?: { full_name: string } | null;
 }>(cards: T[], filters: KanbanFilters): T[] {
-  return cards.filter((card) => {
+  let result = cards.filter((card) => {
     // Search filter
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
@@ -299,4 +364,42 @@ export function filterCards<T extends {
 
     return true;
   });
+
+  // Apply sorting
+  if (filters.sortField) {
+    result = [...result].sort((a, b) => {
+      let aValue: number | string | null = null;
+      let bValue: number | string | null = null;
+
+      switch (filters.sortField) {
+        case 'due_date':
+          aValue = a.due_date || '';
+          bValue = b.due_date || '';
+          break;
+        case 'estimated_value':
+          aValue = a.estimated_value ?? 0;
+          bValue = b.estimated_value ?? 0;
+          break;
+        case 'created_at':
+          aValue = a.created_at || '';
+          bValue = b.created_at || '';
+          break;
+      }
+
+      if (aValue === null && bValue === null) return 0;
+      if (aValue === null) return 1;
+      if (bValue === null) return -1;
+
+      let comparison = 0;
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        comparison = aValue - bValue;
+      } else {
+        comparison = String(aValue).localeCompare(String(bValue));
+      }
+
+      return filters.sortDirection === 'desc' ? -comparison : comparison;
+    });
+  }
+
+  return result;
 }

@@ -21,6 +21,8 @@ const initialFilters: KanbanFilters = {
   priority: null,
   dueDateFrom: null,
   dueDateTo: null,
+  sortField: null,
+  sortDirection: 'asc',
 };
 
 export default function Kanban() {
@@ -51,7 +53,7 @@ export default function Kanban() {
   }, [filteredColumns]);
 
   const hasActiveFilters = filters.search || filters.assignedTo || filters.priority || 
-    filters.dueDateFrom || filters.dueDateTo;
+    filters.dueDateFrom || filters.dueDateTo || filters.sortField;
 
   if (isLoading) {
     return (
