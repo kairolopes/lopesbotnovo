@@ -2,120 +2,120 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 /* ========================================
-   ANGELL Design System - Premium Clean
+   ANGELL - Modern Medical Design System
+   Clean, Professional, Healthcare-Focused
    ======================================== */
 
 @layer base {
   :root {
-    /* Background & Surface */
-    --background: 220 20% 98%;
-    --foreground: 222 47% 11%;
+    /* Core - Clean White & Soft Gray */
+    --background: 210 40% 98%;
+    --foreground: 224 71% 4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 224 71% 4%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 224 71% 4%;
 
-    /* Primary - Navy */
-    --primary: 222 47% 20%;
+    /* Primary - Medical Teal */
+    --primary: 173 58% 39%;
     --primary-foreground: 0 0% 100%;
-    --primary-light: 222 40% 32%;
-    --primary-dark: 222 55% 14%;
+    --primary-light: 173 50% 48%;
+    --primary-dark: 173 65% 28%;
 
-    /* Secondary */
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 47% 20%;
+    /* Secondary - Soft Lavender */
+    --secondary: 240 20% 97%;
+    --secondary-foreground: 224 71% 4%;
 
-    /* Accent - Gold */
-    --accent: 40 95% 52%;
-    --accent-foreground: 222 47% 11%;
-    --accent-light: 45 93% 65%;
-    --accent-muted: 40 40% 92%;
+    /* Accent - Warm Coral */
+    --accent: 12 76% 61%;
+    --accent-foreground: 0 0% 100%;
+    --accent-light: 12 80% 70%;
+    --accent-muted: 12 30% 95%;
 
     /* Muted */
     --muted: 220 14% 96%;
     --muted-foreground: 220 9% 46%;
 
-    /* Semantic */
+    /* Semantic Colors */
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 84% 39%;
+    --success: 142 76% 36%;
     --success-foreground: 0 0% 100%;
-    --success-light: 160 76% 95%;
+    --success-light: 142 76% 95%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 11%;
+    --warning-foreground: 0 0% 100%;
     --warning-light: 45 93% 95%;
 
-    --info: 212 100% 48%;
+    --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
-    --info-light: 212 100% 96%;
+    --info-light: 199 89% 95%;
 
-    /* Border & Input */
+    /* Borders */
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 222 47% 20%;
+    --ring: 173 58% 39%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
-    /* Sidebar */
+    /* Sidebar - Deep Slate */
     --sidebar-background: 222 47% 11%;
-    --sidebar-foreground: 220 20% 85%;
-    --sidebar-primary: 40 95% 52%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 173 58% 50%;
     --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 222 47% 18%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 40% 18%;
-    --sidebar-ring: 40 95% 52%;
+    --sidebar-accent: 222 30% 18%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 222 30% 20%;
+    --sidebar-ring: 173 58% 50%;
 
     /* Shadows */
-    --shadow-xs: 0 1px 2px 0 hsl(222 47% 11% / 0.03);
-    --shadow-sm: 0 1px 3px 0 hsl(222 47% 11% / 0.04), 0 1px 2px -1px hsl(222 47% 11% / 0.02);
-    --shadow-md: 0 4px 6px -1px hsl(222 47% 11% / 0.05), 0 2px 4px -2px hsl(222 47% 11% / 0.03);
-    --shadow-lg: 0 10px 15px -3px hsl(222 47% 11% / 0.06), 0 4px 6px -4px hsl(222 47% 11% / 0.04);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.03);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.06), 0 4px 6px -4px rgb(0 0 0 / 0.04);
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 220 20% 96%;
+    --background: 224 71% 4%;
+    --foreground: 210 40% 98%;
 
-    --card: 222 47% 9%;
-    --card-foreground: 220 20% 96%;
+    --card: 224 71% 7%;
+    --card-foreground: 210 40% 98%;
 
-    --popover: 222 47% 8%;
-    --popover-foreground: 220 20% 96%;
+    --popover: 224 71% 6%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 40 95% 52%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 173 58% 50%;
+    --primary-foreground: 224 71% 4%;
 
-    --secondary: 222 47% 14%;
-    --secondary-foreground: 220 20% 90%;
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 210 40% 98%;
 
-    --accent: 222 40% 28%;
-    --accent-foreground: 220 20% 96%;
+    --accent: 12 76% 61%;
+    --accent-foreground: 0 0% 100%;
 
-    --muted: 222 40% 14%;
-    --muted-foreground: 220 9% 55%;
+    --muted: 215 28% 17%;
+    --muted-foreground: 217 10% 64%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 222 40% 16%;
-    --input: 222 40% 16%;
-    --ring: 40 95% 52%;
+    --border: 215 28% 17%;
+    --input: 215 28% 17%;
+    --ring: 173 58% 50%;
 
-    --sidebar-background: 222 47% 5%;
-    --sidebar-foreground: 220 20% 80%;
-    --sidebar-primary: 40 95% 52%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 47% 12%;
-    --sidebar-accent-foreground: 220 20% 96%;
-    --sidebar-border: 222 40% 12%;
+    --sidebar-background: 224 71% 3%;
+    --sidebar-foreground: 210 40% 90%;
+    --sidebar-primary: 173 58% 50%;
+    --sidebar-primary-foreground: 224 71% 4%;
+    --sidebar-accent: 224 50% 12%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 224 50% 12%;
   }
 }
 
@@ -130,58 +130,60 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-feature-settings: 'ss01', 'ss02';
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
     @apply font-semibold tracking-tight;
   }
 }
 
 @layer components {
-  /* Cards */
+  /* Modern Cards */
   .card-elevated {
-    @apply bg-card rounded-xl border border-border/60;
+    @apply bg-card rounded-2xl border border-border/50 transition-all duration-200;
     box-shadow: var(--shadow-sm);
   }
 
   .card-elevated:hover {
     box-shadow: var(--shadow-md);
+    @apply border-border;
   }
 
-  /* Status Badges */
+  /* Status Pills */
   .status-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide uppercase;
   }
 
-  .status-new { @apply bg-info/10 text-info; }
-  .status-active { @apply bg-success/10 text-success; }
-  .status-pending { @apply bg-warning/10 text-warning-foreground; }
+  .status-new { @apply bg-info/15 text-info; }
+  .status-active { @apply bg-success/15 text-success; }
+  .status-pending { @apply bg-warning/15 text-warning; }
   .status-completed { @apply bg-muted text-muted-foreground; }
 
-  /* WhatsApp */
+  /* WhatsApp Bubbles */
   .whatsapp-bubble-sent {
-    @apply bg-success/10 text-foreground rounded-2xl rounded-br-sm;
+    @apply bg-primary/10 text-foreground rounded-2xl rounded-br-md;
   }
 
   .whatsapp-bubble-received {
-    @apply bg-secondary text-foreground rounded-2xl rounded-bl-sm;
+    @apply bg-secondary text-foreground rounded-2xl rounded-bl-md;
   }
 
   /* Kanban */
   .kanban-column {
-    @apply bg-muted/40 rounded-xl p-3 min-h-[200px];
+    @apply bg-muted/50 rounded-2xl p-4 min-h-[200px];
   }
 
   .kanban-card {
-    @apply bg-card rounded-lg p-3 border border-border/60 cursor-grab active:cursor-grabbing;
-    box-shadow: var(--shadow-xs);
+    @apply bg-card rounded-xl p-4 border border-border/50 cursor-grab active:cursor-grabbing transition-all duration-200;
+    box-shadow: var(--shadow-sm);
   }
 
   .kanban-card:hover {
-    box-shadow: var(--shadow-sm);
-    @apply border-border;
+    box-shadow: var(--shadow-md);
+    @apply border-primary/20;
   }
 
   /* Scrollbar */
@@ -204,8 +206,33 @@
     border-radius: 9999px;
   }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--muted-foreground) / 0.3);
+  /* Navigation Items */
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200;
+  }
+
+  .nav-item:hover {
+    @apply bg-sidebar-accent/60;
+  }
+
+  .nav-item-active {
+    @apply bg-sidebar-accent text-sidebar-primary;
+  }
+
+  /* Modern Input */
+  .input-modern {
+    @apply bg-secondary/50 border-transparent rounded-xl focus:bg-background focus:border-primary/30 focus:ring-2 focus:ring-primary/10 transition-all;
+  }
+
+  /* Stat Card */
+  .stat-card {
+    @apply bg-card rounded-2xl p-5 border border-border/50 transition-all duration-300;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
   }
 }
 
@@ -215,11 +242,19 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-accent to-accent-light;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-light;
+  }
+
+  .bg-gradient-primary {
+    @apply bg-gradient-to-br from-primary to-primary-dark;
   }
 
   .bg-gradient-accent {
     @apply bg-gradient-to-br from-accent to-accent-light;
+  }
+
+  .bg-gradient-subtle {
+    @apply bg-gradient-to-br from-primary/5 to-accent/5;
   }
 
   .line-clamp-2 {
@@ -230,17 +265,27 @@
   }
 
   .animate-in {
-    animation: fadeIn 0.2s ease-out;
+    animation: fadeSlideIn 0.3s ease-out;
   }
 
-  @keyframes fadeIn {
+  @keyframes fadeSlideIn {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  /* Glass effect */
+  .glass {
+    @apply bg-background/80 backdrop-blur-lg border border-border/50;
+  }
+
+  /* Glow effect for primary elements */
+  .glow-primary {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.15);
   }
 }

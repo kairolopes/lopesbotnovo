@@ -13,6 +13,7 @@ import {
   Heart,
   AlertCircle,
   Loader2,
+  TrendingUp,
 } from 'lucide-react';
 import { PatientFormDialog } from '@/components/patients/PatientFormDialog';
 import { Button } from '@/components/ui/button';
@@ -36,29 +37,27 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { usePatients, usePatientsStats } from '@/hooks/usePatients';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 
 type PatientStatus = 'lead' | 'avaliacao' | 'pre_op' | 'pos_op' | 'recuperacao' | 'finalizado' | 'arquivado';
 
 const statusLabels: Record<string, string> = {
   'lead': 'Lead',
   'avaliacao': 'Avaliação',
-  'pre_op': 'Pré-operatório',
-  'pos_op': 'Pós-operatório',
+  'pre_op': 'Pré-op',
+  'pos_op': 'Pós-op',
   'recuperacao': 'Recuperação',
   'finalizado': 'Finalizado',
   'arquivado': 'Arquivado',
 };
 
 const statusColors: Record<string, string> = {
-  'lead': 'bg-info/10 text-info border-info/20',
-  'avaliacao': 'bg-accent/10 text-accent border-accent/20',
-  'pre_op': 'bg-warning/10 text-warning border-warning/20',
-  'pos_op': 'bg-success/10 text-success border-success/20',
-  'recuperacao': 'bg-primary/10 text-primary border-primary/20',
-  'finalizado': 'bg-muted text-muted-foreground border-muted',
-  'arquivado': 'bg-muted text-muted-foreground border-muted',
+  'lead': 'bg-info/15 text-info border-transparent',
+  'avaliacao': 'bg-primary/15 text-primary border-transparent',
+  'pre_op': 'bg-warning/15 text-warning border-transparent',
+  'pos_op': 'bg-success/15 text-success border-transparent',
+  'recuperacao': 'bg-accent/15 text-accent border-transparent',
+  'finalizado': 'bg-muted text-muted-foreground border-transparent',
+  'arquivado': 'bg-muted text-muted-foreground border-transparent',
 };
 
 function getInitials(name: string): string {
@@ -98,20 +97,55 @@ export default function Pacientes() {
       (patient.email?.toLowerCase() || '').includes(searchQuery.toLowerCase())
   );
 
+  const statCards = [
+    { 
+      label: 'Total', 
+      value: stats?.total || 0, 
+      icon: User, 
+      color: 'from-info/20 to-info/5',
+      iconColor: 'text-info',
+      trend: '+12%'
+    },
+    { 
+      label: 'Pré-operatório', 
+      value: stats?.preOp || 0, 
+      icon: Activity, 
+      color: 'from-warning/20 to-warning/5',
+      iconColor: 'text-warning',
+      trend: '+5%'
+    },
+    { 
+      label: 'Pós-operatório', 
+      value: stats?.postOp || 0, 
+      icon: Heart, 
+      color: 'from-success/20 to-success/5',
+      iconColor: 'text-success',
+      trend: '+8%'
+    },
+    { 
+      label: 'Novos Leads', 
+      value: stats?.leads || 0, 
+      icon: AlertCircle, 
+      color: 'from-accent/20 to-accent/5',
+      iconColor: 'text-accent',
+      trend: '+23%'
+    },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">
+          <h1 className="text-3xl font-display font-bold text-foreground">
             Pacientes
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-base">
             Gerencie prontuários e jornadas dos pacientes
           </p>
         </div>
         <Button 
-          className="gap-2 bg-primary hover:bg-primary-light"
+          className="gap-2 h-11 px-5 bg-gradient-primary hover:opacity-90 rounded-xl shadow-md glow-primary"
           onClick={() => setIsFormOpen(true)}
         >
           <Plus className="w-4 h-4" />
@@ -121,66 +155,42 @@ export default function Pacientes() {
 
       <PatientFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="card-elevated p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-info-light">
-              <User className="w-5 h-5 text-info" />
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        {statCards.map((stat) => (
+          <div key={stat.label} className="stat-card group">
+            <div className="flex items-start justify-between">
+              <div className={cn(
+                "w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br",
+                stat.color
+              )}>
+                <stat.icon className={cn("w-6 h-6", stat.iconColor)} />
+              </div>
+              <div className="flex items-center gap-1 text-xs font-medium text-success">
+                <TrendingUp className="w-3 h-3" />
+                {stat.trend}
+              </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{stats?.total || 0}</p>
-              <p className="text-xs text-muted-foreground">Total</p>
-            </div>
-          </div>
-        </div>
-        <div className="card-elevated p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-warning-light">
-              <Activity className="w-5 h-5 text-warning" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{stats?.preOp || 0}</p>
-              <p className="text-xs text-muted-foreground">Pré-op</p>
+            <div className="mt-4">
+              <p className="text-3xl font-bold text-foreground">{stat.value}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{stat.label}</p>
             </div>
           </div>
-        </div>
-        <div className="card-elevated p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-success-light">
-              <Heart className="w-5 h-5 text-success" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{stats?.postOp || 0}</p>
-              <p className="text-xs text-muted-foreground">Pós-op</p>
-            </div>
-          </div>
-        </div>
-        <div className="card-elevated p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-accent-muted">
-              <AlertCircle className="w-5 h-5 text-accent" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{stats?.leads || 0}</p>
-              <p className="text-xs text-muted-foreground">Leads</p>
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Filters and Search */}
+      {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Buscar por nome, telefone ou e-mail..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="pl-11 h-11 input-modern rounded-xl"
           />
         </div>
-        <Button variant="outline" className="gap-2">
+        <Button variant="outline" className="gap-2 h-11 px-5 rounded-xl border-border/60">
           <Filter className="w-4 h-4" />
           Filtros
         </Button>
@@ -188,33 +198,44 @@ export default function Pacientes() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="w-full">
-        <TabsList className="grid grid-cols-5 w-full max-w-lg">
-          <TabsTrigger value="all">Todos</TabsTrigger>
-          <TabsTrigger value="lead">Leads</TabsTrigger>
-          <TabsTrigger value="pre_op">Pré-op</TabsTrigger>
-          <TabsTrigger value="pos_op">Pós-op</TabsTrigger>
-          <TabsTrigger value="arquivado">Arquivados</TabsTrigger>
+        <TabsList className="bg-secondary/50 p-1 rounded-xl h-auto flex-wrap">
+          <TabsTrigger value="all" className="rounded-lg px-4 py-2.5 data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            Todos
+          </TabsTrigger>
+          <TabsTrigger value="lead" className="rounded-lg px-4 py-2.5 data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            Leads
+          </TabsTrigger>
+          <TabsTrigger value="pre_op" className="rounded-lg px-4 py-2.5 data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            Pré-op
+          </TabsTrigger>
+          <TabsTrigger value="pos_op" className="rounded-lg px-4 py-2.5 data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            Pós-op
+          </TabsTrigger>
+          <TabsTrigger value="arquivado" className="rounded-lg px-4 py-2.5 data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            Arquivados
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="mt-4">
+        <TabsContent value={activeTab} className="mt-6">
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
+            <div className="flex items-center justify-center py-16">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : filteredPatients.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              Nenhum paciente encontrado
+            <div className="text-center py-16 card-elevated">
+              <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+              <p className="text-muted-foreground">Nenhum paciente encontrado</p>
             </div>
           ) : (
             <div className="card-elevated overflow-hidden">
               <Table>
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>Paciente</TableHead>
-                    <TableHead>Contato</TableHead>
-                    <TableHead>Procedimento</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Responsável</TableHead>
+                  <TableRow className="hover:bg-transparent border-border/50">
+                    <TableHead className="font-semibold">Paciente</TableHead>
+                    <TableHead className="font-semibold">Contato</TableHead>
+                    <TableHead className="font-semibold hidden md:table-cell">Procedimento</TableHead>
+                    <TableHead className="font-semibold">Status</TableHead>
+                    <TableHead className="font-semibold hidden lg:table-cell">Responsável</TableHead>
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -224,75 +245,75 @@ export default function Pacientes() {
                     return (
                       <TableRow
                         key={patient.id}
-                        className="cursor-pointer"
+                        className="cursor-pointer hover:bg-secondary/50 border-border/30"
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-accent flex items-center justify-center">
-                              <span className="text-sm font-semibold text-primary">
+                            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                              <span className="text-sm font-bold text-primary">
                                 {getInitials(patient.full_name)}
                               </span>
                             </div>
                             <div>
-                              <p className="font-medium text-foreground">{patient.full_name}</p>
+                              <p className="font-semibold text-foreground">{patient.full_name}</p>
                               {age && <p className="text-xs text-muted-foreground">{age} anos</p>}
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                              <Phone className="w-3 h-3" />
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Phone className="w-3.5 h-3.5" />
                               {patient.phone}
                             </div>
                             {patient.email && (
-                              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                <Mail className="w-3 h-3" />
-                                {patient.email}
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <Mail className="w-3.5 h-3.5" />
+                                <span className="truncate max-w-[150px]">{patient.email}</span>
                               </div>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <span className="font-medium">
-                            {(patient as any).procedure_interest?.name || '-'}
+                        <TableCell className="hidden md:table-cell">
+                          <span className="font-medium text-foreground">
+                            {(patient as any).procedure_interest?.name || '—'}
                           </span>
                         </TableCell>
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={cn("font-medium", statusColors[patient.status || 'lead'])}
+                            className={cn("font-semibold text-xs rounded-lg px-2.5 py-1", statusColors[patient.status || 'lead'])}
                           >
                             {statusLabels[patient.status || 'lead']}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <span className="text-sm">
-                            {(patient as any).assigned_user?.full_name || '-'}
+                        <TableCell className="hidden lg:table-cell">
+                          <span className="text-sm text-muted-foreground">
+                            {(patient as any).assigned_user?.full_name || '—'}
                           </span>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg">
                                 <MoreVertical className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem className="gap-2">
+                            <DropdownMenuContent align="end" className="w-48 rounded-xl p-1">
+                              <DropdownMenuItem className="gap-3 rounded-lg cursor-pointer">
                                 <FileText className="w-4 h-4" />
                                 Ver Prontuário
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="gap-2">
+                              <DropdownMenuItem className="gap-3 rounded-lg cursor-pointer">
                                 <Calendar className="w-4 h-4" />
                                 Agendar Consulta
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="gap-2">
+                              <DropdownMenuItem className="gap-3 rounded-lg cursor-pointer">
                                 <Activity className="w-4 h-4" />
                                 Linha do Tempo
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="gap-2 text-destructive">
+                              <DropdownMenuItem className="gap-3 rounded-lg text-destructive cursor-pointer">
                                 Arquivar
                               </DropdownMenuItem>
                             </DropdownMenuContent>
