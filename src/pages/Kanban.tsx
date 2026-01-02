@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Plus,
   Tag,
@@ -6,12 +7,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { useKanbanColumns, useKanbanStats } from '@/hooks/useKanban';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
+import { KanbanCardFormDialog } from '@/components/kanban/KanbanCardFormDialog';
 
 function formatCurrency(value: number): string {
   return `R$ ${value.toLocaleString('pt-BR')}`;
 }
 
 export default function Kanban() {
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const { data: columns, isLoading } = useKanbanColumns();
   const { data: stats } = useKanbanStats();
 
@@ -40,7 +43,10 @@ export default function Kanban() {
             <Tag className="w-4 h-4" />
             Filtros
           </Button>
-          <Button className="gap-2 bg-primary hover:bg-primary-light">
+          <Button 
+            className="gap-2 bg-primary hover:bg-primary-light"
+            onClick={() => setIsFormOpen(true)}
+          >
             <Plus className="w-4 h-4" />
             Novo Card
           </Button>
@@ -65,6 +71,12 @@ export default function Kanban() {
 
       {/* Kanban Board */}
       <KanbanBoard columns={columns || []} />
+
+      {/* Form Dialog */}
+      <KanbanCardFormDialog 
+        open={isFormOpen} 
+        onOpenChange={setIsFormOpen} 
+      />
     </div>
   );
 }
