@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react';
 import {
   DndContext,
   DragEndEvent,
-  DragOverEvent,
   DragOverlay,
   DragStartEvent,
   PointerSensor,
@@ -13,6 +12,7 @@ import {
 import { KanbanColumnWithCards, KanbanCardWithRelations, useMoveKanbanCard } from '@/hooks/useKanban';
 import { KanbanColumn } from './KanbanColumn';
 import { KanbanCard } from './KanbanCard';
+import { checkAndExecuteAutomations } from '@/services/kanbanAutomationService';
 
 interface KanbanBoardProps {
   columns: KanbanColumnWithCards[];
@@ -93,6 +93,18 @@ export function KanbanBoard({ columns }: KanbanBoardProps) {
       cardId: activeId,
       columnId: targetColumnId,
       position: newPosition,
+    }, {
+      onSuccess: () => {
+        // Trigger card_moved_to_column automation
+        if (sourceColumnId !== targetColumnId) {
+          checkAndExecuteAutomations({
+            trigger_type: 'card_moved_to_column',
+            card_id: activeId,
+            column_id: targetColumnId,
+            from_column_id: sourceColumnId,
+          });
+        }
+      }
     });
   };
 
