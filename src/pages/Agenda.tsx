@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useAppointments, useDoctors, useConfirmAppointment, useCancelAppointment } from '@/hooks/useAppointments';
 import { format, addDays, subDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { AppointmentFormDialog } from '@/components/appointments/AppointmentFormDialog';
 
 const hours = Array.from({ length: 12 }, (_, i) => i + 8); // 8h - 19h
 
@@ -47,6 +48,7 @@ export default function Agenda() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selectedDoctor, setSelectedDoctor] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const { data: appointments, isLoading } = useAppointments(currentDate, selectedDoctor || undefined);
   const { data: doctors } = useDoctors();
@@ -140,12 +142,21 @@ export default function Agenda() {
             </Button>
           </div>
 
-          <Button className="gap-2 bg-primary hover:bg-primary-light">
+          <Button 
+            className="gap-2 bg-primary hover:bg-primary-light"
+            onClick={() => setIsFormOpen(true)}
+          >
             <Plus className="w-4 h-4" />
             Novo Agendamento
           </Button>
         </div>
       </div>
+
+      <AppointmentFormDialog 
+        open={isFormOpen} 
+        onOpenChange={setIsFormOpen}
+        defaultDate={currentDate}
+      />
 
       {/* Doctor Filter */}
       <div className="flex items-center gap-3">
