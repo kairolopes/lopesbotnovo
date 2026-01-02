@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { motion, Reorder } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Plus,
   MoreHorizontal,
@@ -8,8 +7,8 @@ import {
   DollarSign,
   MessageCircle,
   CheckSquare,
-  Clock,
   Tag,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,150 +19,46 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useKanbanColumns, useKanbanStats, useMoveKanbanCard } from '@/hooks/useKanban';
+import { format } from 'date-fns';
 
-interface KanbanCard {
-  id: string;
-  patient: string;
-  procedure: string;
-  value: string;
-  responsible: string;
-  dueDate: string;
-  checklist: { total: number; done: number };
-  priority: 'low' | 'medium' | 'high';
-  comments: number;
-  avatar: string;
-}
-
-interface KanbanColumn {
-  id: string;
-  title: string;
-  color: string;
-  cards: KanbanCard[];
-}
-
-const initialColumns: KanbanColumn[] = [
-  {
-    id: 'new',
-    title: 'Novo Lead',
-    color: 'bg-info',
-    cards: [
-      {
-        id: '1',
-        patient: 'Maria Silva',
-        procedure: 'Lipoescultura',
-        value: 'R$ 15.000',
-        responsible: 'Ana',
-        dueDate: '10/01',
-        checklist: { total: 5, done: 1 },
-        priority: 'high',
-        comments: 3,
-        avatar: 'MS',
-      },
-      {
-        id: '2',
-        patient: 'Patricia Gomes',
-        procedure: 'Mamoplastia',
-        value: 'R$ 18.000',
-        responsible: 'Carlos',
-        dueDate: '12/01',
-        checklist: { total: 3, done: 0 },
-        priority: 'medium',
-        comments: 1,
-        avatar: 'PG',
-      },
-    ],
-  },
-  {
-    id: 'evaluation',
-    title: 'Avaliação Marcada',
-    color: 'bg-accent',
-    cards: [
-      {
-        id: '3',
-        patient: 'Ana Costa',
-        procedure: 'Abdominoplastia',
-        value: 'R$ 22.000',
-        responsible: 'Ana',
-        dueDate: '08/01',
-        checklist: { total: 4, done: 2 },
-        priority: 'high',
-        comments: 5,
-        avatar: 'AC',
-      },
-    ],
-  },
-  {
-    id: 'budget',
-    title: 'Orçamento Enviado',
-    color: 'bg-warning',
-    cards: [
-      {
-        id: '4',
-        patient: 'Carla Souza',
-        procedure: 'Lipoescultura',
-        value: 'R$ 16.500',
-        responsible: 'Carlos',
-        dueDate: '15/01',
-        checklist: { total: 6, done: 4 },
-        priority: 'medium',
-        comments: 2,
-        avatar: 'CS',
-      },
-      {
-        id: '5',
-        patient: 'Julia Ferreira',
-        procedure: 'Mamoplastia',
-        value: 'R$ 19.000',
-        responsible: 'Ana',
-        dueDate: '18/01',
-        checklist: { total: 4, done: 3 },
-        priority: 'low',
-        comments: 0,
-        avatar: 'JF',
-      },
-    ],
-  },
-  {
-    id: 'closed',
-    title: 'Fechado',
-    color: 'bg-success',
-    cards: [
-      {
-        id: '6',
-        patient: 'Roberta Santos',
-        procedure: 'Lipoescultura + Abdominoplastia',
-        value: 'R$ 35.000',
-        responsible: 'Carlos',
-        dueDate: '20/01',
-        checklist: { total: 8, done: 8 },
-        priority: 'high',
-        comments: 12,
-        avatar: 'RS',
-      },
-    ],
-  },
-  {
-    id: 'preop',
-    title: 'Pré-operatório',
-    color: 'bg-primary',
-    cards: [],
-  },
-  {
-    id: 'postop',
-    title: 'Pós-operatório',
-    color: 'bg-muted-foreground',
-    cards: [],
-  },
-];
-
-const priorityColors = {
+const priorityColors: Record<string, string> = {
   low: 'bg-muted text-muted-foreground',
   medium: 'bg-warning/20 text-warning',
   high: 'bg-destructive/20 text-destructive',
 };
 
+const priorityLabels: Record<string, string> = {
+  low: 'Baixa',
+  medium: 'Média',
+  high: 'Alta',
+};
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .slice(0, 2)
+    .map(n => n[0])
+    .join('')
+    .toUpperCase();
+}
+
+function formatCurrency(value: number): string {
+  return `R$ ${value.toLocaleString('pt-BR')}`;
+}
+
 export default function Kanban() {
-  const [columns, setColumns] = useState(initialColumns);
+  const { data: columns, isLoading } = useKanbanColumns();
+  const { data: stats } = useKanbanStats();
+  const moveMutation = useMoveKanbanCard();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -194,19 +89,21 @@ export default function Kanban() {
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">Total:</span>
           <span className="font-semibold text-foreground">
-            {columns.reduce((acc, col) => acc + col.cards.length, 0)} cards
+            {stats?.totalCards || 0} cards
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">Valor pipeline:</span>
-          <span className="font-semibold text-success">R$ 125.500</span>
+          <span className="font-semibold text-success">
+            {formatCurrency(stats?.pipelineValue || 0)}
+          </span>
         </div>
       </div>
 
       {/* Kanban Board */}
       <div className="overflow-x-auto pb-4">
         <div className="flex gap-4 min-w-max">
-          {columns.map((column) => (
+          {(columns || []).map((column) => (
             <div
               key={column.id}
               className="w-80 flex-shrink-0"
@@ -214,8 +111,11 @@ export default function Kanban() {
               {/* Column Header */}
               <div className="flex items-center justify-between mb-3 px-1">
                 <div className="flex items-center gap-2">
-                  <span className={cn("w-3 h-3 rounded-full", column.color)} />
-                  <h3 className="font-medium text-foreground">{column.title}</h3>
+                  <span 
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: column.color || '#3b82f6' }}
+                  />
+                  <h3 className="font-medium text-foreground">{column.name}</h3>
                   <Badge variant="secondary" className="text-xs">
                     {column.cards.length}
                   </Badge>
@@ -227,98 +127,112 @@ export default function Kanban() {
 
               {/* Cards Container */}
               <div className="kanban-column space-y-3">
-                {column.cards.map((card) => (
-                  <motion.div
-                    key={card.id}
-                    layoutId={card.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="kanban-card group"
-                  >
-                    {/* Card Header */}
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-accent flex items-center justify-center">
-                          <span className="text-xs font-semibold text-primary">
-                            {card.avatar}
+                {column.cards.map((card) => {
+                  const checklistTotal = card.checklist_items?.length || 0;
+                  const checklistDone = card.checklist_items?.filter(i => i.completed).length || 0;
+                  const priority = card.priority || 'medium';
+
+                  return (
+                    <motion.div
+                      key={card.id}
+                      layoutId={card.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="kanban-card group"
+                    >
+                      {/* Card Header */}
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-gradient-accent flex items-center justify-center">
+                            <span className="text-xs font-semibold text-primary">
+                              {card.patient?.full_name ? getInitials(card.patient.full_name) : 'N/A'}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="font-medium text-sm text-foreground">
+                              {card.patient?.full_name || card.title}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {card.procedure?.name || card.description || 'Sem procedimento'}
+                            </p>
+                          </div>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>Ver detalhes</DropdownMenuItem>
+                            <DropdownMenuItem>Editar</DropdownMenuItem>
+                            <DropdownMenuItem>Mover para...</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">
+                              Arquivar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+
+                      {/* Value */}
+                      {card.estimated_value && (
+                        <div className="flex items-center gap-1.5 mb-3">
+                          <DollarSign className="w-4 h-4 text-success" />
+                          <span className="font-semibold text-success">
+                            {formatCurrency(card.estimated_value)}
                           </span>
                         </div>
-                        <div>
-                          <p className="font-medium text-sm text-foreground">
-                            {card.patient}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {card.procedure}
-                          </p>
+                      )}
+
+                      {/* Meta */}
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="flex items-center gap-3">
+                          {card.due_date && (
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5" />
+                              {format(new Date(card.due_date), 'dd/MM')}
+                            </div>
+                          )}
+                          {checklistTotal > 0 && (
+                            <div className="flex items-center gap-1">
+                              <CheckSquare className="w-3.5 h-3.5" />
+                              {checklistDone}/{checklistTotal}
+                            </div>
+                          )}
+                          {(card.comments_count || 0) > 0 && (
+                            <div className="flex items-center gap-1">
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              {card.comments_count}
+                            </div>
+                          )}
                         </div>
+                        <Badge
+                          variant="secondary"
+                          className={cn("text-[10px] px-1.5 py-0", priorityColors[priority])}
+                        >
+                          {priorityLabels[priority] || 'Média'}
+                        </Badge>
                       </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Ver detalhes</DropdownMenuItem>
-                          <DropdownMenuItem>Editar</DropdownMenuItem>
-                          <DropdownMenuItem>Mover para...</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
-                            Arquivar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
 
-                    {/* Value */}
-                    <div className="flex items-center gap-1.5 mb-3">
-                      <DollarSign className="w-4 h-4 text-success" />
-                      <span className="font-semibold text-success">{card.value}</span>
-                    </div>
-
-                    {/* Meta */}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {card.dueDate}
+                      {/* Responsible */}
+                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <User className="w-3.5 h-3.5" />
+                          {card.assigned?.full_name || 'Não atribuído'}
                         </div>
-                        <div className="flex items-center gap-1">
-                          <CheckSquare className="w-3.5 h-3.5" />
-                          {card.checklist.done}/{card.checklist.total}
-                        </div>
-                        {card.comments > 0 && (
-                          <div className="flex items-center gap-1">
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            {card.comments}
-                          </div>
+                        {checklistTotal > 0 && checklistDone === checklistTotal && (
+                          <Badge className="bg-success/20 text-success text-[10px]">
+                            Completo
+                          </Badge>
                         )}
                       </div>
-                      <Badge
-                        variant="secondary"
-                        className={cn("text-[10px] px-1.5 py-0", priorityColors[card.priority])}
-                      >
-                        {card.priority === 'high' ? 'Alta' : card.priority === 'medium' ? 'Média' : 'Baixa'}
-                      </Badge>
-                    </div>
-
-                    {/* Responsible */}
-                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <User className="w-3.5 h-3.5" />
-                        {card.responsible}
-                      </div>
-                      {card.checklist.done === card.checklist.total && (
-                        <Badge className="bg-success/20 text-success text-[10px]">
-                          Completo
-                        </Badge>
-                      )}
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  );
+                })}
 
                 {column.cards.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground text-sm">

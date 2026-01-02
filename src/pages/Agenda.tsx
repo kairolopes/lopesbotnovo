@@ -5,15 +5,13 @@ import {
   ChevronRight,
   Plus,
   Clock,
-  User,
-  MapPin,
   MoreVertical,
   Check,
   X,
   Phone,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,46 +19,58 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useAppointments, useDoctors, useConfirmAppointment, useCancelAppointment } from '@/hooks/useAppointments';
+import { format, addDays, subDays } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 const hours = Array.from({ length: 12 }, (_, i) => i + 8); // 8h - 19h
 
-const appointments = [
-  { id: 1, patient: 'Maria Silva', type: 'Avaliação', time: '09:00', duration: 60, doctor: 'Dr. Carlos', status: 'confirmed', color: 'bg-info' },
-  { id: 2, patient: 'Ana Costa', type: 'Retorno', time: '10:30', duration: 30, doctor: 'Dr. Carlos', status: 'confirmed', color: 'bg-success' },
-  { id: 3, patient: 'Carla Souza', type: 'Procedimento', time: '14:00', duration: 180, doctor: 'Dr. Carlos', status: 'pending', color: 'bg-destructive' },
-  { id: 4, patient: 'Julia Ferreira', type: 'Pós-op', time: '11:00', duration: 30, doctor: 'Dra. Amanda', status: 'confirmed', color: 'bg-warning' },
-  { id: 5, patient: 'Patricia Gomes', type: 'Avaliação', time: '15:00', duration: 60, doctor: 'Dra. Amanda', status: 'waiting', color: 'bg-info' },
-];
-
-const doctors = [
-  { id: 1, name: 'Dr. Carlos', specialty: 'Cirurgia Plástica', color: 'bg-primary' },
-  { id: 2, name: 'Dra. Amanda', specialty: 'Cirurgia Plástica', color: 'bg-accent' },
-];
-
 const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+const typeColors: Record<string, string> = {
+  avaliacao: 'bg-info',
+  retorno: 'bg-success',
+  procedimento: 'bg-destructive',
+  pos_op: 'bg-warning',
+  revisao: 'bg-accent',
+};
+
+const typeLabels: Record<string, string> = {
+  avaliacao: 'Avaliação',
+  retorno: 'Retorno',
+  procedimento: 'Procedimento',
+  pos_op: 'Pós-op',
+  revisao: 'Revisão',
+};
 
 export default function Agenda() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selectedDoctor, setSelectedDoctor] = useState<string | null>(null);
 
+  const { data: appointments, isLoading } = useAppointments(currentDate, selectedDoctor || undefined);
+  const { data: doctors } = useDoctors();
+  const confirmMutation = useConfirmAppointment();
+  const cancelMutation = useCancelAppointment();
+
   const formatDate = (date: Date) => {
-    return date.toLocaleDateString('pt-BR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+    return format(date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR });
   };
 
-  const getTimePosition = (time: string) => {
-    const [hours, minutes] = time.split(':').map(Number);
+  const getTimePosition = (scheduledAt: string) => {
+    const date = new Date(scheduledAt);
+    const hours = date.getHours();
+    const minutes = date.getMinutes();
     return ((hours - 8) * 60 + minutes) / 60;
   };
 
   const filteredAppointments = selectedDoctor
-    ? appointments.filter((apt) => apt.doctor === selectedDoctor)
-    : appointments;
+    ? (appointments || []).filter((apt: any) => apt.doctor?.id === selectedDoctor || apt.doctor?.full_name === selectedDoctor)
+    : (appointments || []);
+
+  const handlePrevDay = () => setCurrentDate(subDays(currentDate, 1));
+  const handleNextDay = () => setCurrentDate(addDays(currentDate, 1));
+  const handleToday = () => setCurrentDate(new Date());
 
   return (
     <div className="space-y-6">
@@ -108,7 +118,7 @@ export default function Agenda() {
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => setCurrentDate(new Date(currentDate.setDate(currentDate.getDate() - 1)))}
+              onClick={handlePrevDay}
             >
               <ChevronLeft className="w-4 h-4" />
             </Button>
@@ -116,7 +126,7 @@ export default function Agenda() {
               variant="ghost"
               size="sm"
               className="h-8"
-              onClick={() => setCurrentDate(new Date())}
+              onClick={handleToday}
             >
               Hoje
             </Button>
@@ -124,7 +134,7 @@ export default function Agenda() {
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => setCurrentDate(new Date(currentDate.setDate(currentDate.getDate() + 1)))}
+              onClick={handleNextDay}
             >
               <ChevronRight className="w-4 h-4" />
             </Button>
@@ -148,16 +158,16 @@ export default function Agenda() {
           >
             Todos
           </Button>
-          {doctors.map((doctor) => (
+          {(doctors || []).map((doctor) => (
             <Button
               key={doctor.id}
-              variant={selectedDoctor === doctor.name ? "default" : "outline"}
+              variant={selectedDoctor === doctor.id ? "default" : "outline"}
               size="sm"
-              onClick={() => setSelectedDoctor(doctor.name)}
+              onClick={() => setSelectedDoctor(doctor.id)}
               className="gap-2"
             >
-              <span className={cn("w-2 h-2 rounded-full", doctor.color)} />
-              {doctor.name}
+              <span className="w-2 h-2 rounded-full bg-primary" />
+              {doctor.full_name}
             </Button>
           ))}
         </div>
@@ -165,106 +175,120 @@ export default function Agenda() {
 
       {/* Calendar Grid */}
       <div className="card-elevated overflow-hidden">
-        <div className="flex">
-          {/* Time Column */}
-          <div className="w-20 flex-shrink-0 border-r border-border">
-            <div className="h-12 border-b border-border" />
-            {hours.map((hour) => (
-              <div
-                key={hour}
-                className="h-20 border-b border-border px-3 py-1 text-right"
-              >
-                <span className="text-xs text-muted-foreground">
-                  {hour.toString().padStart(2, '0')}:00
-                </span>
-              </div>
-            ))}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
-
-          {/* Day Column(s) */}
-          <div className="flex-1 relative">
-            {/* Header */}
-            <div className="h-12 border-b border-border flex items-center justify-center sticky top-0 bg-card z-10">
-              <div className="text-center">
-                <p className="text-sm font-medium text-foreground">
-                  {currentDate.getDate()}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {weekDays[currentDate.getDay()]}
-                </p>
-              </div>
-            </div>
-
-            {/* Time Slots */}
-            <div className="relative">
+        ) : (
+          <div className="flex">
+            {/* Time Column */}
+            <div className="w-20 flex-shrink-0 border-r border-border">
+              <div className="h-12 border-b border-border" />
               {hours.map((hour) => (
                 <div
                   key={hour}
-                  className="h-20 border-b border-border hover:bg-secondary/30 transition-colors"
-                />
+                  className="h-20 border-b border-border px-3 py-1 text-right"
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {hour.toString().padStart(2, '0')}:00
+                  </span>
+                </div>
               ))}
+            </div>
 
-              {/* Appointments */}
-              {filteredAppointments.map((apt) => {
-                const top = getTimePosition(apt.time) * 80 + 48; // 80px per hour + header
-                const height = (apt.duration / 60) * 80;
+            {/* Day Column(s) */}
+            <div className="flex-1 relative">
+              {/* Header */}
+              <div className="h-12 border-b border-border flex items-center justify-center sticky top-0 bg-card z-10">
+                <div className="text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    {currentDate.getDate()}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {weekDays[currentDate.getDay()]}
+                  </p>
+                </div>
+              </div>
 
-                return (
-                  <motion.div
-                    key={apt.id}
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className={cn(
-                      "absolute left-1 right-1 rounded-lg p-2 cursor-pointer overflow-hidden",
-                      apt.color,
-                      "text-white"
-                    )}
-                    style={{ top, height: Math.max(height, 40) }}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{apt.patient}</p>
-                        <p className="text-xs opacity-90">{apt.type}</p>
-                        <div className="flex items-center gap-1 mt-1 text-xs opacity-80">
-                          <Clock className="w-3 h-3" />
-                          {apt.time} • {apt.duration}min
+              {/* Time Slots */}
+              <div className="relative">
+                {hours.map((hour) => (
+                  <div
+                    key={hour}
+                    className="h-20 border-b border-border hover:bg-secondary/30 transition-colors"
+                  />
+                ))}
+
+                {/* Appointments */}
+                {filteredAppointments.map((apt: any) => {
+                  const top = getTimePosition(apt.scheduled_at) * 80 + 48;
+                  const height = ((apt.duration_minutes || 60) / 60) * 80;
+
+                  return (
+                    <motion.div
+                      key={apt.id}
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className={cn(
+                        "absolute left-1 right-1 rounded-lg p-2 cursor-pointer overflow-hidden",
+                        typeColors[apt.type] || 'bg-primary',
+                        "text-white"
+                      )}
+                      style={{ top, height: Math.max(height, 40) }}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            {apt.patient?.full_name || 'Paciente'}
+                          </p>
+                          <p className="text-xs opacity-90">{typeLabels[apt.type] || apt.type}</p>
+                          <div className="flex items-center gap-1 mt-1 text-xs opacity-80">
+                            <Clock className="w-3 h-3" />
+                            {format(new Date(apt.scheduled_at), 'HH:mm')} • {apt.duration_minutes || 60}min
+                          </div>
                         </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-white/80 hover:text-white hover:bg-white/20"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem 
+                              className="gap-2"
+                              onClick={() => confirmMutation.mutate(apt.id)}
+                            >
+                              <Check className="w-4 h-4" />
+                              Confirmar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2">
+                              <Phone className="w-4 h-4" />
+                              Ligar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              className="gap-2 text-destructive"
+                              onClick={() => cancelMutation.mutate({ id: apt.id })}
+                            >
+                              <X className="w-4 h-4" />
+                              Cancelar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 text-white/80 hover:text-white hover:bg-white/20"
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem className="gap-2">
-                            <Check className="w-4 h-4" />
-                            Confirmar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2">
-                            <Phone className="w-4 h-4" />
-                            Ligar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2 text-destructive">
-                            <X className="w-4 h-4" />
-                            Cancelar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                    {height > 60 && (
-                      <p className="text-xs opacity-80 mt-1">{apt.doctor}</p>
-                    )}
-                  </motion.div>
-                );
-              })}
+                      {height > 60 && apt.doctor?.full_name && (
+                        <p className="text-xs opacity-80 mt-1">{apt.doctor.full_name}</p>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Legend */}
