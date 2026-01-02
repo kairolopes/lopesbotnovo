@@ -194,12 +194,15 @@ export function AutomationFormDialog({ open, onOpenChange, automation }: Automat
 
           <div className="space-y-2">
             <Label>Coluna de origem (opcional)</Label>
-            <Select value={sourceColumnId} onValueChange={setSourceColumnId}>
+            <Select 
+              value={sourceColumnId || "_any"} 
+              onValueChange={(v) => setSourceColumnId(v === "_any" ? "" : v)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Qualquer coluna" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Qualquer coluna</SelectItem>
+                <SelectItem value="_any">Qualquer coluna</SelectItem>
                 {columns?.map((col) => (
                   <SelectItem key={col.id} value={col.id}>{col.name}</SelectItem>
                 ))}
