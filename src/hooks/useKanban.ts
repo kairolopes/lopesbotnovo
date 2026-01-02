@@ -149,11 +149,54 @@ export function useMoveKanbanCard() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
+    onMutate: async ({ cardId, columnId, position }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['kanban-columns'] });
+
+      // Snapshot the previous value
+      const previousColumns = queryClient.getQueryData<KanbanColumnWithCards[]>(['kanban-columns']);
+
+      // Optimistically update the cache
+      if (previousColumns) {
+        const newColumns = previousColumns.map(column => {
+          // Remove card from its current column
+          const filteredCards = column.cards.filter(card => card.id !== cardId);
+          
+          if (column.id === columnId) {
+            // Find the card being moved
+            let movedCard: KanbanCardWithRelations | undefined;
+            for (const col of previousColumns) {
+              movedCard = col.cards.find(c => c.id === cardId);
+              if (movedCard) break;
+            }
+            
+            if (movedCard) {
+              // Insert card at new position
+              const updatedCard = { ...movedCard, column_id: columnId, position };
+              const newCards = [...filteredCards];
+              newCards.splice(position, 0, updatedCard);
+              return { ...column, cards: newCards };
+            }
+          }
+          
+          return { ...column, cards: filteredCards };
+        });
+
+        queryClient.setQueryData(['kanban-columns'], newColumns);
+      }
+
+      return { previousColumns };
     },
-    onError: (error) => {
-      toast.error('Erro ao mover card: ' + error.message);
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousColumns) {
+        queryClient.setQueryData(['kanban-columns'], context.previousColumns);
+      }
+      toast.error('Erro ao mover card: ' + err.message);
+    },
+    onSettled: () => {
+      // Refetch to ensure sync with server
+      queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
     },
   });
 }
