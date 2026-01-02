@@ -5,3 +5,5 @@ export { KanbanCardFormDialog } from './KanbanCardFormDialog';
 export { KanbanCardDetailDialog } from './KanbanCardDetailDialog';
 export { MentionInput } from './MentionInput';
 export { OnlineUsersIndicator } from './OnlineUsersIndicator';
+export { KanbanFiltersComponent, filterCards } from './KanbanFilters';
+export type { KanbanFilters } from './KanbanFilters';
