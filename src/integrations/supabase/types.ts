@@ -1083,6 +1083,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          trigger_keyword: string | null
           updated_at: string | null
         }
         Insert: {
@@ -1093,6 +1094,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
+          trigger_keyword?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -1103,6 +1105,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
+          trigger_keyword?: string | null
           updated_at?: string | null
         }
         Relationships: []

@@ -19,6 +19,7 @@ export interface WhatsAppFlow {
   description: string | null;
   category: string;
   is_active: boolean;
+  trigger_keyword: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -147,6 +148,7 @@ export function useUpdateFlow() {
           description: flowData.description,
           category: flowData.category,
           is_active: flowData.is_active,
+          trigger_keyword: flowData.trigger_keyword,
         })
         .eq("id", flowId);
 
