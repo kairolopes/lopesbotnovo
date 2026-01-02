@@ -1,6 +1,5 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { motion } from 'framer-motion';
 import {
   MoreHorizontal,
   User,
@@ -8,7 +7,6 @@ import {
   DollarSign,
   MessageCircle,
   CheckSquare,
-  GripVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -74,22 +72,16 @@ export function KanbanCard({ card }: KanbanCardProps) {
     <div
       ref={setNodeRef}
       style={style}
+      {...attributes}
+      {...listeners}
       className={cn(
-        "kanban-card group",
+        "kanban-card group cursor-grab active:cursor-grabbing",
         isDragging && "opacity-50 shadow-lg ring-2 ring-primary"
       )}
     >
-      {/* Drag Handle */}
-      <div
-        {...attributes}
-        {...listeners}
-        className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
-      >
-        <GripVertical className="w-4 h-4 text-muted-foreground" />
-      </div>
 
       {/* Card Header */}
-      <div className="flex items-start justify-between mb-2 pl-4">
+      <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-gradient-accent flex items-center justify-center">
             <span className="text-xs font-semibold text-primary">
@@ -111,6 +103,8 @@ export function KanbanCard({ card }: KanbanCardProps) {
               variant="ghost"
               size="icon"
               className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
             >
               <MoreHorizontal className="w-4 h-4" />
             </Button>
@@ -127,7 +121,7 @@ export function KanbanCard({ card }: KanbanCardProps) {
 
       {/* Value */}
       {card.estimated_value && (
-        <div className="flex items-center gap-1.5 mb-3 pl-4">
+        <div className="flex items-center gap-1.5 mb-3">
           <DollarSign className="w-4 h-4 text-success" />
           <span className="font-semibold text-success">
             {formatCurrency(card.estimated_value)}
@@ -136,7 +130,7 @@ export function KanbanCard({ card }: KanbanCardProps) {
       )}
 
       {/* Meta */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground pl-4">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center gap-3">
           {card.due_date && (
             <div className="flex items-center gap-1">
@@ -166,7 +160,7 @@ export function KanbanCard({ card }: KanbanCardProps) {
       </div>
 
       {/* Responsible */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-border pl-4">
+      <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <User className="w-3.5 h-3.5" />
           {card.assigned?.full_name || 'Não atribuído'}
