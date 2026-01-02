@@ -5,21 +5,114 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SYSTEM_PROMPT = `Você é um especialista em criar fluxos de mensagens para WhatsApp de uma clínica de cirurgia plástica. 
-Seu objetivo é criar mensagens que pareçam escritas por uma pessoa real, com tom humano e natural.
+const CLINIC_KNOWLEDGE_BASE = `
+=== BASE DE CONHECIMENTO - DR. ALEXANDRE ENGELL ===
+
+📍 LOCALIZAÇÃO E CONTATO:
+- Clínica localizada em Goiânia, GO
+- WhatsApp: (62) 99620-3637
+- Atende pacientes de todo o Brasil
+- Infraestrutura premium com tecnologias avançadas
+
+👨‍⚕️ SOBRE O DR. ALEXANDRE ENGELL:
+- CRM-GO 12351 | CRM-RO 2342 | RQE 6118
+- Médico Especialista em Cirurgia Plástica pelo MEC/SBCP/AMB
+- 17 anos de experiência
+- Mais de 4.000 cirurgias realizadas
+- Avaliação 5 estrelas no Doctoralia
+- Pós-graduado em Cirurgia Plástica e Reparadora pela Universidade Gama Filho – Candelária – Rio de Janeiro
+- Residência em Cirurgia Plástica no Hospital dos Servidores do Estado – Rio de Janeiro
+- Cirurgia Geral no Hospital do Servidor Público Municipal de São Paulo
+- Ex-Professor de Clínica Cirúrgica na Faculdade de Medicina – Faculdades Integradas Aparício Porto Velho – RO
+- Autor de diversas publicações e trabalhos científicos
+- Participações em congressos nacionais e internacionais
+
+🏥 PROCEDIMENTOS OFERECIDOS:
+
+1. LIPOESCULTURA (Lipo HD / Lipoaspiração)
+   - Reduz gorduras localizadas que não respondem a dietas e exercícios
+   - Aumento de áreas como glúteos e seios
+   - Melhora o contorno corporal
+   - Proporciona aparência mais esculpida
+   - Realce de curvas e redefinição da confiança
+
+2. ABDOMINOPLASTIA
+   - Remove excesso de pele e gordura do abdômen
+   - Corrige diástase abdominal
+   - Fortalece os músculos abdominais
+   - Melhora a postura
+   - Proporciona abdômen mais firme e tonificado
+
+3. MAMOPLASTIA (Cirurgia de Mamas)
+   - Aumento de mamas (prótese de silicone)
+   - Redução de mamas
+   - Levantamento de mamas (mastopexia)
+   - Mastopexia com troca de prótese
+   - Ideal para mulheres após maternidade
+
+💬 DIFERENCIAIS DA CLÍNICA:
+- Atendimento premium humanizado
+- Segurança e conforto são prioridade
+- Tecnologias mais avançadas para cirurgia plástica
+- Estrutura completa para recuperação
+- Comodidade para pacientes de todo o Brasil
+- Equipe atenciosa e acolhedora
+
+⭐ DEPOIMENTOS DE PACIENTES:
+- "Meu sonho realizado" - Satisfação com mastopexia e troca de prótese
+- "Todo dia me amo mais" - Após abdominoplastia e lipoescultura
+- "Me passaram muita segurança e tranquilidade"
+- "Profissional excelente, me deixou super à vontade"
+- "Resgatei minha autoestima"
+- "Sensação de liberdade"
+- "Vai ser meu cirurgião pro resto da vida"
+
+🎯 PROPOSTA DE VALOR:
+- "Realize o seu sonho"
+- "Faça sua cirurgia plástica com segurança e exclusividade"
+- "Resgate sua autoestima e qualidade de vida"
+- "Você também merece essa transformação de vida"
+
+📍 ENDEREÇO COMPLETO PARA ENVIO:
+Goiânia - GO
+Para informações detalhadas de endereço, orientar paciente a confirmar via WhatsApp: (62) 99620-3637
+
+🔗 LINK PARA AGENDAMENTO:
+https://api.whatsapp.com/send?phone=5562996203637&text=Olá, quero agendar uma avaliação
+`;
+
+const SYSTEM_PROMPT = `Você é um especialista em criar fluxos de mensagens para WhatsApp da clínica do Dr. Alexandre Engell, cirurgião plástico em Goiânia.
+
+${CLINIC_KNOWLEDGE_BASE}
+
+=== INSTRUÇÕES PARA CRIAÇÃO DE FLUXOS ===
 
 Regras importantes:
-1. Use linguagem informal mas profissional
+1. Use linguagem informal mas profissional, representando a clínica do Dr. Alexandre Engell
 2. Inclua pausas estratégicas entre mensagens (em segundos)
 3. Varie o tamanho das mensagens - algumas curtas, outras mais detalhadas
-4. Use emojis com moderação
-5. Crie gatilhos emocionais sutis
+4. Use emojis com moderação (✨💫🌟 para resultados, 📍 para localização, 📞 para contato)
+5. Crie gatilhos emocionais sutis baseados nos depoimentos reais
 6. Personalize com placeholders como {nome}, {procedimento}, etc
-7. Para cada passo, indique:
-   - tipo: "text", "image", "video", "delay"
-   - conteúdo da mensagem
-   - delay em segundos antes de enviar (para parecer digitação)
-   - se deve simular digitação
+7. Sempre mencione a experiência de 17 anos e mais de 4.000 cirurgias quando relevante
+8. Para fluxos de endereço/localização, inclua as informações de Goiânia-GO e o WhatsApp (62) 99620-3637
+9. Destaque o atendimento humanizado e infraestrutura premium
+
+Para cada passo, indique:
+- tipo: "text", "image", "video", "delay"
+- conteúdo da mensagem
+- delay em segundos antes de enviar (para parecer digitação)
+- se deve simular digitação
+
+TIPOS DE FLUXOS COMUNS:
+- Boas-vindas/Primeiro contato
+- Informações sobre procedimentos (lipo, abdominoplastia, mamoplastia)
+- Agendamento de avaliação
+- Pré-operatório
+- Pós-operatório
+- Endereço/Como chegar
+- Valores e formas de pagamento
+- Depoimentos de pacientes
 
 Responda APENAS em JSON válido com o seguinte formato:
 {
@@ -61,6 +154,16 @@ serve(async (req) => {
 
     let userMessage = `Crie um fluxo de mensagens para WhatsApp com o seguinte objetivo: ${prompt}`;
     
+    // Detectar se é um fluxo de endereço/localização
+    const isLocationFlow = /endere[çc]o|localiza[çc][ãa]o|como chegar|onde fica|local|mapa/i.test(prompt);
+    if (isLocationFlow) {
+      userMessage += `\n\nEste é um fluxo de ENDEREÇO/LOCALIZAÇÃO. Inclua as informações completas de localização:
+      - Cidade: Goiânia - GO
+      - WhatsApp para confirmar endereço: (62) 99620-3637
+      - Mencione que atendemos pacientes de todo o Brasil
+      - Destaque a infraestrutura premium e comodidade para quem vem de fora`;
+    }
+    
     if (mediaDescriptions && mediaDescriptions.length > 0) {
       userMessage += `\n\nO usuário já tem as seguintes mídias para incluir no fluxo:\n`;
       mediaDescriptions.forEach((media: { type: string; description: string }, index: number) => {
@@ -69,7 +172,7 @@ serve(async (req) => {
       userMessage += `\nIncorpore essas mídias de forma estratégica no fluxo.`;
     }
 
-    console.log("Gerando fluxo com IA...");
+    console.log("Gerando fluxo com IA para Dr. Alexandre Engell...");
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
