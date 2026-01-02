@@ -1,6 +1,7 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 import {
   LayoutDashboard,
   MessageCircle,
@@ -15,6 +16,7 @@ import {
   Sparkles,
   Image,
   FileText,
+  LogOut,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -38,6 +40,17 @@ const navItems = [
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth');
+  };
+
+  const userInitials = user?.user_metadata?.full_name
+    ? user.user_metadata.full_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+    : user?.email?.slice(0, 2).toUpperCase() || 'U';
 
   return (
     <motion.aside
@@ -153,13 +166,13 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       {/* User Section */}
-      <div className="p-3 border-t border-sidebar-border">
+      <div className="p-3 border-t border-sidebar-border space-y-2">
         <div className={cn(
           "flex items-center gap-3 p-2 rounded-lg",
           "hover:bg-sidebar-accent transition-colors cursor-pointer"
         )}>
           <div className="w-9 h-9 rounded-full bg-gradient-accent flex items-center justify-center flex-shrink-0">
-            <span className="text-sm font-semibold text-primary">KL</span>
+            <span className="text-sm font-semibold text-primary">{userInitials}</span>
           </div>
           <AnimatePresence mode="wait">
             {!collapsed && (
@@ -170,15 +183,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 className="flex-1 min-w-0"
               >
                 <p className="text-sm font-medium text-sidebar-foreground truncate">
-                  Kairo Lopes
+                  {user?.user_metadata?.full_name || user?.email || 'Usuário'}
                 </p>
                 <p className="text-xs text-sidebar-foreground/60 truncate">
-                  Master Admin
+                  {user?.email}
                 </p>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
+        
+        <button
+          onClick={handleSignOut}
+          className={cn(
+            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-destructive transition-colors",
+            collapsed && "justify-center"
+          )}
+        >
+          <LogOut className="w-4 h-4" />
+          {!collapsed && <span className="text-sm">Sair</span>}
+        </button>
       </div>
     </motion.aside>
   );
