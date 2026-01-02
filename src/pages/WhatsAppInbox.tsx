@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Search,
   Phone,
@@ -15,9 +15,9 @@ import {
   UserPlus,
   Calendar,
   FileText,
-  Settings,
-  ChevronDown,
   Sparkles,
+  Play,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +31,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { useWhatsAppFlows } from '@/hooks/useWhatsAppFlows';
+import { FlowPreviewDialog } from '@/components/flows/FlowPreviewDialog';
+import { toast } from 'sonner';
 
 // Mock data
 const conversations = [
@@ -145,6 +154,12 @@ export default function WhatsAppInbox() {
   const [selectedConversation, setSelectedConversation] = useState(conversations[0]);
   const [messageInput, setMessageInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [flowSelectorOpen, setFlowSelectorOpen] = useState(false);
+  const [previewFlowId, setPreviewFlowId] = useState<string | null>(null);
+  const [sendingFlowId, setSendingFlowId] = useState<string | null>(null);
+  
+  const { data: flows, isLoading: isLoadingFlows } = useWhatsAppFlows();
+  const activeFlows = flows?.filter(f => f.is_active) || [];
 
   const filteredConversations = conversations.filter(
     (conv) =>
@@ -273,7 +288,7 @@ export default function WhatsAppInbox() {
                   <Tag className="w-4 h-4" />
                   Alterar Status
                 </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2">
+                <DropdownMenuItem className="gap-2" onClick={() => setFlowSelectorOpen(true)}>
                   <FileText className="w-4 h-4" />
                   Enviar Fluxo
                 </DropdownMenuItem>
@@ -363,15 +378,133 @@ export default function WhatsAppInbox() {
           <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto">
             <span className="text-xs text-muted-foreground">Fluxos:</span>
             <div className="flex gap-2 flex-wrap">
-              {['Endereço', 'Lipoescultura', 'Agendar', 'Pós-op'].map((flow) => (
-                <Button key={flow} variant="outline" size="sm" className="h-7 text-xs">
-                  {flow}
-                </Button>
-              ))}
+              {isLoadingFlows ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : activeFlows.length > 0 ? (
+                <>
+                  {activeFlows.slice(0, 4).map((flow) => (
+                    <Button 
+                      key={flow.id} 
+                      variant="outline" 
+                      size="sm" 
+                      className="h-7 text-xs gap-1.5"
+                      disabled={sendingFlowId === flow.id}
+                      onClick={() => {
+                        setSendingFlowId(flow.id);
+                        // Simulate sending flow
+                        setTimeout(() => {
+                          toast.success(`Fluxo "${flow.name}" enviado para ${selectedConversation.name}`);
+                          setSendingFlowId(null);
+                        }, 1500);
+                      }}
+                    >
+                      {sendingFlowId === flow.id ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Play className="w-3 h-3" />
+                      )}
+                      {flow.name}
+                    </Button>
+                  ))}
+                  {activeFlows.length > 4 && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="h-7 text-xs"
+                      onClick={() => setFlowSelectorOpen(true)}
+                    >
+                      +{activeFlows.length - 4} mais
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <span className="text-xs text-muted-foreground">Nenhum fluxo ativo</span>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Flow Selector Dialog */}
+      <Dialog open={flowSelectorOpen} onOpenChange={setFlowSelectorOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Selecionar Fluxo para Enviar</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            {isLoadingFlows ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : activeFlows.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p>Nenhum fluxo ativo encontrado</p>
+                <p className="text-sm">Crie fluxos na página de Fluxos</p>
+              </div>
+            ) : (
+              activeFlows.map((flow) => (
+                <div
+                  key={flow.id}
+                  className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+                >
+                  <div className="flex-1">
+                    <h4 className="font-medium text-foreground">{flow.name}</h4>
+                    {flow.description && (
+                      <p className="text-sm text-muted-foreground line-clamp-1">{flow.description}</p>
+                    )}
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="outline" className="text-xs">
+                        {flow.category || 'Geral'}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setPreviewFlowId(flow.id)}
+                    >
+                      Visualizar
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={sendingFlowId === flow.id}
+                      onClick={() => {
+                        setSendingFlowId(flow.id);
+                        setTimeout(() => {
+                          toast.success(`Fluxo "${flow.name}" enviado para ${selectedConversation.name}`);
+                          setSendingFlowId(null);
+                          setFlowSelectorOpen(false);
+                        }, 1500);
+                      }}
+                    >
+                      {sendingFlowId === flow.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 mr-1" />
+                          Enviar
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Flow Preview Dialog */}
+      {previewFlowId && (
+        <FlowPreviewDialog
+          flowId={previewFlowId}
+          open={!!previewFlowId}
+          onOpenChange={(open) => !open && setPreviewFlowId(null)}
+        />
+      )}
     </div>
   );
 }
