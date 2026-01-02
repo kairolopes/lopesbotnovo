@@ -3,7 +3,14 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
+import { AppLayout } from "@/components/layout";
+import Dashboard from "./pages/Dashboard";
+import WhatsAppInbox from "./pages/WhatsAppInbox";
+import Pacientes from "./pages/Pacientes";
+import Agenda from "./pages/Agenda";
+import Kanban from "./pages/Kanban";
+import Procedimentos from "./pages/Procedimentos";
+import Financeiro from "./pages/Financeiro";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -15,8 +22,19 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/whatsapp" element={<WhatsAppInbox />} />
+            <Route path="/pacientes" element={<Pacientes />} />
+            <Route path="/agenda" element={<Agenda />} />
+            <Route path="/kanban" element={<Kanban />} />
+            <Route path="/procedimentos" element={<Procedimentos />} />
+            <Route path="/financeiro" element={<Financeiro />} />
+            <Route path="/exames" element={<Dashboard />} />
+            <Route path="/galeria" element={<Dashboard />} />
+            <Route path="/relatorios" element={<Dashboard />} />
+            <Route path="/configuracoes" element={<Dashboard />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
