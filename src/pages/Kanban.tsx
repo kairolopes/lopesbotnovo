@@ -2,14 +2,16 @@ import { useState, useMemo } from 'react';
 import {
   Plus,
   Loader2,
+  Archive,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useKanbanColumns, useKanbanStats, KanbanColumnWithCards } from '@/hooks/useKanban';
+import { useKanbanColumns, useKanbanStats, useArchivedCards, KanbanColumnWithCards } from '@/hooks/useKanban';
 import { useKanbanPresence } from '@/hooks/useKanbanPresence';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { KanbanCardFormDialog } from '@/components/kanban/KanbanCardFormDialog';
 import { OnlineUsersIndicator } from '@/components/kanban/OnlineUsersIndicator';
 import { KanbanFiltersComponent, KanbanFilters, filterCards } from '@/components/kanban/KanbanFilters';
+import { ArchivedCardsPanel } from '@/components/kanban/ArchivedCardsPanel';
 
 function formatCurrency(value: number): string {
   return `R$ ${value.toLocaleString('pt-BR')}`;
@@ -30,6 +32,7 @@ export default function Kanban() {
   const [filters, setFilters] = useState<KanbanFilters>(initialFilters);
   const { data: columns, isLoading } = useKanbanColumns();
   const { data: stats } = useKanbanStats();
+  const { data: archivedCards } = useArchivedCards();
   const { onlineUsers, currentUserId } = useKanbanPresence();
 
   // Filter columns based on active filters
@@ -77,6 +80,19 @@ export default function Kanban() {
         </div>
         <div className="flex items-center gap-3">
           <OnlineUsersIndicator users={onlineUsers} currentUserId={currentUserId} />
+          <ArchivedCardsPanel
+            trigger={
+              <Button variant="outline" className="gap-2">
+                <Archive className="w-4 h-4" />
+                Arquivados
+                {(archivedCards?.length || 0) > 0 && (
+                  <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-muted">
+                    {archivedCards?.length}
+                  </span>
+                )}
+              </Button>
+            }
+          />
           <Button 
             className="gap-2 bg-primary hover:bg-primary-light"
             onClick={() => setIsFormOpen(true)}

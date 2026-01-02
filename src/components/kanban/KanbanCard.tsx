@@ -9,7 +9,6 @@ import {
   MessageCircle,
   CheckSquare,
   Eye,
-  Trash2,
   Archive,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { KanbanCardWithRelations } from '@/hooks/useKanban';
+import { KanbanCardWithRelations, useArchiveKanbanCard } from '@/hooks/useKanban';
 import { KanbanCardDetailDialog } from './KanbanCardDetailDialog';
 import { format } from 'date-fns';
 
@@ -57,6 +56,7 @@ interface KanbanCardProps {
 
 export function KanbanCard({ card }: KanbanCardProps) {
   const [detailOpen, setDetailOpen] = useState(false);
+  const archiveMutation = useArchiveKanbanCard();
   
   const {
     attributes,
@@ -134,7 +134,13 @@ export function KanbanCard({ card }: KanbanCardProps) {
                 Ver detalhes
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem 
+                className="text-destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  archiveMutation.mutate({ cardId: card.id, archive: true });
+                }}
+              >
                 <Archive className="w-4 h-4 mr-2" />
                 Arquivar
               </DropdownMenuItem>
