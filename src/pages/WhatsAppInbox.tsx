@@ -18,6 +18,7 @@ import {
   Sparkles,
   Play,
   Loader2,
+  ChevronLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -143,11 +144,11 @@ const messages = [
 ];
 
 const statusColors: Record<string, string> = {
-  'Novo': 'bg-info text-info-foreground',
-  'Em atendimento': 'bg-accent text-accent-foreground',
-  'Avaliação agendada': 'bg-success text-success-foreground',
-  'Pré-op': 'bg-warning text-warning-foreground',
-  'Pós-op': 'bg-primary text-primary-foreground',
+  'Novo': 'bg-info/10 text-info',
+  'Em atendimento': 'bg-accent/10 text-accent-foreground',
+  'Avaliação agendada': 'bg-success/10 text-success',
+  'Pré-op': 'bg-warning/10 text-warning-foreground',
+  'Pós-op': 'bg-primary/10 text-primary',
 };
 
 export default function WhatsAppInbox() {
@@ -157,6 +158,7 @@ export default function WhatsAppInbox() {
   const [flowSelectorOpen, setFlowSelectorOpen] = useState(false);
   const [previewFlowId, setPreviewFlowId] = useState<string | null>(null);
   const [sendingFlowId, setSendingFlowId] = useState<string | null>(null);
+  const [showConversations, setShowConversations] = useState(true);
   
   const { data: flows, isLoading: isLoadingFlows } = useWhatsAppFlows();
   const activeFlows = flows?.filter(f => f.is_active) || [];
@@ -167,19 +169,28 @@ export default function WhatsAppInbox() {
       conv.phone.includes(searchQuery)
   );
 
+  const handleSelectConversation = (conv: typeof conversations[0]) => {
+    setSelectedConversation(conv);
+    setShowConversations(false);
+  };
+
   return (
-    <div className="h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border bg-card">
+    <div className="h-[calc(100vh-7rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
       {/* Conversations List */}
-      <div className="w-80 border-r border-border flex flex-col bg-card">
+      <div className={cn(
+        "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
+        "w-full sm:w-80 lg:w-96",
+        !showConversations && "hidden sm:flex"
+      )}>
         {/* Search */}
-        <div className="p-3 border-b border-border">
+        <div className="p-3 sm:p-4 border-b border-border/60">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Buscar conversa..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-secondary border-0"
+              className="pl-9 h-10 bg-secondary/50 border-border/50 focus:bg-background"
             />
           </div>
         </div>
@@ -190,39 +201,38 @@ export default function WhatsAppInbox() {
             {filteredConversations.map((conv) => (
               <motion.button
                 key={conv.id}
-                onClick={() => setSelectedConversation(conv)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
+                onClick={() => handleSelectConversation(conv)}
+                whileTap={{ scale: 0.98 }}
                 className={cn(
-                  "w-full p-3 rounded-lg text-left transition-colors",
+                  "w-full p-3 rounded-xl text-left transition-all duration-200",
                   selectedConversation.id === conv.id
-                    ? "bg-primary/10 border border-primary/20"
-                    : "hover:bg-secondary"
+                    ? "bg-primary/8 border border-primary/15"
+                    : "hover:bg-secondary/80 border border-transparent"
                 )}
               >
                 <div className="flex items-start gap-3">
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-gradient-accent flex items-center justify-center">
+                  <div className="relative flex-shrink-0">
+                    <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
                       <span className="text-sm font-semibold text-primary">{conv.avatar}</span>
                     </div>
                     {conv.aiEnabled && (
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-success flex items-center justify-center border-2 border-card">
-                        <Bot className="w-3 h-3 text-success-foreground" />
+                      <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
+                        <Bot className="w-2.5 h-2.5 text-success-foreground" />
                       </div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-medium text-foreground truncate">{conv.name}</span>
-                      <span className="text-xs text-muted-foreground">{conv.time}</span>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="font-medium text-sm text-foreground truncate">{conv.name}</span>
+                      <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">{conv.time}</span>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">{conv.lastMessage}</p>
-                    <div className="flex items-center justify-between mt-1.5">
-                      <Badge variant="secondary" className={cn("text-xs", statusColors[conv.status])}>
+                    <div className="flex items-center justify-between mt-2">
+                      <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status])}>
                         {conv.status}
                       </Badge>
                       {conv.unread > 0 && (
-                        <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-medium flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
                           {conv.unread}
                         </span>
                       )}
@@ -236,64 +246,77 @@ export default function WhatsAppInbox() {
       </div>
 
       {/* Chat Area */}
-      <div className="flex-1 flex flex-col">
+      <div className={cn(
+        "flex-1 flex flex-col",
+        showConversations && "hidden sm:flex"
+      )}>
         {/* Chat Header */}
-        <div className="h-16 px-4 border-b border-border flex items-center justify-between bg-card">
+        <div className="h-14 sm:h-16 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between bg-card">
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="w-10 h-10 rounded-full bg-gradient-accent flex items-center justify-center">
-                <span className="text-sm font-semibold text-primary">{selectedConversation.avatar}</span>
+            {/* Back button for mobile */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowConversations(true)}
+              className="sm:hidden h-9 w-9 text-muted-foreground"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            
+            <div className="relative flex-shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
+                <span className="text-xs sm:text-sm font-semibold text-primary">{selectedConversation.avatar}</span>
               </div>
             </div>
-            <div>
-              <h3 className="font-medium text-foreground">{selectedConversation.name}</h3>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Phone className="w-3 h-3" />
-                {selectedConversation.phone}
+            <div className="min-w-0">
+              <h3 className="font-medium text-sm sm:text-base text-foreground truncate">{selectedConversation.name}</h3>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Phone className="w-3 h-3 flex-shrink-0" />
+                <span className="truncate">{selectedConversation.phone}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* AI Toggle */}
             <Button
               variant={selectedConversation.aiEnabled ? "default" : "outline"}
               size="sm"
               className={cn(
-                "gap-2",
-                selectedConversation.aiEnabled && "bg-success hover:bg-success/90"
+                "gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm",
+                selectedConversation.aiEnabled && "bg-success hover:bg-success/90 shadow-sm"
               )}
             >
-              <Sparkles className="w-4 h-4" />
-              ANGELL {selectedConversation.aiEnabled ? 'ON' : 'OFF'}
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">ANGELL</span> {selectedConversation.aiEnabled ? 'ON' : 'OFF'}
             </Button>
 
             {/* Actions */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <MoreVertical className="w-5 h-5" />
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
+                  <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem className="gap-2">
+              <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
+                <DropdownMenuItem className="gap-2.5 cursor-pointer">
                   <UserPlus className="w-4 h-4" />
                   Criar Paciente
                 </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2">
+                <DropdownMenuItem className="gap-2.5 cursor-pointer">
                   <Calendar className="w-4 h-4" />
                   Agendar Avaliação
                 </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2">
+                <DropdownMenuItem className="gap-2.5 cursor-pointer">
                   <Tag className="w-4 h-4" />
                   Alterar Status
                 </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2" onClick={() => setFlowSelectorOpen(true)}>
+                <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setFlowSelectorOpen(true)}>
                   <FileText className="w-4 h-4" />
                   Enviar Fluxo
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="gap-2">
+                <DropdownMenuItem className="gap-2.5 cursor-pointer">
                   <User className="w-4 h-4" />
                   Transferir Conversa
                 </DropdownMenuItem>
@@ -303,13 +326,14 @@ export default function WhatsAppInbox() {
         </div>
 
         {/* Messages */}
-        <ScrollArea className="flex-1 p-4 bg-secondary/30">
-          <div className="space-y-4 max-w-3xl mx-auto">
+        <ScrollArea className="flex-1 p-3 sm:p-4 bg-secondary/20">
+          <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto">
             {messages.map((msg) => (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
                 className={cn(
                   "flex",
                   msg.type === 'sent' ? 'justify-end' : 'justify-start'
@@ -317,29 +341,29 @@ export default function WhatsAppInbox() {
               >
                 <div
                   className={cn(
-                    "max-w-[70%] px-4 py-2.5",
+                    "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
                     msg.type === 'sent'
                       ? 'whatsapp-bubble-sent'
                       : 'whatsapp-bubble-received'
                   )}
                 >
                   {msg.sender && (
-                    <div className="flex items-center gap-1.5 mb-1">
+                    <div className="flex items-center gap-1.5 mb-1.5">
                       <Bot className="w-3 h-3 text-success" />
                       <span className="text-xs font-medium text-success">{msg.sender}</span>
                     </div>
                   )}
-                  <p className="text-sm whitespace-pre-line">{msg.content}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
                   <div className={cn(
-                    "flex items-center gap-1 mt-1",
+                    "flex items-center gap-1 mt-1.5",
                     msg.type === 'sent' ? 'justify-end' : 'justify-start'
                   )}>
-                    <span className="text-xs text-muted-foreground">{msg.time}</span>
+                    <span className="text-[11px] text-muted-foreground">{msg.time}</span>
                     {msg.type === 'sent' && (
                       msg.status === 'read' ? (
-                        <CheckCheck className="w-4 h-4 text-info" />
+                        <CheckCheck className="w-3.5 h-3.5 text-info" />
                       ) : (
-                        <Check className="w-4 h-4 text-muted-foreground" />
+                        <Check className="w-3.5 h-3.5 text-muted-foreground" />
                       )
                     )}
                   </div>
@@ -350,34 +374,34 @@ export default function WhatsAppInbox() {
         </ScrollArea>
 
         {/* Message Input */}
-        <div className="p-4 border-t border-border bg-card">
+        <div className="p-3 sm:p-4 border-t border-border/60 bg-card">
           <div className="flex items-end gap-2 max-w-3xl mx-auto">
             <div className="flex-1 relative">
               <Textarea
                 placeholder="Digite uma mensagem..."
                 value={messageInput}
                 onChange={(e) => setMessageInput(e.target.value)}
-                className="min-h-[44px] max-h-32 resize-none pr-24 bg-secondary border-0"
+                className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-20 sm:pr-24 bg-secondary/50 border-border/50 focus:bg-background text-sm"
                 rows={1}
               />
-              <div className="absolute right-2 bottom-2 flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Smile className="w-5 h-5 text-muted-foreground" />
+              <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
+                <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                  <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Paperclip className="w-5 h-5 text-muted-foreground" />
+                <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                  <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                 </Button>
               </div>
             </div>
-            <Button size="icon" className="h-11 w-11 rounded-full bg-success hover:bg-success/90">
-              <Send className="w-5 h-5" />
+            <Button size="icon" className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm">
+              <Send className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
           </div>
 
           {/* Quick Flows */}
-          <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto">
-            <span className="text-xs text-muted-foreground">Fluxos:</span>
-            <div className="flex gap-2 flex-wrap">
+          <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto overflow-x-auto scrollbar-hidden">
+            <span className="text-xs text-muted-foreground flex-shrink-0">Fluxos:</span>
+            <div className="flex gap-1.5 sm:gap-2">
               {isLoadingFlows ? (
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               ) : activeFlows.length > 0 ? (
@@ -387,11 +411,10 @@ export default function WhatsAppInbox() {
                       key={flow.id} 
                       variant="outline" 
                       size="sm" 
-                      className="h-7 text-xs gap-1.5"
+                      className="h-7 text-xs gap-1.5 flex-shrink-0 border-border/60"
                       disabled={sendingFlowId === flow.id}
                       onClick={() => {
                         setSendingFlowId(flow.id);
-                        // Simulate sending flow
                         setTimeout(() => {
                           toast.success(`Fluxo "${flow.name}" enviado para ${selectedConversation.name}`);
                           setSendingFlowId(null);
@@ -403,17 +426,17 @@ export default function WhatsAppInbox() {
                       ) : (
                         <Play className="w-3 h-3" />
                       )}
-                      {flow.name}
+                      <span className="truncate max-w-[80px] sm:max-w-none">{flow.name}</span>
                     </Button>
                   ))}
                   {activeFlows.length > 4 && (
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="h-7 text-xs"
+                      className="h-7 text-xs flex-shrink-0 border-border/60"
                       onClick={() => setFlowSelectorOpen(true)}
                     >
-                      +{activeFlows.length - 4} mais
+                      +{activeFlows.length - 4}
                     </Button>
                   )}
                 </>
