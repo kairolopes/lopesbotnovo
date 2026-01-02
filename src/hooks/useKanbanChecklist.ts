@@ -2,10 +2,22 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
+import { checkAndExecuteAutomations } from '@/services/kanbanAutomationService';
 
 export type ChecklistItem = Tables<'kanban_checklist_items'>;
 export type ChecklistItemInsert = TablesInsert<'kanban_checklist_items'>;
 export type ChecklistItemUpdate = TablesUpdate<'kanban_checklist_items'>;
+
+// Helper to check if all checklist items are completed
+async function checkChecklistComplete(cardId: string): Promise<boolean> {
+  const { data: items } = await supabase
+    .from('kanban_checklist_items')
+    .select('completed')
+    .eq('card_id', cardId);
+
+  if (!items?.length) return false;
+  return items.every(item => item.completed);
+}
 
 export function useChecklistItems(cardId: string) {
   return useQuery({
@@ -132,6 +144,30 @@ export function useToggleChecklistItem() {
         queryClient.setQueryData(['checklist-items', context.cardId], context.previousItems);
       }
       toast.error('Erro ao atualizar item');
+    },
+    onSuccess: async (data) => {
+      // Check if all items are now completed
+      if (data.completed) {
+        const isComplete = await checkChecklistComplete(data.cardId);
+        if (isComplete) {
+          // Get card column info
+          const { data: card } = await supabase
+            .from('kanban_cards')
+            .select('column_id')
+            .eq('id', data.cardId)
+            .single();
+
+          // Trigger checklist_complete automation
+          await checkAndExecuteAutomations({
+            trigger_type: 'checklist_complete',
+            card_id: data.cardId,
+            column_id: card?.column_id,
+          });
+
+          // Invalidate to reflect any automation changes
+          queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
+        }
+      }
     },
     onSettled: (data) => {
       if (data) {

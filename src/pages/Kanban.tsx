@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useKanbanColumns, useKanbanStats, useArchivedCards, KanbanColumnWithCards } from '@/hooks/useKanban';
 import { useKanbanPresence } from '@/hooks/useKanbanPresence';
+import { useAutomationScheduler } from '@/hooks/useAutomationScheduler';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { KanbanCardFormDialog } from '@/components/kanban/KanbanCardFormDialog';
 import { OnlineUsersIndicator } from '@/components/kanban/OnlineUsersIndicator';
@@ -35,6 +36,9 @@ export default function Kanban() {
   const { data: stats } = useKanbanStats();
   const { data: archivedCards } = useArchivedCards();
   const { onlineUsers, currentUserId } = useKanbanPresence();
+  
+  // Enable automation scheduler for overdue and days-in-column checks
+  useAutomationScheduler();
 
   // Filter columns based on active filters
   const filteredColumns = useMemo<KanbanColumnWithCards[]>(() => {
