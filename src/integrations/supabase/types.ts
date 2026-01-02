@@ -1030,6 +1030,83 @@ export type Database = {
           },
         ]
       }
+      whatsapp_flow_steps: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          delay_seconds: number | null
+          flow_id: string
+          id: string
+          media_url: string | null
+          message_type: string
+          position: number
+          typing_simulation: boolean | null
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          delay_seconds?: number | null
+          flow_id: string
+          id?: string
+          media_url?: string | null
+          message_type?: string
+          position: number
+          typing_simulation?: boolean | null
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          delay_seconds?: number | null
+          flow_id?: string
+          id?: string
+          media_url?: string | null
+          message_type?: string
+          position?: number
+          typing_simulation?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_flow_steps_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_flows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_flows: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       whatsapp_messages: {
         Row: {
           content: string

@@ -1,1 +1,4 @@
 project_id = "fwsxbhcbsctzjerkmfog"
+
+[functions.generate-flow]
+verify_jwt = false

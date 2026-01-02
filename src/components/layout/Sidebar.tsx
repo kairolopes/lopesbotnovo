@@ -17,6 +17,7 @@ import {
   Image,
   FileText,
   LogOut,
+  Workflow,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -34,6 +35,7 @@ const navItems = [
   { icon: FileText, label: 'Exames', path: '/exames' },
   { icon: Image, label: 'Galeria', path: '/galeria' },
   { icon: DollarSign, label: 'Financeiro', path: '/financeiro' },
+  { icon: Workflow, label: 'Fluxos', path: '/fluxos' },
   { icon: BarChart3, label: 'Relatórios', path: '/relatorios' },
   { icon: Settings, label: 'Configurações', path: '/configuracoes' },
 ];
