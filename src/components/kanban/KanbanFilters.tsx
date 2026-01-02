@@ -147,14 +147,14 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
                 Responsável
               </label>
               <Select
-                value={filters.assignedTo || ''}
-                onValueChange={(value) => updateFilter('assignedTo', value || null)}
+                value={filters.assignedTo || '_all'}
+                onValueChange={(value) => updateFilter('assignedTo', value === '_all' ? null : value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Todos" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Todos</SelectItem>
+                  <SelectItem value="_all">Todos</SelectItem>
                   {profiles?.map((profile) => (
                     <SelectItem key={profile.id} value={profile.id}>
                       {profile.full_name}
@@ -171,14 +171,14 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
                 Prioridade
               </label>
               <Select
-                value={filters.priority || ''}
-                onValueChange={(value) => updateFilter('priority', value || null)}
+                value={filters.priority || '_all'}
+                onValueChange={(value) => updateFilter('priority', value === '_all' ? null : value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Todas" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Todas</SelectItem>
+                  <SelectItem value="_all">Todas</SelectItem>
                   {PRIORITY_OPTIONS.map((priority) => (
                     <SelectItem key={priority.value} value={priority.value}>
                       <div className="flex items-center gap-2">
@@ -239,8 +239,8 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
       {/* Sort Dropdown */}
       <div className="flex items-center gap-1">
         <Select
-          value={filters.sortField || ''}
-          onValueChange={(value) => updateFilter('sortField', (value || null) as SortField)}
+          value={filters.sortField || '_none'}
+          onValueChange={(value) => updateFilter('sortField', (value === '_none' ? null : value) as SortField)}
         >
           <SelectTrigger className="w-[180px]">
             <div className="flex items-center gap-2">
@@ -249,7 +249,7 @@ export function KanbanFiltersComponent({ filters, onFiltersChange }: KanbanFilte
             </div>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Sem ordenação</SelectItem>
+            <SelectItem value="_none">Sem ordenação</SelectItem>
             {SORT_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
