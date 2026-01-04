@@ -113,7 +113,6 @@ serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Client-Token': ZAPI_TOKEN,
       },
       body: JSON.stringify(payload),
     });
