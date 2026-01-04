@@ -711,6 +711,216 @@ export type Database = {
         }
         Relationships: []
       }
+      marketing_cards: {
+        Row: {
+          archived: boolean | null
+          archived_at: string | null
+          assigned_to: string | null
+          column_id: string
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          engagement_score: number | null
+          id: string
+          last_activity_at: string | null
+          lead_id: string | null
+          message_count: number | null
+          position: number
+          priority: string | null
+          response_time_avg: number | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          archived?: boolean | null
+          archived_at?: string | null
+          assigned_to?: string | null
+          column_id: string
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          engagement_score?: number | null
+          id?: string
+          last_activity_at?: string | null
+          lead_id?: string | null
+          message_count?: number | null
+          position?: number
+          priority?: string | null
+          response_time_avg?: number | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          archived?: boolean | null
+          archived_at?: string | null
+          assigned_to?: string | null
+          column_id?: string
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          engagement_score?: number | null
+          id?: string
+          last_activity_at?: string | null
+          lead_id?: string | null
+          message_count?: number | null
+          position?: number
+          priority?: string | null
+          response_time_avg?: number | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_cards_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_cards_column_id_fkey"
+            columns: ["column_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_columns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_cards_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_columns: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          id: string
+          name: string
+          position: number
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
+      marketing_leads: {
+        Row: {
+          actual_value: number | null
+          assigned_to: string | null
+          campaign_name: string | null
+          conversation_id: string | null
+          converted_at: string | null
+          created_at: string | null
+          estimated_value: number | null
+          first_contact_at: string | null
+          id: string
+          lost_at: string | null
+          lost_reason: string | null
+          notes: string | null
+          patient_id: string | null
+          procedure_interest_id: string | null
+          qualified_at: string | null
+          source: string
+          status: string
+          updated_at: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        Insert: {
+          actual_value?: number | null
+          assigned_to?: string | null
+          campaign_name?: string | null
+          conversation_id?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          estimated_value?: number | null
+          first_contact_at?: string | null
+          id?: string
+          lost_at?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          patient_id?: string | null
+          procedure_interest_id?: string | null
+          qualified_at?: string | null
+          source?: string
+          status?: string
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          actual_value?: number | null
+          assigned_to?: string | null
+          campaign_name?: string | null
+          conversation_id?: string | null
+          converted_at?: string | null
+          created_at?: string | null
+          estimated_value?: number | null
+          first_contact_at?: string | null
+          id?: string
+          lost_at?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          patient_id?: string | null
+          procedure_interest_id?: string | null
+          qualified_at?: string | null
+          source?: string
+          status?: string
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_leads_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_leads_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_leads_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_leads_procedure_interest_id_fkey"
+            columns: ["procedure_interest_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patient_documents: {
         Row: {
           created_at: string | null
@@ -973,6 +1183,8 @@ export type Database = {
           assigned_to: string | null
           created_at: string | null
           id: string
+          instructions: string | null
+          internal_notes: string | null
           last_message_at: string | null
           patient_id: string | null
           phone: string
@@ -988,6 +1200,8 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string | null
           id?: string
+          instructions?: string | null
+          internal_notes?: string | null
           last_message_at?: string | null
           patient_id?: string | null
           phone: string
@@ -1003,6 +1217,8 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string | null
           id?: string
+          instructions?: string | null
+          internal_notes?: string | null
           last_message_at?: string | null
           patient_id?: string | null
           phone?: string

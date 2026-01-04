@@ -18,6 +18,7 @@ import {
   X,
   HeartPulse,
   ChevronRight,
+  TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -33,6 +34,7 @@ const navItems = [
   { icon: Users, label: 'Pacientes', path: '/pacientes' },
   { icon: Calendar, label: 'Agenda', path: '/agenda' },
   { icon: Columns3, label: 'Kanban', path: '/kanban' },
+  { icon: TrendingUp, label: 'Marketing', path: '/marketing' },
   { icon: Stethoscope, label: 'Procedimentos', path: '/procedimentos' },
   { icon: FileText, label: 'Exames', path: '/exames' },
   { icon: Image, label: 'Galeria', path: '/galeria' },
