@@ -1,0 +1,253 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
+import type { Tables } from '@/integrations/supabase/types';
+
+export type Conversation = Tables<'whatsapp_conversations'> & {
+  patient?: { full_name: string; id: string } | null;
+};
+
+export type Message = Tables<'whatsapp_messages'>;
+
+export function useWhatsAppConversations() {
+  const queryClient = useQueryClient();
+
+  const { data: conversations, isLoading, error } = useQuery({
+    queryKey: ['whatsapp-conversations'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('whatsapp_conversations')
+        .select(`
+          *,
+          patient:patients(id, full_name)
+        `)
+        .order('last_message_at', { ascending: false, nullsFirst: false });
+
+      if (error) throw error;
+      return data as Conversation[];
+    },
+  });
+
+  // Realtime subscription for conversations
+  useEffect(() => {
+    const channel = supabase
+      .channel('whatsapp-conversations-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'whatsapp_conversations',
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  return { conversations, isLoading, error };
+}
+
+export function useWhatsAppMessages(conversationId: string | null) {
+  const queryClient = useQueryClient();
+
+  const { data: messages, isLoading, error } = useQuery({
+    queryKey: ['whatsapp-messages', conversationId],
+    queryFn: async () => {
+      if (!conversationId) return [];
+
+      const { data, error } = await supabase
+        .from('whatsapp_messages')
+        .select('*')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      return data as Message[];
+    },
+    enabled: !!conversationId,
+  });
+
+  // Realtime subscription for messages
+  useEffect(() => {
+    if (!conversationId) return;
+
+    const channel = supabase
+      .channel(`whatsapp-messages-${conversationId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'whatsapp_messages',
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['whatsapp-messages', conversationId] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [conversationId, queryClient]);
+
+  return { messages, isLoading, error };
+}
+
+export function useSendMessage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ 
+      conversationId, 
+      phone, 
+      content, 
+      type = 'text',
+      mediaUrl,
+    }: { 
+      conversationId: string; 
+      phone: string; 
+      content: string;
+      type?: string;
+      mediaUrl?: string;
+    }) => {
+      // Save message to database first
+      const { data: message, error: dbError } = await supabase
+        .from('whatsapp_messages')
+        .insert({
+          conversation_id: conversationId,
+          content,
+          direction: 'outbound',
+          message_type: type,
+          media_url: mediaUrl,
+          status: 'pending',
+        })
+        .select()
+        .single();
+
+      if (dbError) throw dbError;
+
+      // Send via Z-API
+      const { data: sendResult, error: sendError } = await supabase.functions.invoke('zapi-send-message', {
+        body: {
+          phone,
+          type,
+          content,
+          mediaUrl,
+        },
+      });
+
+      if (sendError) {
+        // Update message status to failed
+        await supabase
+          .from('whatsapp_messages')
+          .update({ status: 'failed' })
+          .eq('id', message.id);
+        throw sendError;
+      }
+
+      // Update message status to sent
+      await supabase
+        .from('whatsapp_messages')
+        .update({ 
+          status: 'sent',
+          wa_message_id: sendResult.messageId,
+        })
+        .eq('id', message.id);
+
+      // Update conversation last_message_at
+      await supabase
+        .from('whatsapp_conversations')
+        .update({ last_message_at: new Date().toISOString() })
+        .eq('id', conversationId);
+
+      return message;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-messages', variables.conversationId] });
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
+
+export function useToggleAI() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ conversationId, enabled }: { conversationId: string; enabled: boolean }) => {
+      const { error } = await supabase
+        .from('whatsapp_conversations')
+        .update({ ai_enabled: enabled })
+        .eq('id', conversationId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
+
+export function useUpdateConversationStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ conversationId, status }: { conversationId: string; status: string }) => {
+      const { error } = await supabase
+        .from('whatsapp_conversations')
+        .update({ status: status as any })
+        .eq('id', conversationId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
+
+export function useMarkAsRead() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (conversationId: string) => {
+      const { error } = await supabase
+        .from('whatsapp_conversations')
+        .update({ unread_count: 0 })
+        .eq('id', conversationId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
+
+export function useExecuteFlow() {
+  return useMutation({
+    mutationFn: async ({ 
+      flowId, 
+      phone, 
+      conversationId 
+    }: { 
+      flowId: string; 
+      phone: string; 
+      conversationId: string;
+    }) => {
+      const { data, error } = await supabase.functions.invoke('execute-flow', {
+        body: { flowId, phone, conversationId },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+}
