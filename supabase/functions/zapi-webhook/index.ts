@@ -21,19 +21,36 @@ serve(async (req) => {
     const body = await req.json();
     console.log('Webhook received:', JSON.stringify(body, null, 2));
 
-    // Z-API sends different event types
-    const { phone, isGroup, message, senderName, senderPhoto, isFromMe, momment, messageId } = body;
+    // Z-API sends different event types and formats
+    const { 
+      phone, 
+      isGroup, 
+      isNewsletter,
+      text,           // Z-API format: { message: "..." }
+      image,          // Z-API format for images
+      video,          // Z-API format for videos
+      audio,          // Z-API format for audio
+      document,       // Z-API format for documents
+      location,       // Z-API format for location
+      senderName, 
+      senderPhoto,
+      photo,          // Alternative photo field
+      fromMe,         // Z-API uses fromMe, not isFromMe
+      momment, 
+      messageId,
+      type,           // Event type like "ReceivedCallback"
+    } = body;
 
-    // Ignore group messages and messages sent by us
-    if (isGroup || isFromMe) {
-      console.log('Ignoring group or self message');
+    // Ignore non-message events, group messages, newsletters, and messages sent by us
+    if (type !== 'ReceivedCallback' || isGroup || isNewsletter || fromMe) {
+      console.log('Ignoring:', { type, isGroup, isNewsletter, fromMe });
       return new Response(JSON.stringify({ success: true, ignored: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
 
-    if (!phone || !message) {
-      console.log('Missing phone or message');
+    if (!phone) {
+      console.log('Missing phone');
       return new Response(JSON.stringify({ success: true, ignored: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
@@ -42,37 +59,48 @@ serve(async (req) => {
     // Normalize phone (remove @c.us suffix if present)
     const normalizedPhone = phone.replace('@c.us', '').replace(/\D/g, '');
     
-    // Get message content based on type
+    // Get message content based on Z-API format
     let messageContent = '';
     let messageType = 'text';
     let mediaUrl = null;
 
-    if (message.text) {
-      messageContent = message.text;
+    if (text?.message) {
+      // Text message: { text: { message: "content" } }
+      messageContent = text.message;
       messageType = 'text';
-    } else if (message.imageMessage) {
-      messageContent = message.imageMessage.caption || '[Imagem]';
+    } else if (image) {
+      // Image message
+      messageContent = image.caption || '[Imagem]';
       messageType = 'image';
-      mediaUrl = message.imageMessage.url;
-    } else if (message.videoMessage) {
-      messageContent = message.videoMessage.caption || '[Vídeo]';
+      mediaUrl = image.imageUrl || image.url;
+    } else if (video) {
+      // Video message
+      messageContent = video.caption || '[Vídeo]';
       messageType = 'video';
-      mediaUrl = message.videoMessage.url;
-    } else if (message.audioMessage) {
+      mediaUrl = video.videoUrl || video.url;
+    } else if (audio) {
+      // Audio message
       messageContent = '[Áudio]';
       messageType = 'audio';
-      mediaUrl = message.audioMessage.url;
-    } else if (message.documentMessage) {
-      messageContent = message.documentMessage.fileName || '[Documento]';
+      mediaUrl = audio.audioUrl || audio.url;
+    } else if (document) {
+      // Document message
+      messageContent = document.fileName || '[Documento]';
       messageType = 'document';
-      mediaUrl = message.documentMessage.url;
-    } else if (message.locationMessage) {
-      messageContent = `[Localização: ${message.locationMessage.name || 'Local'}]`;
+      mediaUrl = document.documentUrl || document.url;
+    } else if (location) {
+      // Location message
+      messageContent = `[Localização: ${location.name || 'Local'}]`;
       messageType = 'location';
     } else {
-      console.log('Unsupported message type:', message);
-      messageContent = '[Mensagem não suportada]';
+      console.log('Unsupported message type or empty message');
+      return new Response(JSON.stringify({ success: true, ignored: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
+
+    // Use photo or senderPhoto for profile picture
+    const profilePhoto = photo || senderPhoto || null;
 
     // Find or create conversation
     let { data: conversation, error: convError } = await supabase
@@ -88,7 +116,7 @@ serve(async (req) => {
         .insert({
           phone: normalizedPhone,
           profile_name: senderName || null,
-          profile_photo_url: senderPhoto || null,
+          profile_photo_url: profilePhoto,
           status: 'novo',
           ai_enabled: true,
           unread_count: 1,
