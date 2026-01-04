@@ -33,6 +33,7 @@ import {
   LeadsFunnelChart, 
   useChartData 
 } from '@/components/marketing/MarketingCharts';
+import { MarketingKanbanBoard } from '@/components/marketing/MarketingKanbanBoard';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -274,64 +275,13 @@ export default function Marketing() {
 
         {/* Kanban Tab */}
         <TabsContent value="kanban" className="mt-6">
-          <div className="flex gap-4 overflow-x-auto pb-4">
-            {columns?.map((column) => (
-              <div
-                key={column.id}
-                className="flex-shrink-0 w-72 bg-secondary/30 rounded-xl p-3"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: column.color || '#3b82f6' }}
-                    />
-                    <h3 className="font-medium text-sm">{column.name}</h3>
-                  </div>
-                  <Badge variant="secondary" className="text-xs">
-                    {column.cards.length}
-                  </Badge>
-                </div>
-                <ScrollArea className="h-[400px]">
-                  <div className="space-y-2">
-                    {column.cards.map((card) => (
-                      <motion.div
-                        key={card.id}
-                        layoutId={card.id}
-                        className="p-3 bg-card rounded-lg border border-border/50 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-                      >
-                        <p className="font-medium text-sm">{card.title}</p>
-                        {card.description && (
-                          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                            {card.description}
-                          </p>
-                        )}
-                        <div className="flex items-center gap-2 mt-2">
-                          {card.engagement_score !== null && (
-                            <Badge variant="outline" className="text-xs gap-1">
-                              <MessageSquare className="w-3 h-3" />
-                              {card.engagement_score}%
-                            </Badge>
-                          )}
-                          {card.response_time_avg !== null && (
-                            <Badge variant="outline" className="text-xs gap-1">
-                              <Clock className="w-3 h-3" />
-                              {card.response_time_avg}min
-                            </Badge>
-                          )}
-                        </div>
-                      </motion.div>
-                    ))}
-                    {column.cards.length === 0 && (
-                      <p className="text-center text-muted-foreground text-sm py-4">
-                        Nenhum card
-                      </p>
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-            ))}
-          </div>
+          {columns && columns.length > 0 ? (
+            <MarketingKanbanBoard columns={columns} />
+          ) : (
+            <div className="text-center py-12 text-muted-foreground">
+              Nenhuma coluna configurada
+            </div>
+          )}
         </TabsContent>
 
         {/* Insights Tab */}
