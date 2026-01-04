@@ -1,0 +1,296 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    const body = await req.json();
+    console.log('Webhook received:', JSON.stringify(body, null, 2));
+
+    // Z-API sends different event types
+    const { phone, isGroup, message, senderName, senderPhoto, isFromMe, momment, messageId } = body;
+
+    // Ignore group messages and messages sent by us
+    if (isGroup || isFromMe) {
+      console.log('Ignoring group or self message');
+      return new Response(JSON.stringify({ success: true, ignored: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    if (!phone || !message) {
+      console.log('Missing phone or message');
+      return new Response(JSON.stringify({ success: true, ignored: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Normalize phone (remove @c.us suffix if present)
+    const normalizedPhone = phone.replace('@c.us', '').replace(/\D/g, '');
+    
+    // Get message content based on type
+    let messageContent = '';
+    let messageType = 'text';
+    let mediaUrl = null;
+
+    if (message.text) {
+      messageContent = message.text;
+      messageType = 'text';
+    } else if (message.imageMessage) {
+      messageContent = message.imageMessage.caption || '[Imagem]';
+      messageType = 'image';
+      mediaUrl = message.imageMessage.url;
+    } else if (message.videoMessage) {
+      messageContent = message.videoMessage.caption || '[Vídeo]';
+      messageType = 'video';
+      mediaUrl = message.videoMessage.url;
+    } else if (message.audioMessage) {
+      messageContent = '[Áudio]';
+      messageType = 'audio';
+      mediaUrl = message.audioMessage.url;
+    } else if (message.documentMessage) {
+      messageContent = message.documentMessage.fileName || '[Documento]';
+      messageType = 'document';
+      mediaUrl = message.documentMessage.url;
+    } else if (message.locationMessage) {
+      messageContent = `[Localização: ${message.locationMessage.name || 'Local'}]`;
+      messageType = 'location';
+    } else {
+      console.log('Unsupported message type:', message);
+      messageContent = '[Mensagem não suportada]';
+    }
+
+    // Find or create conversation
+    let { data: conversation, error: convError } = await supabase
+      .from('whatsapp_conversations')
+      .select('*')
+      .eq('phone', normalizedPhone)
+      .single();
+
+    if (convError && convError.code === 'PGRST116') {
+      // Conversation doesn't exist, create it
+      const { data: newConv, error: createError } = await supabase
+        .from('whatsapp_conversations')
+        .insert({
+          phone: normalizedPhone,
+          profile_name: senderName || null,
+          profile_photo_url: senderPhoto || null,
+          status: 'novo',
+          ai_enabled: true,
+          unread_count: 1,
+          last_message_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (createError) {
+        console.error('Error creating conversation:', createError);
+        throw createError;
+      }
+      conversation = newConv;
+      console.log('Created new conversation:', conversation.id);
+    } else if (convError) {
+      throw convError;
+    } else {
+      // Update existing conversation
+      const { error: updateError } = await supabase
+        .from('whatsapp_conversations')
+        .update({
+          profile_name: senderName || conversation.profile_name,
+          profile_photo_url: senderPhoto || conversation.profile_photo_url,
+          unread_count: (conversation.unread_count || 0) + 1,
+          last_message_at: new Date().toISOString(),
+        })
+        .eq('id', conversation.id);
+
+      if (updateError) {
+        console.error('Error updating conversation:', updateError);
+      }
+    }
+
+    // Try to link to patient by phone
+    if (!conversation.patient_id) {
+      const { data: patient } = await supabase
+        .from('patients')
+        .select('id')
+        .eq('phone', normalizedPhone)
+        .single();
+
+      if (patient) {
+        await supabase
+          .from('whatsapp_conversations')
+          .update({ patient_id: patient.id })
+          .eq('id', conversation.id);
+        console.log('Linked conversation to patient:', patient.id);
+      }
+    }
+
+    // Save the message
+    const { data: savedMessage, error: msgError } = await supabase
+      .from('whatsapp_messages')
+      .insert({
+        conversation_id: conversation.id,
+        content: messageContent,
+        direction: 'inbound',
+        message_type: messageType,
+        media_url: mediaUrl,
+        wa_message_id: messageId || null,
+        status: 'received',
+      })
+      .select()
+      .single();
+
+    if (msgError) {
+      console.error('Error saving message:', msgError);
+      throw msgError;
+    }
+
+    console.log('Message saved:', savedMessage.id);
+
+    // Check for keyword triggers for flows
+    const lowerContent = messageContent.toLowerCase().trim();
+    const { data: flows } = await supabase
+      .from('whatsapp_flows')
+      .select('id, trigger_keyword')
+      .eq('is_active', true)
+      .not('trigger_keyword', 'is', null);
+
+    if (flows && flows.length > 0) {
+      for (const flow of flows) {
+        if (flow.trigger_keyword && lowerContent.includes(flow.trigger_keyword.toLowerCase())) {
+          console.log(`Keyword match: "${flow.trigger_keyword}" - triggering flow ${flow.id}`);
+          
+          // Trigger the flow execution
+          const executeFlowUrl = `${SUPABASE_URL}/functions/v1/execute-flow`;
+          fetch(executeFlowUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+            },
+            body: JSON.stringify({
+              flowId: flow.id,
+              phone: normalizedPhone,
+              conversationId: conversation.id,
+            }),
+          }).catch(err => console.error('Error triggering flow:', err));
+          
+          break; // Only trigger first matching flow
+        }
+      }
+    }
+
+    // If AI is enabled for this conversation, generate and send response
+    if (conversation.ai_enabled) {
+      console.log('AI enabled, generating response...');
+      
+      // Get recent conversation history for context
+      const { data: recentMessages } = await supabase
+        .from('whatsapp_messages')
+        .select('content, direction, created_at')
+        .eq('conversation_id', conversation.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      const conversationContext = recentMessages
+        ?.reverse()
+        .map(m => `${m.direction === 'inbound' ? 'Paciente' : 'Clínica'}: ${m.content}`)
+        .join('\n');
+
+      // Call ANGELL AI
+      const angellUrl = `${SUPABASE_URL}/functions/v1/angell-chat`;
+      try {
+        const aiResponse = await fetch(angellUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          },
+          body: JSON.stringify({
+            messages: [{ role: 'user', content: messageContent }],
+            conversationContext: conversationContext,
+          }),
+        });
+
+        if (aiResponse.ok) {
+          const aiData = await aiResponse.json();
+          const aiMessage = aiData.response || aiData.choices?.[0]?.message?.content;
+
+          if (aiMessage) {
+            // Save AI response to database
+            const { data: aiMsgRecord } = await supabase
+              .from('whatsapp_messages')
+              .insert({
+                conversation_id: conversation.id,
+                content: aiMessage,
+                direction: 'outbound',
+                message_type: 'text',
+                is_ai_response: true,
+                status: 'pending',
+              })
+              .select()
+              .single();
+
+            // Send via Z-API
+            const sendUrl = `${SUPABASE_URL}/functions/v1/zapi-send-message`;
+            const sendResponse = await fetch(sendUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              },
+              body: JSON.stringify({
+                phone: normalizedPhone,
+                type: 'text',
+                content: aiMessage,
+              }),
+            });
+
+            if (sendResponse.ok) {
+              const sendResult = await sendResponse.json();
+              // Update message status
+              await supabase
+                .from('whatsapp_messages')
+                .update({ 
+                  status: 'sent',
+                  wa_message_id: sendResult.messageId,
+                })
+                .eq('id', aiMsgRecord.id);
+              
+              console.log('AI response sent successfully');
+            }
+          }
+        }
+      } catch (aiError) {
+        console.error('Error with AI response:', aiError);
+      }
+    }
+
+    return new Response(
+      JSON.stringify({ success: true, conversationId: conversation.id, messageId: savedMessage.id }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Error in zapi-webhook:', error);
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

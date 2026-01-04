@@ -2,3 +2,12 @@ project_id = "fwsxbhcbsctzjerkmfog"
 
 [functions.generate-flow]
 verify_jwt = false
+
+[functions.zapi-send-message]
+verify_jwt = false
+
+[functions.zapi-webhook]
+verify_jwt = false
+
+[functions.execute-flow]
+verify_jwt = false
