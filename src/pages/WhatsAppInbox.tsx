@@ -20,6 +20,8 @@ import {
   Loader2,
   ChevronLeft,
   MessageSquare,
+  Settings2,
+  Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,9 +41,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useWhatsAppFlows } from '@/hooks/useWhatsAppFlows';
 import { FlowPreviewDialog } from '@/components/flows/FlowPreviewDialog';
+import { FlowConfirmDialog } from '@/components/whatsapp/FlowConfirmDialog';
+import { ConversationActionsDialog } from '@/components/whatsapp/ConversationActionsDialog';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -54,6 +64,7 @@ import {
   useExecuteFlow,
   type Conversation,
 } from '@/hooks/useWhatsAppConversations';
+import { useUserProfile } from '@/hooks/useUserProfile';
 
 const statusColors: Record<string, string> = {
   'novo': 'bg-info/10 text-info',
@@ -73,6 +84,17 @@ const statusLabels: Record<string, string> = {
   'pos_op': 'Pós-op',
   'finalizado': 'Finalizado',
   'arquivado': 'Arquivado',
+};
+
+const roleLabels: Record<string, string> = {
+  'master': 'Master',
+  'admin': 'Admin',
+  'secretaria': 'Secretária',
+  'enfermagem': 'Enfermagem',
+  'financeiro': 'Financeiro',
+  'medico': 'Médico',
+  'marketing': 'Marketing',
+  'leitura': 'Leitura',
 };
 
 function getInitials(name: string | null): string {
@@ -112,12 +134,15 @@ export default function WhatsAppInbox() {
   const [searchQuery, setSearchQuery] = useState('');
   const [flowSelectorOpen, setFlowSelectorOpen] = useState(false);
   const [previewFlowId, setPreviewFlowId] = useState<string | null>(null);
+  const [confirmFlowId, setConfirmFlowId] = useState<string | null>(null);
   const [sendingFlowId, setSendingFlowId] = useState<string | null>(null);
   const [showConversations, setShowConversations] = useState(true);
+  const [actionsDialogOpen, setActionsDialogOpen] = useState(false);
   
   const { conversations, isLoading: isLoadingConversations } = useWhatsAppConversations();
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
   const { data: flows, isLoading: isLoadingFlows } = useWhatsAppFlows();
+  const { profile: currentUser } = useUserProfile();
   
   const sendMessage = useSendMessage();
   const toggleAI = useToggleAI();
@@ -188,17 +213,22 @@ export default function WhatsAppInbox() {
     }
   };
 
-  const handleSendFlow = async (flowId: string) => {
-    if (!selectedConversation) return;
+  const handleFlowClick = (flowId: string) => {
+    setConfirmFlowId(flowId);
+  };
 
-    setSendingFlowId(flowId);
+  const handleConfirmSendFlow = async () => {
+    if (!selectedConversation || !confirmFlowId) return;
+
+    setSendingFlowId(confirmFlowId);
     try {
       await executeFlow.mutateAsync({
-        flowId,
+        flowId: confirmFlowId,
         phone: selectedConversation.phone,
         conversationId: selectedConversation.id,
       });
       toast.success('Fluxo enviado com sucesso!');
+      setConfirmFlowId(null);
       setFlowSelectorOpen(false);
     } catch (error) {
       toast.error('Erro ao enviar fluxo');
@@ -215,422 +245,485 @@ export default function WhatsAppInbox() {
   };
 
   return (
-    <div className="h-[calc(100vh-7rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
-      {/* Conversations List */}
-      <div className={cn(
-        "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
-        "w-full sm:w-80 lg:w-96",
-        !showConversations && "hidden sm:flex"
-      )}>
-        {/* Search */}
-        <div className="p-3 sm:p-4 border-b border-border/60">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar conversa..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-10 bg-secondary/50 border-border/50 focus:bg-background"
-            />
-          </div>
-        </div>
-
-        {/* Conversation List */}
-        <ScrollArea className="flex-1">
-          <div className="p-2 space-y-1">
-            {isLoadingConversations ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                <MessageSquare className="w-10 h-10 mb-2 opacity-50" />
-                <p className="text-sm">Nenhuma conversa</p>
-              </div>
-            ) : (
-              filteredConversations.map((conv) => (
-                <motion.button
-                  key={conv.id}
-                  onClick={() => handleSelectConversation(conv)}
-                  whileTap={{ scale: 0.98 }}
-                  className={cn(
-                    "w-full p-3 rounded-xl text-left transition-all duration-200",
-                    selectedConversation?.id === conv.id
-                      ? "bg-primary/8 border border-primary/15"
-                      : "hover:bg-secondary/80 border border-transparent"
-                  )}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="relative flex-shrink-0">
-                      {conv.profile_photo_url ? (
-                        <img 
-                          src={conv.profile_photo_url} 
-                          alt={conv.profile_name || ''} 
-                          className="w-11 h-11 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
-                          <span className="text-sm font-semibold text-primary">
-                            {getInitials(conv.profile_name || conv.patient?.full_name)}
-                          </span>
-                        </div>
-                      )}
-                      {conv.ai_enabled && (
-                        <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
-                          <Bot className="w-2.5 h-2.5 text-success-foreground" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5">
-                        <span className="font-medium text-sm text-foreground truncate">
-                          {conv.profile_name || conv.patient?.full_name || conv.phone}
-                        </span>
-                        <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
-                          {formatTime(conv.last_message_at)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground truncate">{conv.phone}</p>
-                      <div className="flex items-center justify-between mt-2">
-                        <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
-                          {statusLabels[conv.status || 'novo']}
-                        </Badge>
-                        {(conv.unread_count || 0) > 0 && (
-                          <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
-                            {conv.unread_count}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </motion.button>
-              ))
-            )}
-          </div>
-        </ScrollArea>
-      </div>
-
-      {/* Chat Area */}
-      <div className={cn(
-        "flex-1 flex flex-col",
-        showConversations && "hidden sm:flex"
-      )}>
-        {selectedConversation ? (
-          <>
-            {/* Chat Header */}
-            <div className="h-14 sm:h-16 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between bg-card">
-              <div className="flex items-center gap-3">
-                {/* Back button for mobile */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowConversations(true)}
-                  className="sm:hidden h-9 w-9 text-muted-foreground"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Button>
-                
-                <div className="relative flex-shrink-0">
-                  {selectedConversation.profile_photo_url ? (
-                    <img 
-                      src={selectedConversation.profile_photo_url} 
-                      alt="" 
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
-                      <span className="text-xs sm:text-sm font-semibold text-primary">
-                        {getInitials(selectedConversation.profile_name || selectedConversation.patient?.full_name)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
-                    {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
-                  </h3>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Phone className="w-3 h-3 flex-shrink-0" />
-                    <span className="truncate">{selectedConversation.phone}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* AI Toggle */}
-                <Button
-                  variant={selectedConversation.ai_enabled ? "default" : "outline"}
-                  size="sm"
-                  onClick={handleToggleAI}
-                  disabled={toggleAI.isPending}
-                  className={cn(
-                    "gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm",
-                    selectedConversation.ai_enabled && "bg-success hover:bg-success/90 shadow-sm"
-                  )}
-                >
-                  {toggleAI.isPending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  )}
-                  <span className="hidden sm:inline">ANGELL</span> {selectedConversation.ai_enabled ? 'ON' : 'OFF'}
-                </Button>
-
-                {/* Actions */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
-                      <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
-                    <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                      <UserPlus className="w-4 h-4" />
-                      Criar Paciente
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                      <Calendar className="w-4 h-4" />
-                      Agendar Avaliação
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                      <Tag className="w-4 h-4" />
-                      Alterar Status
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setFlowSelectorOpen(true)}>
-                      <FileText className="w-4 h-4" />
-                      Enviar Fluxo
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                      <User className="w-4 h-4" />
-                      Transferir Conversa
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+    <TooltipProvider>
+      <div className="h-[calc(100vh-7rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
+        {/* Conversations List */}
+        <div className={cn(
+          "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
+          "w-full sm:w-80 lg:w-96",
+          !showConversations && "hidden sm:flex"
+        )}>
+          {/* Search */}
+          <div className="p-3 sm:p-4 border-b border-border/60">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar conversa..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-10 bg-secondary/50 border-border/50 focus:bg-background"
+              />
             </div>
+          </div>
 
-            {/* Messages */}
-            <ScrollArea className="flex-1 p-3 sm:p-4 bg-secondary/20">
-              <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto">
-                {isLoadingMessages ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : messages && messages.length > 0 ? (
-                  messages.map((msg) => (
-                    <motion.div
-                      key={msg.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className={cn(
-                        "flex",
-                        msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
-                          msg.direction === 'outbound'
-                            ? 'whatsapp-bubble-sent'
-                            : 'whatsapp-bubble-received'
-                        )}
-                      >
-                        {msg.is_ai_response && (
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <Bot className="w-3 h-3 text-success" />
-                            <span className="text-xs font-medium text-success">ANGELL IA</span>
+          {/* Conversation List */}
+          <ScrollArea className="flex-1">
+            <div className="p-2 space-y-1">
+              {isLoadingConversations ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : filteredConversations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                  <MessageSquare className="w-10 h-10 mb-2 opacity-50" />
+                  <p className="text-sm">Nenhuma conversa</p>
+                </div>
+              ) : (
+                filteredConversations.map((conv) => (
+                  <motion.button
+                    key={conv.id}
+                    onClick={() => handleSelectConversation(conv)}
+                    whileTap={{ scale: 0.98 }}
+                    className={cn(
+                      "w-full p-3 rounded-xl text-left transition-all duration-200",
+                      selectedConversation?.id === conv.id
+                        ? "bg-primary/8 border border-primary/15"
+                        : "hover:bg-secondary/80 border border-transparent"
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="relative flex-shrink-0">
+                        {conv.profile_photo_url ? (
+                          <img 
+                            src={conv.profile_photo_url} 
+                            alt={conv.profile_name || ''} 
+                            className="w-11 h-11 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
+                            <span className="text-sm font-semibold text-primary">
+                              {getInitials(conv.profile_name || conv.patient?.full_name)}
+                            </span>
                           </div>
                         )}
-                        <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
-                        <div className={cn(
-                          "flex items-center gap-1 mt-1.5",
-                          msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
-                        )}>
-                          <span className="text-[11px] text-muted-foreground">
-                            {formatMessageTime(msg.created_at)}
+                        {conv.ai_enabled && (
+                          <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
+                            <Bot className="w-2.5 h-2.5 text-success-foreground" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-0.5">
+                          <span className="font-medium text-sm text-foreground truncate">
+                            {conv.profile_name || conv.patient?.full_name || conv.phone}
                           </span>
-                          {msg.direction === 'outbound' && (
-                            msg.status === 'read' ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-info" />
-                            ) : msg.status === 'sent' || msg.status === 'delivered' ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
-                            ) : msg.status === 'pending' ? (
-                              <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                            ) : msg.status === 'failed' ? (
-                              <span className="text-destructive text-xs">!</span>
-                            ) : (
-                              <Check className="w-3.5 h-3.5 text-muted-foreground" />
-                            )
+                          <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
+                            {formatTime(conv.last_message_at)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground truncate">{conv.phone}</p>
+                        <div className="flex items-center justify-between mt-2">
+                          <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
+                            {statusLabels[conv.status || 'novo']}
+                          </Badge>
+                          {(conv.unread_count || 0) > 0 && (
+                            <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
+                              {conv.unread_count}
+                            </span>
                           )}
                         </div>
                       </div>
-                    </motion.div>
-                  ))
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                    <MessageSquare className="w-10 h-10 mb-2 opacity-50" />
-                    <p className="text-sm">Nenhuma mensagem ainda</p>
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
-
-            {/* Message Input */}
-            <div className="p-3 sm:p-4 border-t border-border/60 bg-card">
-              <div className="flex items-end gap-2 max-w-3xl mx-auto">
-                <div className="flex-1 relative">
-                  <Textarea
-                    placeholder="Digite uma mensagem..."
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-20 sm:pr-24 bg-secondary/50 border-border/50 focus:bg-background text-sm"
-                    rows={1}
-                  />
-                  <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
-                      <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
-                      <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                    </Button>
-                  </div>
-                </div>
-                <Button 
-                  size="icon" 
-                  className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
-                  onClick={handleSendMessage}
-                  disabled={!messageInput.trim() || sendMessage.isPending}
-                >
-                  {sendMessage.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4 sm:w-5 sm:h-5" />
-                  )}
-                </Button>
-              </div>
-
-              {/* Quick Flows */}
-              <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto overflow-x-auto scrollbar-hidden">
-                <span className="text-xs text-muted-foreground flex-shrink-0">Fluxos:</span>
-                <div className="flex gap-1.5 sm:gap-2">
-                  {isLoadingFlows ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                  ) : activeFlows.length > 0 ? (
-                    <>
-                      {activeFlows.slice(0, 4).map((flow) => (
-                        <Button 
-                          key={flow.id} 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-7 text-xs gap-1.5 flex-shrink-0 border-border/60"
-                          disabled={sendingFlowId === flow.id}
-                          onClick={() => handleSendFlow(flow.id)}
-                        >
-                          {sendingFlowId === flow.id ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : (
-                            <Play className="w-3 h-3" />
-                          )}
-                          <span className="truncate max-w-[80px] sm:max-w-none">{flow.name}</span>
-                        </Button>
-                      ))}
-                      {activeFlows.length > 4 && (
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-7 text-xs flex-shrink-0 border-border/60"
-                          onClick={() => setFlowSelectorOpen(true)}
-                        >
-                          +{activeFlows.length - 4}
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Nenhum fluxo ativo</span>
-                  )}
-                </div>
-              </div>
+                    </div>
+                  </motion.button>
+                ))
+              )}
             </div>
-          </>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
-            <MessageSquare className="w-16 h-16 mb-4 opacity-50" />
-            <p className="text-lg">Selecione uma conversa</p>
-            <p className="text-sm">Escolha uma conversa na lista para começar</p>
-          </div>
-        )}
-      </div>
+          </ScrollArea>
+        </div>
 
-      {/* Flow Selector Dialog */}
-      <Dialog open={flowSelectorOpen} onOpenChange={setFlowSelectorOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
-              Enviar Fluxo
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-2 max-h-80 overflow-y-auto">
-            {isLoadingFlows ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : activeFlows.length > 0 ? (
-              activeFlows.map((flow) => (
-                <div
-                  key={flow.id}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border/60 hover:bg-secondary/50 transition-colors"
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">{flow.name}</p>
-                    {flow.description && (
-                      <p className="text-xs text-muted-foreground truncate">{flow.description}</p>
+        {/* Chat Area */}
+        <div className={cn(
+          "flex-1 flex flex-col",
+          showConversations && "hidden sm:flex"
+        )}>
+          {selectedConversation ? (
+            <>
+              {/* Chat Header */}
+              <div className="h-14 sm:h-16 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between bg-card">
+                <div className="flex items-center gap-3">
+                  {/* Back button for mobile */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowConversations(true)}
+                    className="sm:hidden h-9 w-9 text-muted-foreground"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </Button>
+                  
+                  <div className="relative flex-shrink-0">
+                    {selectedConversation.profile_photo_url ? (
+                      <img 
+                        src={selectedConversation.profile_photo_url} 
+                        alt="" 
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
+                        <span className="text-xs sm:text-sm font-semibold text-primary">
+                          {getInitials(selectedConversation.profile_name || selectedConversation.patient?.full_name)}
+                        </span>
+                      </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 ml-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2"
-                      onClick={() => setPreviewFlowId(flow.id)}
-                    >
-                      Prévia
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="h-8 gap-1.5"
-                      disabled={sendingFlowId === flow.id}
-                      onClick={() => handleSendFlow(flow.id)}
-                    >
-                      {sendingFlowId === flow.id ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Send className="w-3 h-3" />
-                      )}
-                      Enviar
-                    </Button>
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
+                      {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
+                    </h3>
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Phone className="w-3 h-3 flex-shrink-0" />
+                      <span className="truncate">{selectedConversation.phone}</span>
+                    </div>
                   </div>
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">Nenhum fluxo ativo</p>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
 
-      {/* Flow Preview Dialog */}
-      <FlowPreviewDialog
-        flowId={previewFlowId}
-        open={!!previewFlowId}
-        onOpenChange={(open) => !open && setPreviewFlowId(null)}
-      />
-    </div>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {/* AI Toggle */}
+                  <Button
+                    variant={selectedConversation.ai_enabled ? "default" : "outline"}
+                    size="sm"
+                    onClick={handleToggleAI}
+                    disabled={toggleAI.isPending}
+                    className={cn(
+                      "gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm",
+                      selectedConversation.ai_enabled && "bg-success hover:bg-success/90 shadow-sm"
+                    )}
+                  >
+                    {toggleAI.isPending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    )}
+                    <span className="hidden sm:inline">ANGELL</span> {selectedConversation.ai_enabled ? 'ON' : 'OFF'}
+                  </Button>
+
+                  {/* Actions Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setActionsDialogOpen(true)}
+                    className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
+                  >
+                    <Settings2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">Ações</span>
+                  </Button>
+
+                  {/* Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
+                        <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
+                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <UserPlus className="w-4 h-4" />
+                        Criar Paciente
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <Calendar className="w-4 h-4" />
+                        Agendar Avaliação
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <Tag className="w-4 h-4" />
+                        Alterar Status
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setFlowSelectorOpen(true)}>
+                        <FileText className="w-4 h-4" />
+                        Enviar Fluxo
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setActionsDialogOpen(true)}>
+                        <User className="w-4 h-4" />
+                        Transferir Conversa
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+
+              {/* Messages */}
+              <ScrollArea className="flex-1 p-3 sm:p-4 bg-secondary/20">
+                <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto">
+                  {isLoadingMessages ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : messages && messages.length > 0 ? (
+                    messages.map((msg) => (
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className={cn(
+                          "flex",
+                          msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
+                            msg.direction === 'outbound'
+                              ? 'whatsapp-bubble-sent'
+                              : 'whatsapp-bubble-received'
+                          )}
+                        >
+                          {/* Sender identification for outbound messages */}
+                          {msg.direction === 'outbound' && !msg.is_ai_response && msg.sender && (
+                            <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-border/30">
+                              <div className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
+                                <User className="w-2.5 h-2.5 text-primary" />
+                              </div>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="text-xs font-medium text-primary truncate max-w-[150px]">
+                                    {msg.sender.full_name}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{msg.sender.full_name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {roleLabels[msg.sender.role] || msg.sender.role}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                          )}
+                          
+                          {msg.is_ai_response && (
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <Bot className="w-3 h-3 text-success" />
+                              <span className="text-xs font-medium text-success">ANGELL IA</span>
+                            </div>
+                          )}
+                          <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
+                          <div className={cn(
+                            "flex items-center gap-1 mt-1.5",
+                            msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
+                          )}>
+                            <span className="text-[11px] text-muted-foreground">
+                              {formatMessageTime(msg.created_at)}
+                            </span>
+                            {msg.direction === 'outbound' && (
+                              msg.status === 'read' ? (
+                                <CheckCheck className="w-3.5 h-3.5 text-info" />
+                              ) : msg.status === 'sent' || msg.status === 'delivered' ? (
+                                <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                              ) : msg.status === 'pending' ? (
+                                <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                              ) : msg.status === 'failed' ? (
+                                <span className="text-destructive text-xs">!</span>
+                              ) : (
+                                <Check className="w-3.5 h-3.5 text-muted-foreground" />
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                      <MessageSquare className="w-10 h-10 mb-2 opacity-50" />
+                      <p className="text-sm">Nenhuma mensagem ainda</p>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+
+              {/* Message Input */}
+              <div className="p-3 sm:p-4 border-t border-border/60 bg-card">
+                <div className="flex items-end gap-2 max-w-3xl mx-auto">
+                  <div className="flex-1 relative">
+                    <Textarea
+                      placeholder="Digite uma mensagem..."
+                      value={messageInput}
+                      onChange={(e) => setMessageInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-20 sm:pr-24 bg-secondary/50 border-border/50 focus:bg-background text-sm"
+                      rows={1}
+                    />
+                    <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
+                      <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                        <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                        <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  </div>
+                  <Button 
+                    size="icon" 
+                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
+                    onClick={handleSendMessage}
+                    disabled={!messageInput.trim() || sendMessage.isPending}
+                  >
+                    {sendMessage.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+                    )}
+                  </Button>
+                </div>
+
+                {/* Quick Flows */}
+                <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto overflow-x-auto scrollbar-hidden">
+                  <span className="text-xs text-muted-foreground flex-shrink-0">Fluxos:</span>
+                  <div className="flex gap-1.5 sm:gap-2">
+                    {isLoadingFlows ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    ) : activeFlows.length > 0 ? (
+                      <>
+                        {activeFlows.slice(0, 4).map((flow) => (
+                          <Button 
+                            key={flow.id} 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-7 text-xs gap-1.5 flex-shrink-0 border-border/60"
+                            disabled={sendingFlowId === flow.id}
+                            onClick={() => handleFlowClick(flow.id)}
+                          >
+                            {sendingFlowId === flow.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Play className="w-3 h-3" />
+                            )}
+                            <span className="truncate max-w-[80px] sm:max-w-none">{flow.name}</span>
+                          </Button>
+                        ))}
+                        {activeFlows.length > 4 && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-7 text-xs flex-shrink-0 border-border/60"
+                            onClick={() => setFlowSelectorOpen(true)}
+                          >
+                            +{activeFlows.length - 4}
+                          </Button>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Nenhum fluxo ativo</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
+              <MessageSquare className="w-16 h-16 mb-4 opacity-50" />
+              <p className="text-lg">Selecione uma conversa</p>
+              <p className="text-sm">Escolha uma conversa na lista para começar</p>
+            </div>
+          )}
+        </div>
+
+        {/* Flow Selector Dialog */}
+        <Dialog open={flowSelectorOpen} onOpenChange={setFlowSelectorOpen}>
+          <DialogContent className="max-w-md bg-card/95 backdrop-blur-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-primary" />
+                Enviar Fluxo
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {isLoadingFlows ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : activeFlows.length > 0 ? (
+                activeFlows.map((flow) => (
+                  <div
+                    key={flow.id}
+                    className="flex items-center justify-between p-3 rounded-lg border border-border/60 hover:bg-secondary/50 transition-colors"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{flow.name}</p>
+                      {flow.description && (
+                        <p className="text-xs text-muted-foreground truncate">{flow.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 ml-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        onClick={() => setPreviewFlowId(flow.id)}
+                      >
+                        <Eye className="w-3.5 h-3.5 mr-1" />
+                        Prévia
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="h-8 gap-1.5"
+                        disabled={sendingFlowId === flow.id}
+                        onClick={() => handleFlowClick(flow.id)}
+                      >
+                        {sendingFlowId === flow.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Send className="w-3 h-3" />
+                        )}
+                        Enviar
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">Nenhum fluxo ativo</p>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Flow Preview Dialog */}
+        <FlowPreviewDialog
+          flowId={previewFlowId}
+          open={!!previewFlowId}
+          onOpenChange={(open) => !open && setPreviewFlowId(null)}
+        />
+
+        {/* Flow Confirm Dialog */}
+        {confirmFlowId && (
+          <FlowConfirmDialog
+            open={!!confirmFlowId}
+            onOpenChange={(open) => !open && setConfirmFlowId(null)}
+            flowId={confirmFlowId}
+            onConfirm={handleConfirmSendFlow}
+            isPending={sendingFlowId === confirmFlowId}
+          />
+        )}
+
+        {/* Conversation Actions Dialog */}
+        {selectedConversation && (
+          <ConversationActionsDialog
+            open={actionsDialogOpen}
+            onOpenChange={setActionsDialogOpen}
+            conversation={selectedConversation}
+            onActionComplete={() => {
+              // Refresh conversation
+              if (conversations) {
+                const updated = conversations.find(c => c.id === selectedConversation.id);
+                if (updated) setSelectedConversation(updated);
+              }
+            }}
+          />
+        )}
+      </div>
+    </TooltipProvider>
   );
 }

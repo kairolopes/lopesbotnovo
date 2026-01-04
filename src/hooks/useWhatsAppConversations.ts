@@ -2,13 +2,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
 import type { Tables } from '@/integrations/supabase/types';
+import { useAuth } from './useAuth';
 
 export type Conversation = Tables<'whatsapp_conversations'> & {
   patient?: { full_name: string; id: string } | null;
+  internal_notes?: string | null;
+  instructions?: string | null;
+  assigned_user?: { full_name: string; id: string; role: string } | null;
 };
 
-export type Message = Tables<'whatsapp_messages'>;
-
+export type Message = Tables<'whatsapp_messages'> & {
+  sender?: { full_name: string; id: string; role: string } | null;
+};
 export function useWhatsAppConversations() {
   const queryClient = useQueryClient();
 
@@ -19,7 +24,8 @@ export function useWhatsAppConversations() {
         .from('whatsapp_conversations')
         .select(`
           *,
-          patient:patients(id, full_name)
+          patient:patients(id, full_name),
+          assigned_user:profiles!whatsapp_conversations_assigned_to_fkey(id, full_name, role)
         `)
         .order('last_message_at', { ascending: false, nullsFirst: false });
 
@@ -63,7 +69,10 @@ export function useWhatsAppMessages(conversationId: string | null) {
 
       const { data, error } = await supabase
         .from('whatsapp_messages')
-        .select('*')
+        .select(`
+          *,
+          sender:profiles!whatsapp_messages_sent_by_fkey(id, full_name, role)
+        `)
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true });
 
@@ -103,6 +112,7 @@ export function useWhatsAppMessages(conversationId: string | null) {
 
 export function useSendMessage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async ({ 
@@ -128,6 +138,7 @@ export function useSendMessage() {
           message_type: type,
           media_url: mediaUrl,
           status: 'pending',
+          sent_by: user?.id || null,
         })
         .select()
         .single();
