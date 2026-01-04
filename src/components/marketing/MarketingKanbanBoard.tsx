@@ -30,9 +30,15 @@ import { useQueryClient } from '@tanstack/react-query';
 
 interface MarketingKanbanBoardProps {
   columns: MarketingColumnWithCards[];
+  onCardClick?: (card: MarketingCard) => void;
 }
 
-function SortableCard({ card }: { card: MarketingCard }) {
+interface SortableCardProps {
+  card: MarketingCard;
+  onCardClick?: (card: MarketingCard) => void;
+}
+
+function SortableCard({ card, onCardClick }: SortableCardProps) {
   const {
     attributes,
     listeners,
@@ -47,6 +53,13 @@ function SortableCard({ card }: { card: MarketingCard }) {
     transition,
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    // Only trigger click if not dragging
+    if (!isDragging && onCardClick) {
+      onCardClick(card);
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -55,6 +68,7 @@ function SortableCard({ card }: { card: MarketingCard }) {
         "p-3 bg-card rounded-lg border border-border/50 shadow-sm cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow",
         isDragging && "opacity-50 shadow-lg ring-2 ring-primary"
       )}
+      onClick={handleClick}
       {...attributes}
       {...listeners}
     >
@@ -163,7 +177,7 @@ function DragOverlayCard({ card }: { card: MarketingCard }) {
   );
 }
 
-export function MarketingKanbanBoard({ columns }: MarketingKanbanBoardProps) {
+export function MarketingKanbanBoard({ columns, onCardClick }: MarketingKanbanBoardProps) {
   const [activeCard, setActiveCard] = useState<MarketingCard | null>(null);
   const moveMutation = useMoveMarketingCard();
   const queryClient = useQueryClient();
@@ -299,7 +313,7 @@ export function MarketingKanbanBoard({ columns }: MarketingKanbanBoardProps) {
                 strategy={verticalListSortingStrategy}
               >
                 {column.cards.map((card) => (
-                  <SortableCard key={card.id} card={card} />
+                  <SortableCard key={card.id} card={card} onCardClick={onCardClick} />
                 ))}
                 {column.cards.length === 0 && (
                   <p className="text-center text-muted-foreground text-sm py-4">

@@ -26,6 +26,7 @@ import {
   useMarketingColumns,
   useMarketingStats,
   useMarketingLeads,
+  MarketingCard,
 } from '@/hooks/useMarketingKanban';
 import { useAngellMarketing } from '@/hooks/useAngellMarketing';
 import { 
@@ -34,6 +35,7 @@ import {
   useChartData 
 } from '@/components/marketing/MarketingCharts';
 import { MarketingKanbanBoard } from '@/components/marketing/MarketingKanbanBoard';
+import { MarketingCardDetailDialog } from '@/components/marketing/MarketingCardDetailDialog';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -65,6 +67,8 @@ function formatCurrency(value: number): string {
 
 export default function Marketing() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedCard, setSelectedCard] = useState<MarketingCard | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { columns, isLoading: isLoadingColumns } = useMarketingColumns();
   const { stats, isLoading: isLoadingStats } = useMarketingStats();
   const { leads, isLoading: isLoadingLeads } = useMarketingLeads();
@@ -74,6 +78,11 @@ export default function Marketing() {
 
   // Chart data
   const { timelineData, funnelData } = useChartData(leads, columns);
+
+  const handleCardClick = (card: MarketingCard) => {
+    setSelectedCard(card);
+    setIsDetailOpen(true);
+  };
   const engagementData = useMemo(() => {
     if (!leads) return null;
 
@@ -276,13 +285,21 @@ export default function Marketing() {
         {/* Kanban Tab */}
         <TabsContent value="kanban" className="mt-6">
           {columns && columns.length > 0 ? (
-            <MarketingKanbanBoard columns={columns} />
+            <MarketingKanbanBoard columns={columns} onCardClick={handleCardClick} />
           ) : (
             <div className="text-center py-12 text-muted-foreground">
               Nenhuma coluna configurada
             </div>
           )}
         </TabsContent>
+
+        {/* Card Detail Dialog */}
+        <MarketingCardDetailDialog
+          card={selectedCard}
+          columns={columns || []}
+          open={isDetailOpen}
+          onOpenChange={setIsDetailOpen}
+        />
 
         {/* Insights Tab */}
         <TabsContent value="insights" className="mt-6 space-y-6">

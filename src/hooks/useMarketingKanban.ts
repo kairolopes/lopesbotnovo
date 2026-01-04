@@ -216,6 +216,24 @@ export function useMoveMarketingCard() {
   });
 }
 
+export function useUpdateMarketingCard() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ cardId, updates }: { cardId: string; updates: Partial<MarketingCard> }) => {
+      const { error } = await supabase
+        .from('marketing_cards')
+        .update(updates as any)
+        .eq('id', cardId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['marketing-columns'] });
+    },
+  });
+}
+
 export function useCreateMarketingLead() {
   const queryClient = useQueryClient();
 
