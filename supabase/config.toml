@@ -11,3 +11,9 @@ verify_jwt = false
 
 [functions.execute-flow]
 verify_jwt = false
+
+[functions.angell-chat]
+verify_jwt = false
+
+[functions.angell-marketing]
+verify_jwt = false
