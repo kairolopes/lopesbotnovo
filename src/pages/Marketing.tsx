@@ -9,10 +9,13 @@ import {
   Plus,
   Loader2,
   ArrowUpRight,
-  ArrowDownRight,
   MessageSquare,
   Clock,
   Sparkles,
+  Brain,
+  RefreshCw,
+  DollarSign,
+  Activity,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,6 +27,7 @@ import {
   useMarketingStats,
   useMarketingLeads,
 } from '@/hooks/useMarketingKanban';
+import { useAngellMarketing } from '@/hooks/useAngellMarketing';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -58,6 +62,7 @@ export default function Marketing() {
   const { columns, isLoading: isLoadingColumns } = useMarketingColumns();
   const { stats, isLoading: isLoadingStats } = useMarketingStats();
   const { leads, isLoading: isLoadingLeads } = useMarketingLeads();
+  const { analysis, isLoading: isAnalyzing, generateAnalysis, clearAnalysis } = useAngellMarketing();
 
   const isLoading = isLoadingColumns || isLoadingStats || isLoadingLeads;
 
@@ -317,61 +322,126 @@ export default function Marketing() {
         </TabsContent>
 
         {/* Insights Tab */}
-        <TabsContent value="insights" className="mt-6">
-          <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border-primary/20">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                Insights ANGELL
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-4 rounded-lg bg-card/80 border border-border/50">
-                <h4 className="font-medium flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-4 h-4 text-success" />
-                  Melhor Canal de Conversão
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  {engagementData?.sources[0] 
-                    ? `${sourceLabels[engagementData.sources[0].source] || engagementData.sources[0].source} é sua melhor fonte de leads com ${engagementData.sources[0].count} contatos.`
-                    : 'Adicione leads para ver insights.'}
-                </p>
-              </div>
+        <TabsContent value="insights" className="mt-6 space-y-6">
+          {/* Analysis Type Buttons */}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={() => generateAnalysis('complete')}
+              disabled={isAnalyzing}
+              className="gap-2"
+            >
+              {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              Análise Completa
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => generateAnalysis('behavior')}
+              disabled={isAnalyzing}
+              className="gap-2"
+            >
+              <Activity className="w-4 h-4" />
+              Comportamento
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => generateAnalysis('investment')}
+              disabled={isAnalyzing}
+              className="gap-2"
+            >
+              <DollarSign className="w-4 h-4" />
+              Investimentos
+            </Button>
+            {analysis && (
+              <Button variant="ghost" size="sm" onClick={clearAnalysis} className="gap-2">
+                <RefreshCw className="w-4 h-4" />
+                Limpar
+              </Button>
+            )}
+          </div>
 
-              <div className="p-4 rounded-lg bg-card/80 border border-border/50">
-                <h4 className="font-medium flex items-center gap-2 mb-2">
-                  <Target className="w-4 h-4 text-info" />
-                  Recomendação de Investimento
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Com base nos dados atuais, recomendamos aumentar o investimento em campanhas de 
-                  {engagementData?.sources[0] 
-                    ? ` ${sourceLabels[engagementData.sources[0].source] || engagementData.sources[0].source}` 
-                    : ' redes sociais'} 
-                  para maximizar conversões.
-                </p>
-              </div>
+          {/* AI Analysis Result */}
+          {(analysis || isAnalyzing) && (
+            <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border-primary/20">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Brain className="w-5 h-5 text-primary animate-pulse" />
+                  Análise ANGELL
+                  {isAnalyzing && (
+                    <Badge variant="secondary" className="ml-2">
+                      <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                      Analisando...
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="max-h-[500px]">
+                  <div className="prose prose-sm dark:prose-invert max-w-none">
+                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                      {analysis || 'Gerando análise com base nos seus dados reais...'}
+                    </div>
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
 
-              <div className="p-4 rounded-lg bg-card/80 border border-border/50">
-                <h4 className="font-medium flex items-center gap-2 mb-2">
-                  <MessageSquare className="w-4 h-4 text-warning" />
-                  Comportamento dos Leads
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  {stats?.totalLeads && stats.totalLeads > 0
-                    ? `Sua taxa de conversão atual é de ${stats.conversionRate.toFixed(1)}%. Leads que recebem resposta em menos de 5 minutos têm 3x mais chance de conversão.`
-                    : 'Adicione leads para analisar comportamento.'}
-                </p>
-              </div>
+          {/* Quick Stats Cards */}
+          {!analysis && !isAnalyzing && (
+            <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border-primary/20">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  Insights Rápidos
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 rounded-lg bg-card/80 border border-border/50">
+                  <h4 className="font-medium flex items-center gap-2 mb-2">
+                    <TrendingUp className="w-4 h-4 text-success" />
+                    Melhor Canal de Conversão
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {engagementData?.sources[0] 
+                      ? `${sourceLabels[engagementData.sources[0].source] || engagementData.sources[0].source} é sua melhor fonte de leads com ${engagementData.sources[0].count} contatos.`
+                      : 'Adicione leads para ver insights.'}
+                  </p>
+                </div>
 
-              <div className="text-center pt-4">
-                <Button variant="outline" className="gap-2">
-                  <Sparkles className="w-4 h-4" />
-                  Gerar Análise Completa com IA
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="p-4 rounded-lg bg-card/80 border border-border/50">
+                  <h4 className="font-medium flex items-center gap-2 mb-2">
+                    <Target className="w-4 h-4 text-info" />
+                    Recomendação de Investimento
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    Com base nos dados atuais, recomendamos aumentar o investimento em campanhas de 
+                    {engagementData?.sources[0] 
+                      ? ` ${sourceLabels[engagementData.sources[0].source] || engagementData.sources[0].source}` 
+                      : ' redes sociais'} 
+                    para maximizar conversões.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-card/80 border border-border/50">
+                  <h4 className="font-medium flex items-center gap-2 mb-2">
+                    <MessageSquare className="w-4 h-4 text-warning" />
+                    Comportamento dos Leads
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {stats?.totalLeads && stats.totalLeads > 0
+                      ? `Sua taxa de conversão atual é de ${stats.conversionRate.toFixed(1)}%. Leads que recebem resposta em menos de 5 minutos têm 3x mais chance de conversão.`
+                      : 'Adicione leads para analisar comportamento.'}
+                  </p>
+                </div>
+
+                <div className="text-center pt-4">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Clique em um dos botões acima para gerar uma análise completa com IA
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
     </div>
