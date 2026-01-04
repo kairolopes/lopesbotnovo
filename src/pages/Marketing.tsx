@@ -28,6 +28,11 @@ import {
   useMarketingLeads,
 } from '@/hooks/useMarketingKanban';
 import { useAngellMarketing } from '@/hooks/useAngellMarketing';
+import { 
+  ConversionTimelineChart, 
+  LeadsFunnelChart, 
+  useChartData 
+} from '@/components/marketing/MarketingCharts';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -66,7 +71,8 @@ export default function Marketing() {
 
   const isLoading = isLoadingColumns || isLoadingStats || isLoadingLeads;
 
-  // Calculate engagement metrics
+  // Chart data
+  const { timelineData, funnelData } = useChartData(leads, columns);
   const engagementData = useMemo(() => {
     if (!leads) return null;
 
@@ -197,6 +203,13 @@ export default function Marketing() {
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6 mt-6">
+          {/* Charts Row */}
+          <div className="grid lg:grid-cols-2 gap-6">
+            <ConversionTimelineChart data={timelineData} />
+            <LeadsFunnelChart data={funnelData} />
+          </div>
+
+          {/* Source & Status Row */}
           <div className="grid lg:grid-cols-2 gap-6">
             {/* Sources Chart */}
             <Card className="bg-card/50 border-border/50">
