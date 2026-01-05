@@ -1184,6 +1184,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          professional_title: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
         }
@@ -1195,6 +1196,7 @@ export type Database = {
           full_name: string
           id: string
           phone?: string | null
+          professional_title?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
         }
@@ -1206,6 +1208,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          professional_title?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
         }
