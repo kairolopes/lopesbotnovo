@@ -57,6 +57,7 @@ import { FlowConfirmDialog } from '@/components/whatsapp/FlowConfirmDialog';
 import { ConversationActionsDialog } from '@/components/whatsapp/ConversationActionsDialog';
 import { CallAssistanceDialog } from '@/components/whatsapp/CallAssistanceDialog';
 import { AssistanceNotification } from '@/components/whatsapp/AssistanceNotification';
+import { PatientDataPanel } from '@/components/whatsapp/PatientDataPanel';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -144,6 +145,7 @@ export default function WhatsAppInbox() {
   const [showConversations, setShowConversations] = useState(true);
   const [actionsDialogOpen, setActionsDialogOpen] = useState(false);
   const [callAssistanceOpen, setCallAssistanceOpen] = useState(false);
+  const [patientPanelOpen, setPatientPanelOpen] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -431,6 +433,24 @@ export default function WhatsAppInbox() {
                   </div>
 
                   <div className="flex items-center gap-1.5 sm:gap-2">
+                    {/* Patient Data Button */}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPatientPanelOpen(true)}
+                          className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
+                        >
+                          <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Paciente</span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Ver/editar dados do paciente</p>
+                      </TooltipContent>
+                    </Tooltip>
+
                     {/* Call Assistance Button */}
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -840,6 +860,18 @@ export default function WhatsAppInbox() {
             onOpenChange={setCallAssistanceOpen}
             conversationId={selectedConversation.id}
             patientName={selectedConversation.profile_name || selectedConversation.patient?.full_name || undefined}
+          />
+        )}
+
+        {/* Patient Data Panel */}
+        {selectedConversation && (
+          <PatientDataPanel
+            open={patientPanelOpen}
+            onOpenChange={setPatientPanelOpen}
+            conversationId={selectedConversation.id}
+            patientId={selectedConversation.patient_id || null}
+            phone={selectedConversation.phone}
+            profileName={selectedConversation.profile_name}
           />
         )}
 
