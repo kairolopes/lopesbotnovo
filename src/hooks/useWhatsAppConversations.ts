@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
 import type { Tables } from '@/integrations/supabase/types';
 import { useAuth } from './useAuth';
+import { useUserProfile } from './useUserProfile';
 
 export type Conversation = Tables<'whatsapp_conversations'> & {
   patient?: { full_name: string; id: string } | null;
@@ -113,6 +114,7 @@ export function useWhatsAppMessages(conversationId: string | null) {
 export function useSendMessage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { profile } = useUserProfile();
 
   return useMutation({
     mutationFn: async ({ 
@@ -128,12 +130,26 @@ export function useSendMessage() {
       type?: string;
       mediaUrl?: string;
     }) => {
-      // Save message to database first
+      // Build signature for the message
+      let signature = '';
+      if (profile) {
+        const displayName = profile.professional_title 
+          ? `${profile.professional_title} ${profile.full_name}`
+          : profile.full_name;
+        signature = `\n\n_${displayName}_`;
+      }
+
+      // Add signature to content for text messages
+      const contentWithSignature = type === 'text' && signature 
+        ? `${content}${signature}` 
+        : content;
+
+      // Save message to database (without signature for internal view)
       const { data: message, error: dbError } = await supabase
         .from('whatsapp_messages')
         .insert({
           conversation_id: conversationId,
-          content,
+          content, // Save original content without signature
           direction: 'outbound',
           message_type: type,
           media_url: mediaUrl,
@@ -145,12 +161,12 @@ export function useSendMessage() {
 
       if (dbError) throw dbError;
 
-      // Send via Z-API
+      // Send via Z-API with signature
       const { data: sendResult, error: sendError } = await supabase.functions.invoke('zapi-send-message', {
         body: {
           phone,
           type,
-          content,
+          content: contentWithSignature, // Send with signature to patient
           mediaUrl,
         },
       });
