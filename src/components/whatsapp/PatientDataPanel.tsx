@@ -96,6 +96,7 @@ export function PatientDataPanel({
 }: PatientDataPanelProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [searchingCep, setSearchingCep] = useState(false);
   const [patientData, setPatientData] = useState<PatientData>({
     full_name: profileName || '',
     phone: phone,
@@ -246,6 +247,57 @@ export function PatientDataPanel({
       ...prev,
       address: { ...prev.address, [field]: value },
     }));
+  };
+
+  const searchCep = async (cep: string) => {
+    // Remove non-digits
+    const cleanCep = cep.replace(/\D/g, '');
+    
+    if (cleanCep.length !== 8) return;
+    
+    setSearchingCep(true);
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
+      const data = await response.json();
+      
+      if (data.erro) {
+        toast.error('CEP não encontrado');
+        return;
+      }
+      
+      setPatientData(prev => ({
+        ...prev,
+        address: {
+          ...prev.address,
+          zip_code: cep,
+          street: data.logradouro || prev.address?.street,
+          neighborhood: data.bairro || prev.address?.neighborhood,
+          city: data.localidade || prev.address?.city,
+          state: data.uf || prev.address?.state,
+        },
+      }));
+      
+      toast.success('Endereço preenchido automaticamente!');
+    } catch (error) {
+      console.error('Error fetching CEP:', error);
+      toast.error('Erro ao buscar CEP');
+    } finally {
+      setSearchingCep(false);
+    }
+  };
+
+  const handleCepChange = (value: string) => {
+    // Format CEP as user types (00000-000)
+    let formatted = value.replace(/\D/g, '');
+    if (formatted.length > 5) {
+      formatted = formatted.slice(0, 5) + '-' + formatted.slice(5, 8);
+    }
+    updateAddress('zip_code', formatted);
+    
+    // Auto-search when CEP is complete
+    if (formatted.replace(/\D/g, '').length === 8) {
+      searchCep(formatted);
+    }
   };
 
   const getCompletionStatus = () => {
@@ -471,13 +523,22 @@ export function PatientDataPanel({
                 <div className="space-y-3">
                   <div>
                     <Label htmlFor="zip_code">CEP</Label>
-                    <Input
-                      id="zip_code"
-                      value={patientData.address?.zip_code || ''}
-                      onChange={(e) => updateAddress('zip_code', e.target.value)}
-                      placeholder="00000-000"
-                      className="mt-1"
-                    />
+                    <div className="relative mt-1">
+                      <Input
+                        id="zip_code"
+                        value={patientData.address?.zip_code || ''}
+                        onChange={(e) => handleCepChange(e.target.value)}
+                        placeholder="00000-000"
+                        maxLength={9}
+                        className={searchingCep ? 'pr-10' : ''}
+                      />
+                      {searchingCep && (
+                        <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-primary" />
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Digite o CEP para preencher automaticamente
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
