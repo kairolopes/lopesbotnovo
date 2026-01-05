@@ -212,13 +212,17 @@ export function useSendMessage() {
       }
 
       // Update message status to sent
-      await supabase
+      const { error: updateError } = await supabase
         .from('whatsapp_messages')
         .update({ 
           status: 'sent',
-          wa_message_id: sendResult.messageId,
+          wa_message_id: sendResult?.messageId || sendResult?.id,
         })
         .eq('id', message.id);
+
+      if (updateError) {
+        console.error('Failed to update message status:', updateError);
+      }
 
       // Update conversation last_message_at
       await supabase
