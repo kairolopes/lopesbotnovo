@@ -234,10 +234,53 @@ serve(async (req) => {
         .order('created_at', { ascending: false })
         .limit(10);
 
-      const conversationContext = recentMessages
+      // Build messages array for AI
+      const aiMessages = recentMessages
         ?.reverse()
-        .map(m => `${m.direction === 'inbound' ? 'Paciente' : 'Clínica'}: ${m.content}`)
-        .join('\n');
+        .map(m => ({
+          role: m.direction === 'inbound' ? 'user' : 'assistant',
+          content: m.content,
+        })) || [];
+
+      // Get patient data if linked
+      let patientData: { full_name?: string; email?: string; birth_date?: string; procedure_name?: string } | null = null;
+      if (conversation.patient_id) {
+        const { data: patient } = await supabase
+          .from('patients')
+          .select('full_name, email, birth_date, procedure_interest_id')
+          .eq('id', conversation.patient_id)
+          .single();
+        
+        if (patient) {
+          patientData = { 
+            full_name: patient.full_name,
+            email: patient.email,
+            birth_date: patient.birth_date,
+          };
+          
+          // Get procedure name separately
+          if (patient.procedure_interest_id) {
+            const { data: procedure } = await supabase
+              .from('procedures')
+              .select('name')
+              .eq('id', patient.procedure_interest_id)
+              .single();
+            
+            if (procedure) {
+              patientData.procedure_name = procedure.name;
+            }
+          }
+        }
+      }
+
+      // Build rich conversation context
+      const conversationContext = {
+        patientName: patientData?.full_name || senderName || null,
+        patientEmail: patientData?.email || null,
+        patientBirthDate: patientData?.birth_date || null,
+        procedureInterest: patientData?.procedure_name || null,
+        status: conversation.status,
+      };
 
       // Call ANGELL AI
       const angellUrl = `${SUPABASE_URL}/functions/v1/angell-chat`;
@@ -249,8 +292,10 @@ serve(async (req) => {
             'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
           },
           body: JSON.stringify({
-            messages: [{ role: 'user', content: messageContent }],
+            messages: aiMessages,
             conversationContext: conversationContext,
+            conversationId: conversation.id,
+            phone: normalizedPhone,
           }),
         });
 
