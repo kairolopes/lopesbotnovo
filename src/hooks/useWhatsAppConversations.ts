@@ -228,9 +228,11 @@ export function useSendMessage() {
 
       return message;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['whatsapp-messages', variables.conversationId] });
-      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    onSuccess: async (_, variables) => {
+      // Wait a bit for DB to propagate updates
+      await new Promise(resolve => setTimeout(resolve, 200));
+      await queryClient.invalidateQueries({ queryKey: ['whatsapp-messages', variables.conversationId] });
+      await queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
     },
   });
 }
