@@ -19,6 +19,7 @@ import {
   HeartPulse,
   ChevronRight,
   TrendingUp,
+  Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -42,6 +43,7 @@ const navItems = [
   { icon: Workflow, label: 'Fluxos', path: '/fluxos' },
   { icon: BarChart3, label: 'Relatórios', path: '/relatorios' },
   { icon: Settings, label: 'Configurações', path: '/configuracoes' },
+  { icon: Shield, label: 'Usuários', path: '/usuarios' },
 ];
 
 export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
