@@ -327,7 +327,29 @@ export default function WhatsAppInbox() {
                             {formatTime(conv.last_message_at)}
                           </span>
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">{conv.phone}</p>
+                        {/* Last message preview */}
+                        <p className="text-sm text-muted-foreground truncate">
+                          {conv.last_message ? (
+                            <>
+                              {conv.last_message.direction === 'outbound' && (
+                                <span className="text-primary">Você: </span>
+                              )}
+                              {conv.last_message.message_type === 'text' 
+                                ? conv.last_message.content 
+                                : conv.last_message.message_type === 'image' 
+                                  ? '📷 Imagem'
+                                  : conv.last_message.message_type === 'audio'
+                                    ? '🎵 Áudio'
+                                    : conv.last_message.message_type === 'video'
+                                      ? '🎬 Vídeo'
+                                      : conv.last_message.message_type === 'document'
+                                        ? '📄 Documento'
+                                        : 'Mídia'}
+                            </>
+                          ) : (
+                            conv.phone
+                          )}
+                        </p>
                         <div className="flex items-center justify-between mt-2">
                           <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
                             {statusLabels[conv.status || 'novo']}

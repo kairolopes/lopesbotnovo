@@ -1187,6 +1187,7 @@ export type Database = {
           professional_title: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
+          whatsapp_signature: string | null
         }
         Insert: {
           active?: boolean | null
@@ -1199,6 +1200,7 @@ export type Database = {
           professional_title?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+          whatsapp_signature?: string | null
         }
         Update: {
           active?: boolean | null
@@ -1211,6 +1213,7 @@ export type Database = {
           professional_title?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+          whatsapp_signature?: string | null
         }
         Relationships: []
       }
