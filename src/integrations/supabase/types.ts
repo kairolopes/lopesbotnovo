@@ -190,6 +190,61 @@ export type Database = {
         }
         Relationships: []
       }
+      conversation_assistance_requests: {
+        Row: {
+          conversation_id: string
+          created_at: string | null
+          id: string
+          reason: string | null
+          requested_by: string
+          requested_to: string
+          resolved_at: string | null
+          status: string | null
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          requested_by: string
+          requested_to: string
+          resolved_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          requested_by?: string
+          requested_to?: string
+          resolved_at?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_assistance_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_assistance_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_assistance_requests_requested_to_fkey"
+            columns: ["requested_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exams: {
         Row: {
           appointment_id: string | null
@@ -1185,6 +1240,7 @@ export type Database = {
           id: string
           instructions: string | null
           internal_notes: string | null
+          kanban_card_id: string | null
           last_message_at: string | null
           patient_id: string | null
           phone: string
@@ -1202,6 +1258,7 @@ export type Database = {
           id?: string
           instructions?: string | null
           internal_notes?: string | null
+          kanban_card_id?: string | null
           last_message_at?: string | null
           patient_id?: string | null
           phone: string
@@ -1219,6 +1276,7 @@ export type Database = {
           id?: string
           instructions?: string | null
           internal_notes?: string | null
+          kanban_card_id?: string | null
           last_message_at?: string | null
           patient_id?: string | null
           phone?: string
@@ -1235,6 +1293,13 @@ export type Database = {
             columns: ["assigned_to"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_kanban_card_id_fkey"
+            columns: ["kanban_card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
             referencedColumns: ["id"]
           },
           {
@@ -1334,6 +1399,7 @@ export type Database = {
           direction: string
           id: string
           is_ai_response: boolean | null
+          is_system_message: boolean | null
           media_url: string | null
           message_type: string | null
           sent_by: string | null
@@ -1347,6 +1413,7 @@ export type Database = {
           direction: string
           id?: string
           is_ai_response?: boolean | null
+          is_system_message?: boolean | null
           media_url?: string | null
           message_type?: string | null
           sent_by?: string | null
@@ -1360,6 +1427,7 @@ export type Database = {
           direction?: string
           id?: string
           is_ai_response?: boolean | null
+          is_system_message?: boolean | null
           media_url?: string | null
           message_type?: string | null
           sent_by?: string | null

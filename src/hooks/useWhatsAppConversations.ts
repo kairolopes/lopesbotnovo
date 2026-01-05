@@ -8,7 +8,7 @@ export type Conversation = Tables<'whatsapp_conversations'> & {
   patient?: { full_name: string; id: string } | null;
   internal_notes?: string | null;
   instructions?: string | null;
-  assigned_user?: { full_name: string; id: string; role: string } | null;
+  assigned_user?: { full_name: string; id: string; role: string; avatar_url: string | null } | null;
 };
 
 export type Message = Tables<'whatsapp_messages'> & {
@@ -25,7 +25,7 @@ export function useWhatsAppConversations() {
         .select(`
           *,
           patient:patients(id, full_name),
-          assigned_user:profiles!whatsapp_conversations_assigned_to_fkey(id, full_name, role)
+          assigned_user:profiles!whatsapp_conversations_assigned_to_fkey(id, full_name, role, avatar_url)
         `)
         .order('last_message_at', { ascending: false, nullsFirst: false });
 

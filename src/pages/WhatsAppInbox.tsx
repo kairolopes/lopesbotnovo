@@ -22,12 +22,15 @@ import {
   MessageSquare,
   Settings2,
   Eye,
+  PhoneCall,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +55,8 @@ import { useWhatsAppFlows } from '@/hooks/useWhatsAppFlows';
 import { FlowPreviewDialog } from '@/components/flows/FlowPreviewDialog';
 import { FlowConfirmDialog } from '@/components/whatsapp/FlowConfirmDialog';
 import { ConversationActionsDialog } from '@/components/whatsapp/ConversationActionsDialog';
+import { CallAssistanceDialog } from '@/components/whatsapp/CallAssistanceDialog';
+import { AssistanceNotification } from '@/components/whatsapp/AssistanceNotification';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -138,6 +143,7 @@ export default function WhatsAppInbox() {
   const [sendingFlowId, setSendingFlowId] = useState<string | null>(null);
   const [showConversations, setShowConversations] = useState(true);
   const [actionsDialogOpen, setActionsDialogOpen] = useState(false);
+  const [callAssistanceOpen, setCallAssistanceOpen] = useState(false);
   
   const { conversations, isLoading: isLoadingConversations } = useWhatsAppConversations();
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
@@ -349,107 +355,147 @@ export default function WhatsAppInbox() {
           {selectedConversation ? (
             <>
               {/* Chat Header */}
-              <div className="h-14 sm:h-16 px-3 sm:px-4 border-b border-border/60 flex items-center justify-between bg-card">
-                <div className="flex items-center gap-3">
-                  {/* Back button for mobile */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setShowConversations(true)}
-                    className="sm:hidden h-9 w-9 text-muted-foreground"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </Button>
-                  
-                  <div className="relative flex-shrink-0">
-                    {selectedConversation.profile_photo_url ? (
-                      <img 
-                        src={selectedConversation.profile_photo_url} 
-                        alt="" 
-                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
-                        <span className="text-xs sm:text-sm font-semibold text-primary">
-                          {getInitials(selectedConversation.profile_name || selectedConversation.patient?.full_name)}
-                        </span>
+              <div className="px-3 sm:px-4 py-3 border-b border-border/60 flex flex-col gap-2 bg-card">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {/* Back button for mobile */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setShowConversations(true)}
+                      className="sm:hidden h-9 w-9 text-muted-foreground"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </Button>
+                    
+                    <div className="relative flex-shrink-0">
+                      {selectedConversation.profile_photo_url ? (
+                        <img 
+                          src={selectedConversation.profile_photo_url} 
+                          alt="" 
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
+                          <span className="text-xs sm:text-sm font-semibold text-primary">
+                            {getInitials(selectedConversation.profile_name || selectedConversation.patient?.full_name)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
+                        {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Phone className="w-3 h-3 flex-shrink-0" />
+                        <span className="truncate">{selectedConversation.phone}</span>
                       </div>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
-                      {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Phone className="w-3 h-3 flex-shrink-0" />
-                      <span className="truncate">{selectedConversation.phone}</span>
                     </div>
                   </div>
+
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    {/* Call Assistance Button */}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCallAssistanceOpen(true)}
+                          className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Chamar</span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Solicitar ajuda de colega</p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    {/* AI Toggle */}
+                    <Button
+                      variant={selectedConversation.ai_enabled ? "default" : "outline"}
+                      size="sm"
+                      onClick={handleToggleAI}
+                      disabled={toggleAI.isPending}
+                      className={cn(
+                        "gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm",
+                        selectedConversation.ai_enabled && "bg-success hover:bg-success/90 shadow-sm"
+                      )}
+                    >
+                      {toggleAI.isPending ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      )}
+                      <span className="hidden sm:inline">ANGELL</span> {selectedConversation.ai_enabled ? 'ON' : 'OFF'}
+                    </Button>
+
+                    {/* Actions Button */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setActionsDialogOpen(true)}
+                      className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
+                    >
+                      <Settings2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <span className="hidden sm:inline">Ações</span>
+                    </Button>
+
+                    {/* Menu */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
+                          <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
+                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                          <UserPlus className="w-4 h-4" />
+                          Criar Paciente
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                          <Calendar className="w-4 h-4" />
+                          Agendar Avaliação
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                          <Tag className="w-4 h-4" />
+                          Alterar Status
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setFlowSelectorOpen(true)}>
+                          <FileText className="w-4 h-4" />
+                          Enviar Fluxo
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setActionsDialogOpen(true)}>
+                          <User className="w-4 h-4" />
+                          Transferir Conversa
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  {/* AI Toggle */}
-                  <Button
-                    variant={selectedConversation.ai_enabled ? "default" : "outline"}
-                    size="sm"
-                    onClick={handleToggleAI}
-                    disabled={toggleAI.isPending}
-                    className={cn(
-                      "gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm",
-                      selectedConversation.ai_enabled && "bg-success hover:bg-success/90 shadow-sm"
-                    )}
-                  >
-                    {toggleAI.isPending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    )}
-                    <span className="hidden sm:inline">ANGELL</span> {selectedConversation.ai_enabled ? 'ON' : 'OFF'}
-                  </Button>
-
-                  {/* Actions Button */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setActionsDialogOpen(true)}
-                    className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
-                  >
-                    <Settings2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">Ações</span>
-                  </Button>
-
-                  {/* Menu */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
-                        <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
-                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                        <UserPlus className="w-4 h-4" />
-                        Criar Paciente
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                        <Calendar className="w-4 h-4" />
-                        Agendar Avaliação
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2.5 cursor-pointer">
-                        <Tag className="w-4 h-4" />
-                        Alterar Status
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setFlowSelectorOpen(true)}>
-                        <FileText className="w-4 h-4" />
-                        Enviar Fluxo
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem className="gap-2.5 cursor-pointer" onClick={() => setActionsDialogOpen(true)}>
-                        <User className="w-4 h-4" />
-                        Transferir Conversa
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                {/* Attendant Badge */}
+                {selectedConversation.assigned_user && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/50 rounded-full">
+                      <Avatar className="w-5 h-5">
+                        <AvatarImage src={selectedConversation.assigned_user.avatar_url || undefined} />
+                        <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                          {getInitials(selectedConversation.assigned_user.full_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-xs font-medium text-foreground">
+                        {selectedConversation.assigned_user.full_name}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] h-5">
+                        {roleLabels[selectedConversation.assigned_user.role] || selectedConversation.assigned_user.role}
+                      </Badge>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Messages */}
@@ -460,78 +506,103 @@ export default function WhatsAppInbox() {
                       <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                     </div>
                   ) : messages && messages.length > 0 ? (
-                    messages.map((msg) => (
-                      <motion.div
-                        key={msg.id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className={cn(
-                          "flex",
-                          msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
-                        )}
-                      >
-                        <div
+                    messages.map((msg) => {
+                      // System message - different style
+                      if ((msg as any).is_system_message) {
+                        return (
+                          <motion.div
+                            key={msg.id}
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.2 }}
+                            className="flex justify-center"
+                          >
+                            <div className="flex items-center gap-2 px-4 py-2 bg-secondary/80 rounded-full border border-border/50">
+                              <Info className="w-3.5 h-3.5 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">
+                                {msg.content}
+                              </span>
+                              <span className="text-[10px] text-muted-foreground/60">
+                                {formatMessageTime(msg.created_at)}
+                              </span>
+                            </div>
+                          </motion.div>
+                        );
+                      }
+
+                      return (
+                        <motion.div
+                          key={msg.id}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2 }}
                           className={cn(
-                            "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
-                            msg.direction === 'outbound'
-                              ? 'whatsapp-bubble-sent'
-                              : 'whatsapp-bubble-received'
+                            "flex",
+                            msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
                           )}
                         >
-                          {/* Sender identification for outbound messages */}
-                          {msg.direction === 'outbound' && !msg.is_ai_response && msg.sender && (
-                            <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-border/30">
-                              <div className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
-                                <User className="w-2.5 h-2.5 text-primary" />
-                              </div>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="text-xs font-medium text-primary truncate max-w-[150px]">
-                                    {msg.sender.full_name}
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>{msg.sender.full_name}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {roleLabels[msg.sender.role] || msg.sender.role}
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                          )}
-                          
-                          {msg.is_ai_response && (
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                              <Bot className="w-3 h-3 text-success" />
-                              <span className="text-xs font-medium text-success">ANGELL IA</span>
-                            </div>
-                          )}
-                          <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
-                          <div className={cn(
-                            "flex items-center gap-1 mt-1.5",
-                            msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
-                          )}>
-                            <span className="text-[11px] text-muted-foreground">
-                              {formatMessageTime(msg.created_at)}
-                            </span>
-                            {msg.direction === 'outbound' && (
-                              msg.status === 'read' ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-info" />
-                              ) : msg.status === 'sent' || msg.status === 'delivered' ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
-                              ) : msg.status === 'pending' ? (
-                                <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                              ) : msg.status === 'failed' ? (
-                                <span className="text-destructive text-xs">!</span>
-                              ) : (
-                                <Check className="w-3.5 h-3.5 text-muted-foreground" />
-                              )
+                          <div
+                            className={cn(
+                              "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
+                              msg.direction === 'outbound'
+                                ? 'whatsapp-bubble-sent'
+                                : 'whatsapp-bubble-received'
                             )}
+                          >
+                            {/* Sender identification for outbound messages */}
+                            {msg.direction === 'outbound' && !msg.is_ai_response && msg.sender && (
+                              <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-border/30">
+                                <div className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
+                                  <User className="w-2.5 h-2.5 text-primary" />
+                                </div>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="text-xs font-medium text-primary truncate max-w-[150px]">
+                                      {msg.sender.full_name}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>{msg.sender.full_name}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {roleLabels[msg.sender.role] || msg.sender.role}
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                            )}
+                            
+                            {msg.is_ai_response && (
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <Bot className="w-3 h-3 text-success" />
+                                <span className="text-xs font-medium text-success">ANGELL IA</span>
+                              </div>
+                            )}
+                            <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
+                            <div className={cn(
+                              "flex items-center gap-1 mt-1.5",
+                              msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
+                            )}>
+                              <span className="text-[11px] text-muted-foreground">
+                                {formatMessageTime(msg.created_at)}
+                              </span>
+                              {msg.direction === 'outbound' && (
+                                msg.status === 'read' ? (
+                                  <CheckCheck className="w-3.5 h-3.5 text-info" />
+                                ) : msg.status === 'sent' || msg.status === 'delivered' ? (
+                                  <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                                ) : msg.status === 'pending' ? (
+                                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                                ) : msg.status === 'failed' ? (
+                                  <span className="text-destructive text-xs">!</span>
+                                ) : (
+                                  <Check className="w-3.5 h-3.5 text-muted-foreground" />
+                                )
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </motion.div>
-                    ))
+                        </motion.div>
+                      );
+                    })
                   ) : (
                     <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                       <MessageSquare className="w-10 h-10 mb-2 opacity-50" />
@@ -723,6 +794,28 @@ export default function WhatsAppInbox() {
             }}
           />
         )}
+
+        {/* Call Assistance Dialog */}
+        {selectedConversation && (
+          <CallAssistanceDialog
+            open={callAssistanceOpen}
+            onOpenChange={setCallAssistanceOpen}
+            conversationId={selectedConversation.id}
+            patientName={selectedConversation.profile_name || selectedConversation.patient?.full_name || undefined}
+          />
+        )}
+
+        {/* Assistance Notifications */}
+        <AssistanceNotification
+          onAccept={(conversationId) => {
+            // Navigate to the conversation
+            const conv = conversations?.find(c => c.id === conversationId);
+            if (conv) {
+              setSelectedConversation(conv);
+              setShowConversations(false);
+            }
+          }}
+        />
       </div>
     </TooltipProvider>
   );
