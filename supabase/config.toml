@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.angell-marketing]
 verify_jwt = false
+
+[functions.check-response-timeout]
+verify_jwt = false
