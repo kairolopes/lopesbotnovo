@@ -98,8 +98,8 @@ export function FlowConfirmDialog({
               </div>
             </div>
 
-            <ScrollArea className="max-h-60">
-              <div className="space-y-3">
+            <ScrollArea className="h-60">
+              <div className="space-y-3 pr-4">
                 {flow.steps?.map((step, index) => (
                   <div
                     key={step.id}
@@ -123,7 +123,7 @@ export function FlowConfirmDialog({
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-foreground/90 line-clamp-2">
+                      <p className="text-sm text-foreground/90 whitespace-pre-wrap">
                         {step.content || (step.media_url ? '[Mídia anexada]' : '-')}
                       </p>
                     </div>
