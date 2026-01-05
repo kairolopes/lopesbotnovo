@@ -14,8 +14,10 @@ import {
   AlertCircle,
   Loader2,
   TrendingUp,
+  Pencil,
 } from 'lucide-react';
 import { PatientFormDialog } from '@/components/patients/PatientFormDialog';
+import { PatientEditDialog } from '@/components/patients/PatientEditDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +87,7 @@ export default function Pacientes() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<PatientStatus | 'all'>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editPatientId, setEditPatientId] = useState<string | null>(null);
   
   const statusFilter = activeTab === 'all' ? undefined : activeTab;
   const { data: patients, isLoading } = usePatients(statusFilter);
@@ -154,6 +157,11 @@ export default function Pacientes() {
       </div>
 
       <PatientFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
+      <PatientEditDialog 
+        open={!!editPatientId} 
+        onOpenChange={(open) => !open && setEditPatientId(null)} 
+        patientId={editPatientId} 
+      />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
@@ -246,6 +254,7 @@ export default function Pacientes() {
                       <TableRow
                         key={patient.id}
                         className="cursor-pointer hover:bg-secondary/50 border-border/30"
+                        onClick={() => setEditPatientId(patient.id)}
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -295,11 +304,26 @@ export default function Pacientes() {
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-9 w-9 rounded-lg"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <MoreVertical className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48 rounded-xl p-1">
+                              <DropdownMenuItem 
+                                className="gap-3 rounded-lg cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditPatientId(patient.id);
+                                }}
+                              >
+                                <Pencil className="w-4 h-4" />
+                                Editar Dados
+                              </DropdownMenuItem>
                               <DropdownMenuItem className="gap-3 rounded-lg cursor-pointer">
                                 <FileText className="w-4 h-4" />
                                 Ver Prontuário
