@@ -5,6 +5,7 @@ import type { Tables } from '@/integrations/supabase/types';
 
 export type Profile = Tables<'profiles'> & {
   professional_title?: string | null;
+  whatsapp_signature?: string | null;
 };
 
 export function useUserProfile() {

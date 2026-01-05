@@ -6,8 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { User, Phone, Mail, Save, Loader2 } from 'lucide-react';
+import { User, Phone, Mail, Save, Loader2, MessageSquare } from 'lucide-react';
 
 const roleLabels: Record<string, string> = {
   master: 'Master',
@@ -28,25 +30,40 @@ export default function Configuracoes() {
     professional_title: '',
     full_name: '',
     phone: '',
+    whatsapp_signature: null as string | null,
+    signature_enabled: true,
   });
   const [isInitialized, setIsInitialized] = useState(false);
 
   // Initialize form when profile loads
   if (profile && !isInitialized) {
+    const signatureEnabled = profile.whatsapp_signature !== '';
     setFormData({
       professional_title: profile.professional_title || '',
       full_name: profile.full_name || '',
       phone: profile.phone || '',
+      whatsapp_signature: profile.whatsapp_signature,
+      signature_enabled: signatureEnabled,
     });
     setIsInitialized(true);
   }
 
   const handleSave = async () => {
     try {
+      // If signature is disabled, save empty string. If using default, save null. Otherwise save custom.
+      let signatureValue: string | null = null;
+      if (!formData.signature_enabled) {
+        signatureValue = ''; // Empty string means disabled
+      } else if (formData.whatsapp_signature && formData.whatsapp_signature.trim()) {
+        signatureValue = formData.whatsapp_signature.trim(); // Custom signature
+      }
+      // null means use default
+
       await updateProfile.mutateAsync({
         professional_title: formData.professional_title || null,
         full_name: formData.full_name,
         phone: formData.phone || null,
+        whatsapp_signature: signatureValue,
       });
       toast.success('Perfil atualizado com sucesso!');
     } catch (error) {
@@ -57,6 +74,13 @@ export default function Configuracoes() {
   const displayName = formData.professional_title 
     ? `${formData.professional_title} ${formData.full_name}`
     : formData.full_name;
+
+  // Preview of signature
+  const signaturePreview = !formData.signature_enabled 
+    ? '(Desativada)'
+    : formData.whatsapp_signature?.trim() 
+      ? formData.whatsapp_signature.trim()
+      : displayName;
 
   if (isLoading) {
     return (
@@ -162,6 +186,56 @@ export default function Configuracoes() {
             <p className="text-xs text-muted-foreground">
               O e-mail não pode ser alterado
             </p>
+          </div>
+
+          <Separator />
+
+          {/* WhatsApp Signature Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-5 h-5" />
+              <Label className="text-base font-semibold">Assinatura do WhatsApp</Label>
+            </div>
+            
+            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+              <div>
+                <p className="text-sm font-medium">Ativar assinatura</p>
+                <p className="text-xs text-muted-foreground">
+                  Adiciona sua identificação ao final das mensagens
+                </p>
+              </div>
+              <Switch
+                checked={formData.signature_enabled}
+                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, signature_enabled: checked }))}
+              />
+            </div>
+
+            {formData.signature_enabled && (
+              <div className="space-y-2">
+                <Label htmlFor="whatsapp_signature">Assinatura personalizada (opcional)</Label>
+                <Textarea
+                  id="whatsapp_signature"
+                  placeholder="Deixe vazio para usar seu nome automaticamente"
+                  value={formData.whatsapp_signature || ''}
+                  onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_signature: e.target.value || null }))}
+                  rows={2}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Se deixar vazio, será usado: <span className="font-medium">{displayName}</span>
+                </p>
+              </div>
+            )}
+
+            {/* Signature Preview */}
+            <div className="p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-900">
+              <Label className="text-xs text-muted-foreground">Prévia da mensagem para o paciente</Label>
+              <div className="mt-2 text-sm">
+                <p>Olá! Tudo bem?</p>
+                {formData.signature_enabled && (
+                  <p className="italic text-muted-foreground mt-2">_{signaturePreview}_</p>
+                )}
+              </div>
+            </div>
           </div>
 
           <Separator />

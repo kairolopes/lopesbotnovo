@@ -10,6 +10,7 @@ export type Conversation = Tables<'whatsapp_conversations'> & {
   internal_notes?: string | null;
   instructions?: string | null;
   assigned_user?: { full_name: string; id: string; role: string; avatar_url: string | null } | null;
+  last_message?: { content: string; direction: string; message_type: string } | null;
 };
 
 export type Message = Tables<'whatsapp_messages'> & {
@@ -21,7 +22,8 @@ export function useWhatsAppConversations() {
   const { data: conversations, isLoading, error } = useQuery({
     queryKey: ['whatsapp-conversations'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // First, get conversations with their relationships
+      const { data: convData, error: convError } = await supabase
         .from('whatsapp_conversations')
         .select(`
           *,
@@ -30,8 +32,27 @@ export function useWhatsAppConversations() {
         `)
         .order('last_message_at', { ascending: false, nullsFirst: false });
 
-      if (error) throw error;
-      return data as Conversation[];
+      if (convError) throw convError;
+
+      // Get last message for each conversation
+      const conversationsWithLastMessage = await Promise.all(
+        (convData || []).map(async (conv) => {
+          const { data: lastMsg } = await supabase
+            .from('whatsapp_messages')
+            .select('content, direction, message_type')
+            .eq('conversation_id', conv.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+
+          return {
+            ...conv,
+            last_message: lastMsg || null,
+          } as Conversation;
+        })
+      );
+
+      return conversationsWithLastMessage;
     },
   });
 
@@ -130,13 +151,23 @@ export function useSendMessage() {
       type?: string;
       mediaUrl?: string;
     }) => {
-      // Build signature for the message
+      // Build signature for the message based on user preferences
       let signature = '';
       if (profile) {
-        const displayName = profile.professional_title 
-          ? `${profile.professional_title} ${profile.full_name}`
-          : profile.full_name;
-        signature = `\n\n_${displayName}_`;
+        // Check signature preference
+        if (profile.whatsapp_signature === '') {
+          // Empty string means disabled
+          signature = '';
+        } else if (profile.whatsapp_signature) {
+          // Custom signature
+          signature = `\n\n_${profile.whatsapp_signature}_`;
+        } else {
+          // Null means use default (title + name)
+          const displayName = profile.professional_title 
+            ? `${profile.professional_title} ${profile.full_name}`
+            : profile.full_name;
+          signature = `\n\n_${displayName}_`;
+        }
       }
 
       // Add signature to content for text messages
