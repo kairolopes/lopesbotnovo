@@ -58,6 +58,8 @@ import { ConversationActionsDialog } from '@/components/whatsapp/ConversationAct
 import { CallAssistanceDialog } from '@/components/whatsapp/CallAssistanceDialog';
 import { AssistanceNotification } from '@/components/whatsapp/AssistanceNotification';
 import { PatientDataPanel } from '@/components/whatsapp/PatientDataPanel';
+import { StatusSelectorDialog } from '@/components/whatsapp/StatusSelectorDialog';
+import { ScheduleEvaluationDialog } from '@/components/whatsapp/ScheduleEvaluationDialog';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -146,6 +148,8 @@ export default function WhatsAppInbox() {
   const [actionsDialogOpen, setActionsDialogOpen] = useState(false);
   const [callAssistanceOpen, setCallAssistanceOpen] = useState(false);
   const [patientPanelOpen, setPatientPanelOpen] = useState(false);
+  const [statusSelectorOpen, setStatusSelectorOpen] = useState(false);
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -507,15 +511,24 @@ export default function WhatsAppInbox() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48 bg-popover/95 backdrop-blur-md">
-                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <DropdownMenuItem 
+                          className="gap-2.5 cursor-pointer"
+                          onClick={() => setPatientPanelOpen(true)}
+                        >
                           <UserPlus className="w-4 h-4" />
-                          Criar Paciente
+                          {selectedConversation.patient_id ? 'Editar Paciente' : 'Criar Paciente'}
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <DropdownMenuItem 
+                          className="gap-2.5 cursor-pointer"
+                          onClick={() => setScheduleDialogOpen(true)}
+                        >
                           <Calendar className="w-4 h-4" />
                           Agendar Avaliação
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2.5 cursor-pointer">
+                        <DropdownMenuItem 
+                          className="gap-2.5 cursor-pointer"
+                          onClick={() => setStatusSelectorOpen(true)}
+                        >
                           <Tag className="w-4 h-4" />
                           Alterar Status
                         </DropdownMenuItem>
@@ -860,6 +873,41 @@ export default function WhatsAppInbox() {
             onOpenChange={setCallAssistanceOpen}
             conversationId={selectedConversation.id}
             patientName={selectedConversation.profile_name || selectedConversation.patient?.full_name || undefined}
+          />
+        )}
+
+        {/* Status Selector Dialog */}
+        {selectedConversation && (
+          <StatusSelectorDialog
+            open={statusSelectorOpen}
+            onOpenChange={setStatusSelectorOpen}
+            conversationId={selectedConversation.id}
+            currentStatus={selectedConversation.status}
+            onStatusChange={() => {
+              // Refresh conversation
+              if (conversations) {
+                const updated = conversations.find(c => c.id === selectedConversation.id);
+                if (updated) setSelectedConversation(updated);
+              }
+            }}
+          />
+        )}
+
+        {/* Schedule Evaluation Dialog */}
+        {selectedConversation && (
+          <ScheduleEvaluationDialog
+            open={scheduleDialogOpen}
+            onOpenChange={setScheduleDialogOpen}
+            conversationId={selectedConversation.id}
+            patientId={selectedConversation.patient_id}
+            patientName={selectedConversation.profile_name || selectedConversation.patient?.full_name}
+            onScheduled={() => {
+              // Refresh conversation
+              if (conversations) {
+                const updated = conversations.find(c => c.id === selectedConversation.id);
+                if (updated) setSelectedConversation(updated);
+              }
+            }}
           />
         )}
 
