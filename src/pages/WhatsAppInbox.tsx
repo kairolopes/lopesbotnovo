@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -145,6 +145,8 @@ export default function WhatsAppInbox() {
   const [actionsDialogOpen, setActionsDialogOpen] = useState(false);
   const [callAssistanceOpen, setCallAssistanceOpen] = useState(false);
   
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
   const { conversations, isLoading: isLoadingConversations } = useWhatsAppConversations();
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
   const { data: flows, isLoading: isLoadingFlows } = useWhatsAppFlows();
@@ -176,6 +178,18 @@ export default function WhatsAppInbox() {
       markAsRead.mutate(selectedConversation.id);
     }
   }, [selectedConversation?.id]);
+
+  // Scroll to bottom when messages change
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (messages && messages.length > 0) {
+      // Small delay to ensure DOM is updated
+      setTimeout(scrollToBottom, 100);
+    }
+  }, [messages]);
 
   const handleSelectConversation = (conv: Conversation) => {
     setSelectedConversation(conv);
@@ -631,6 +645,8 @@ export default function WhatsAppInbox() {
                       <p className="text-sm">Nenhuma mensagem ainda</p>
                     </div>
                   )}
+                  {/* Scroll anchor */}
+                  <div ref={messagesEndRef} />
                 </div>
               </ScrollArea>
 
