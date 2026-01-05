@@ -230,10 +230,10 @@ export default function Configuracoes() {
             <div className="p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-900">
               <Label className="text-xs text-muted-foreground">Prévia da mensagem para o paciente</Label>
               <div className="mt-2 text-sm">
-                <p>Olá! Tudo bem?</p>
                 {formData.signature_enabled && (
-                  <p className="italic text-muted-foreground mt-2">_{signaturePreview}_</p>
+                  <p className="font-bold mb-2">*{signaturePreview}*</p>
                 )}
+                <p>Olá! Tudo bem?</p>
               </div>
             </div>
           </div>
