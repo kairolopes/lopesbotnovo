@@ -159,20 +159,20 @@ export function useSendMessage() {
           // Empty string means disabled
           signature = '';
         } else if (profile.whatsapp_signature) {
-          // Custom signature
-          signature = `\n\n_${profile.whatsapp_signature}_`;
+          // Custom signature - bold format
+          signature = `*${profile.whatsapp_signature}*\n\n`;
         } else {
-          // Null means use default (title + name)
+          // Null means use default (title + name) - bold format
           const displayName = profile.professional_title 
             ? `${profile.professional_title} ${profile.full_name}`
             : profile.full_name;
-          signature = `\n\n_${displayName}_`;
+          signature = `*${displayName}*\n\n`;
         }
       }
 
-      // Add signature to content for text messages
+      // Add signature BEFORE content for text messages
       const contentWithSignature = type === 'text' && signature 
-        ? `${content}${signature}` 
+        ? `${signature}${content}` 
         : content;
 
       // Save message to database (without signature for internal view)
