@@ -189,6 +189,15 @@ serve(async (req) => {
 
     console.log('Message saved:', savedMessage.id);
 
+    // Clear AI_WAITING_SINCE since patient responded
+    if (conversation.internal_notes?.includes('AI_WAITING_SINCE:')) {
+      await supabase
+        .from('whatsapp_conversations')
+        .update({ internal_notes: null })
+        .eq('id', conversation.id);
+      console.log('Cleared AI waiting status - patient responded');
+    }
+
     // Check for keyword triggers for flows
     const lowerContent = messageContent.toLowerCase().trim();
     const { data: flows } = await supabase
