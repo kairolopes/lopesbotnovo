@@ -14,6 +14,7 @@ import Procedimentos from "./pages/Procedimentos";
 import Financeiro from "./pages/Financeiro";
 import Fluxos from "./pages/Fluxos";
 import Marketing from "./pages/Marketing";
+import Configuracoes from "./pages/Configuracoes";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -44,7 +45,7 @@ const App = () => (
             <Route path="/exames" element={<Dashboard />} />
             <Route path="/galeria" element={<Dashboard />} />
             <Route path="/relatorios" element={<Dashboard />} />
-            <Route path="/configuracoes" element={<Dashboard />} />
+            <Route path="/configuracoes" element={<Configuracoes />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

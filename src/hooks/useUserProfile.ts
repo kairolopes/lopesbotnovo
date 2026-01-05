@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import type { Tables } from '@/integrations/supabase/types';
 
-export type Profile = Tables<'profiles'>;
+export type Profile = Tables<'profiles'> & {
+  professional_title?: string | null;
+};
 
 export function useUserProfile() {
   const { user } = useAuth();
@@ -26,6 +28,31 @@ export function useUserProfile() {
   });
 
   return { profile, isLoading, error };
+}
+
+export function useUpdateProfile() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (updates: Partial<Profile>) => {
+      if (!user?.id) throw new Error('User not authenticated');
+      
+      const { data, error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('id', user.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-profile', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+    },
+  });
 }
 
 export function useProfiles() {
