@@ -15,14 +15,26 @@ export function useUserProfile() {
     queryFn: async () => {
       if (!user?.id) return null;
       
-      const { data, error } = await supabase
+      // Fetch profile
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user.id)
         .single();
 
-      if (error) throw error;
-      return data as Profile;
+      if (profileError) throw profileError;
+
+      // Fetch actual role from user_roles table
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+
+      return {
+        ...profileData,
+        role: roleData?.role || 'leitura',
+      } as Profile;
     },
     enabled: !!user?.id,
   });
