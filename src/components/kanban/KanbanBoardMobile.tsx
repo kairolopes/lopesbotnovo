@@ -221,11 +221,18 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                 }}
               >
                 <CarouselContent className="h-full -ml-2">
-                  {columns.map((column) => (
-                    <CarouselItem key={column.id} className="h-full pl-2">
-                      <KanbanColumnMobile column={column} />
-                    </CarouselItem>
-                  ))}
+                  {columns.map((column, index) => {
+                    const nextColumn = columns[index + 1] || null;
+                    return (
+                      <CarouselItem key={column.id} className="h-full pl-2">
+                        <KanbanColumnMobile 
+                          column={column} 
+                          nextColumnId={nextColumn?.id || null}
+                          nextColumnName={nextColumn?.name || null}
+                        />
+                      </CarouselItem>
+                    );
+                  })}
                 </CarouselContent>
               </Carousel>
             </div>
@@ -253,29 +260,36 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
           /* Accordion View */
           <div className="flex-1 overflow-auto px-2">
             <Accordion type="single" collapsible defaultValue={columns[0]?.id} className="space-y-2">
-              {columns.map((column) => (
-                <AccordionItem
-                  key={column.id}
-                  value={column.id}
-                  className="border rounded-lg overflow-hidden"
-                >
-                  <AccordionTrigger className="px-3 py-2 hover:no-underline hover:bg-muted/50">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: column.color || '#6b7280' }}
+              {columns.map((column, index) => {
+                const nextColumn = columns[index + 1] || null;
+                return (
+                  <AccordionItem
+                    key={column.id}
+                    value={column.id}
+                    className="border rounded-lg overflow-hidden"
+                  >
+                    <AccordionTrigger className="px-3 py-2 hover:no-underline hover:bg-muted/50">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: column.color || '#6b7280' }}
+                        />
+                        <span className="font-medium text-sm">{column.name}</span>
+                        <Badge variant="secondary" className="text-xs ml-auto mr-2">
+                          {column.cards.length}
+                        </Badge>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="px-2 pb-2">
+                      <KanbanColumnMobile 
+                        column={column} 
+                        nextColumnId={nextColumn?.id || null}
+                        nextColumnName={nextColumn?.name || null}
                       />
-                      <span className="font-medium text-sm">{column.name}</span>
-                      <Badge variant="secondary" className="text-xs ml-auto mr-2">
-                        {column.cards.length}
-                      </Badge>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="px-2 pb-2">
-                    <KanbanColumnMobile column={column} />
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
+                    </AccordionContent>
+                  </AccordionItem>
+                );
+              })}
             </Accordion>
           </div>
         )}

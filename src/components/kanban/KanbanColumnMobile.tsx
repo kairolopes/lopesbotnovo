@@ -7,9 +7,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 interface KanbanColumnMobileProps {
   column: KanbanColumnWithCards;
   isActive?: boolean;
+  nextColumnId?: string | null;
+  nextColumnName?: string | null;
 }
 
-export function KanbanColumnMobile({ column, isActive = true }: KanbanColumnMobileProps) {
+export function KanbanColumnMobile({ column, isActive = true, nextColumnId, nextColumnName }: KanbanColumnMobileProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
   });
@@ -31,7 +33,12 @@ export function KanbanColumnMobile({ column, isActive = true }: KanbanColumnMobi
         >
           <div className="space-y-2 pb-4">
             {column.cards.map((card) => (
-              <KanbanCardMobile key={card.id} card={card} />
+              <KanbanCardMobile 
+                key={card.id} 
+                card={card} 
+                nextColumnId={nextColumnId}
+                nextColumnName={nextColumnName}
+              />
             ))}
 
             {column.cards.length === 0 && (
