@@ -10,8 +10,19 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { useNicoChatImport, ImportResults } from '@/hooks/useNicoChatImport';
-import { Download, CheckCircle, XCircle, Users, MessageSquare, Target, Loader2 } from 'lucide-react';
+import { 
+  Download, 
+  CheckCircle, 
+  XCircle, 
+  Users, 
+  MessageSquare, 
+  Target, 
+  Loader2,
+  MessagesSquare,
+  Clock
+} from 'lucide-react';
 
 interface NicoChatImportDialogProps {
   open: boolean;
@@ -38,6 +49,89 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
     }
   };
 
+  const renderProgress = () => {
+    const { status, totalContacts, patientsCreated, leadsCreated, conversationsCreated, messagesCreated, progressPercent, message } = progress;
+
+    if (status === 'idle') return null;
+
+    return (
+      <div className="space-y-4 py-4">
+        {/* Progress bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{message}</span>
+            <span className="font-medium">{progressPercent}%</span>
+          </div>
+          <Progress value={progressPercent} className="h-2" />
+          {totalContacts > 0 && status === 'importing' && (
+            <p className="text-xs text-muted-foreground text-center">
+              {totalContacts} contatos para processar
+            </p>
+          )}
+        </div>
+
+        {/* Real-time stats */}
+        {(status === 'importing' || status === 'completed') && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+              <Users className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-medium">{patientsCreated}</p>
+                <p className="text-xs text-muted-foreground">Pacientes</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+              <Target className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-medium">{leadsCreated}</p>
+                <p className="text-xs text-muted-foreground">Leads</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+              <MessageSquare className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-medium">{conversationsCreated}</p>
+                <p className="text-xs text-muted-foreground">Conversas</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+              <MessagesSquare className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-medium">{messagesCreated}</p>
+                <p className="text-xs text-muted-foreground">Mensagens</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Status indicator */}
+        {status === 'completed' && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400">
+            <CheckCircle className="h-5 w-5" />
+            <span>Importação concluída com sucesso!</span>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive">
+            <XCircle className="h-5 w-5" />
+            <span className="text-sm">{message}</span>
+          </div>
+        )}
+
+        {status === 'counting' && (
+          <div className="flex items-center justify-center gap-2 p-3">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-sm text-muted-foreground">Conectando ao NicoChat...</span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderResults = (results: ImportResults) => (
     <div className="space-y-4 mt-4">
       <div className="grid grid-cols-2 gap-4">
@@ -46,7 +140,8 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           <div>
             <p className="font-medium">{results.patients.created} pacientes</p>
             <p className="text-xs text-muted-foreground">
-              {results.patients.updated} atualizados
+              {results.patients.updated > 0 && `${results.patients.updated} atualizados, `}
+              {results.patients.skipped > 0 && `${results.patients.skipped} ignorados`}
               {results.patients.errors > 0 && `, ${results.patients.errors} erros`}
             </p>
           </div>
@@ -57,7 +152,8 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           <div>
             <p className="font-medium">{results.leads.created} leads</p>
             <p className="text-xs text-muted-foreground">
-              {results.leads.updated} atualizados
+              {results.leads.updated > 0 && `${results.leads.updated} atualizados, `}
+              {results.leads.skipped > 0 && `${results.leads.skipped} ignorados`}
               {results.leads.errors > 0 && `, ${results.leads.errors} erros`}
             </p>
           </div>
@@ -68,13 +164,13 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           <div>
             <p className="font-medium">{results.conversations.created} conversas</p>
             <p className="text-xs text-muted-foreground">
-              {results.conversations.updated} atualizadas
+              {results.conversations.updated > 0 ? `${results.conversations.updated} atualizadas` : 'importadas'}
             </p>
           </div>
         </div>
         
         <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
-          <MessageSquare className="h-5 w-5 text-secondary-foreground" />
+          <MessagesSquare className="h-5 w-5 text-secondary-foreground" />
           <div>
             <p className="font-medium">{results.messages.created} mensagens</p>
             <p className="text-xs text-muted-foreground">
@@ -84,12 +180,33 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
         </div>
       </div>
 
-      <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400">
-        <CheckCircle className="h-5 w-5" />
-        <span>Total de {results.totalContacts} contatos processados</span>
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400">
+          <CheckCircle className="h-5 w-5" />
+          <span>
+            {results.processedContacts} de {results.totalContacts} contatos processados
+          </span>
+        </div>
+        
+        {results.skippedNoPhone > 0 && (
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 text-sm">
+            <Clock className="h-4 w-4" />
+            <span>{results.skippedNoPhone} contatos ignorados (sem telefone)</span>
+          </div>
+        )}
+
+        {results.duration && (
+          <p className="text-xs text-center text-muted-foreground">
+            Tempo de importação: {Math.round(results.duration / 1000)}s
+          </p>
+        )}
       </div>
     </div>
   );
+
+  const showOptionsForm = progress.status === 'idle' && !results;
+  const showProgress = progress.status !== 'idle' && !results;
+  const showResults = !!results;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -104,7 +221,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           </DialogDescription>
         </DialogHeader>
 
-        {!results ? (
+        {showOptionsForm && (
           <>
             <div className="space-y-4 py-4">
               <div className="flex items-center space-x-2">
@@ -130,20 +247,6 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   Atualizar contatos existentes
                 </Label>
               </div>
-
-              {isImporting && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-muted">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm">{progress}</span>
-                </div>
-              )}
-
-              {progress.startsWith('Erro:') && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive">
-                  <XCircle className="h-4 w-4" />
-                  <span className="text-sm">{progress}</span>
-                </div>
-              )}
             </div>
 
             <DialogFooter>
@@ -151,27 +254,39 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                 Cancelar
               </Button>
               <Button onClick={handleImport} disabled={isImporting}>
-                {isImporting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Importando...
-                  </>
-                ) : (
-                  <>
-                    <Download className="mr-2 h-4 w-4" />
-                    Iniciar Importação
-                  </>
-                )}
+                <Download className="mr-2 h-4 w-4" />
+                Iniciar Importação
               </Button>
             </DialogFooter>
           </>
-        ) : (
+        )}
+
+        {showProgress && renderProgress()}
+
+        {showResults && (
           <>
             {renderResults(results)}
             <DialogFooter className="mt-4">
               <Button onClick={handleClose}>Fechar</Button>
             </DialogFooter>
           </>
+        )}
+
+        {showProgress && !showResults && progress.status !== 'error' && (
+          <DialogFooter>
+            <Button variant="outline" onClick={handleClose} disabled={isImporting}>
+              {isImporting ? 'Aguarde...' : 'Fechar'}
+            </Button>
+          </DialogFooter>
+        )}
+
+        {progress.status === 'error' && (
+          <DialogFooter>
+            <Button variant="outline" onClick={resetState}>
+              Tentar Novamente
+            </Button>
+            <Button onClick={handleClose}>Fechar</Button>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
