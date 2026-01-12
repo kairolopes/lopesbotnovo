@@ -5,14 +5,25 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Interface corrigida baseada na resposta real da API NicoChat
 interface NicoChatSubscriber {
-  id: string
+  user_ns: string           // ID único do subscriber (ex: "f198387u468047565")
+  user_id: string           // Telefone/ID do usuário
   name?: string
+  first_name?: string
+  last_name?: string
   phone?: string
   email?: string
-  created_at?: string
+  subscribed?: string
+  last_interaction?: string
+  status?: string
+  channel?: string
   tags?: string[]
-  custom_fields?: Record<string, string>
+  labels?: string[]
+  user_fields?: Array<{
+    name: string
+    value: string
+  }>
 }
 
 interface NicoChatMessage {
@@ -26,18 +37,25 @@ interface NicoChatMessage {
 
 interface NicoChatApiResponse {
   data?: NicoChatSubscriber[]
-  current_page?: number
-  last_page?: number
-  per_page?: number
-  total?: number
-  next_page_url?: string
+  meta?: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+  links?: {
+    first?: string
+    last?: string
+    next?: string | null
+    prev?: string | null
+  }
 }
 
 async function fetchAllSubscribers(apiKey: string): Promise<NicoChatSubscriber[]> {
   const allSubscribers: NicoChatSubscriber[] = []
   let page = 1
   let hasMore = true
-  const perPage = 100 // Tentar pegar mais por página
+  const perPage = 100
 
   console.log('=== INICIANDO BUSCA DE SUBSCRIBERS ===')
 
@@ -64,50 +82,50 @@ async function fetchAllSubscribers(apiKey: string): Promise<NicoChatSubscriber[]
       throw new Error(`Erro API NicoChat: ${response.status} - ${errorText}`)
     }
 
-    const responseData = await response.json()
+    const responseData: NicoChatApiResponse = await response.json()
     
-    // Log da estrutura da resposta para debug
+    // Log detalhado da estrutura da resposta
     console.log(`[DEBUG] Estrutura da resposta:`, JSON.stringify({
       hasData: !!responseData.data,
       isArray: Array.isArray(responseData.data),
       dataLength: responseData.data?.length,
-      currentPage: responseData.current_page,
-      lastPage: responseData.last_page,
-      perPage: responseData.per_page,
-      total: responseData.total,
-      hasNextPageUrl: !!responseData.next_page_url,
+      hasMeta: !!responseData.meta,
+      metaCurrentPage: responseData.meta?.current_page,
+      metaLastPage: responseData.meta?.last_page,
+      metaTotal: responseData.meta?.total,
+      hasLinks: !!responseData.links,
+      hasNextLink: !!responseData.links?.next,
       responseKeys: Object.keys(responseData)
     }))
 
-    // A API pode retornar os dados de diferentes formas
+    // Extrair subscribers da resposta
     let subscribers: NicoChatSubscriber[] = []
     
     if (responseData.data && Array.isArray(responseData.data)) {
       subscribers = responseData.data
     } else if (Array.isArray(responseData)) {
-      subscribers = responseData
-    } else if (responseData.subscribers && Array.isArray(responseData.subscribers)) {
-      subscribers = responseData.subscribers
+      subscribers = responseData as unknown as NicoChatSubscriber[]
     }
 
     console.log(`[PÁGINA ${page}] Encontrados ${subscribers.length} subscribers`)
     
-    // Log do primeiro subscriber para debug da estrutura
+    // Log do primeiro subscriber para debug da estrutura real
     if (subscribers.length > 0 && page === 1) {
-      console.log(`[DEBUG] Exemplo de subscriber:`, JSON.stringify(subscribers[0], null, 2))
+      console.log(`[DEBUG] Estrutura completa do 1º subscriber:`, JSON.stringify(subscribers[0], null, 2))
+      console.log(`[DEBUG] Campos disponíveis:`, Object.keys(subscribers[0]))
     }
 
     allSubscribers.push(...subscribers)
 
-    // Verificar se há mais páginas
-    if (responseData.last_page !== undefined && responseData.current_page !== undefined) {
-      hasMore = responseData.current_page < responseData.last_page
-      console.log(`[PAGINAÇÃO] Página ${responseData.current_page}/${responseData.last_page} - Continuar: ${hasMore}`)
-    } else if (responseData.next_page_url) {
+    // Verificar paginação usando meta (estrutura Laravel padrão)
+    if (responseData.meta) {
+      const { current_page, last_page, total } = responseData.meta
+      hasMore = current_page < last_page
+      console.log(`[PAGINAÇÃO] Página ${current_page}/${last_page} - Total: ${total} - Continuar: ${hasMore}`)
+    } else if (responseData.links?.next) {
       hasMore = true
-      console.log(`[PAGINAÇÃO] next_page_url encontrado, continuando...`)
+      console.log(`[PAGINAÇÃO] links.next encontrado, continuando...`)
     } else if (subscribers.length >= perPage) {
-      // Se retornou o máximo, provavelmente tem mais
       hasMore = true
       console.log(`[PAGINAÇÃO] Retornou ${subscribers.length} (máximo), tentando próxima página...`)
     } else {
@@ -117,13 +135,13 @@ async function fetchAllSubscribers(apiKey: string): Promise<NicoChatSubscriber[]
 
     page++
 
-    // Limite de segurança para evitar loop infinito
+    // Limite de segurança
     if (page > 100) {
       console.warn('[AVISO] Limite de 100 páginas atingido, parando...')
       hasMore = false
     }
 
-    // Pequeno delay para não sobrecarregar a API
+    // Delay para não sobrecarregar a API
     if (hasMore) {
       await new Promise(resolve => setTimeout(resolve, 200))
     }
@@ -168,7 +186,6 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Verify user is authenticated
     const token = authHeader.replace('Bearer ', '')
     const { data: { user }, error: authError } = await supabase.auth.getUser(token)
     
@@ -180,7 +197,7 @@ Deno.serve(async (req) => {
       )
     }
 
-  console.log('[AUTH] Usuário autenticado:', user.email)
+    console.log('[AUTH] Usuário autenticado:', user.email)
 
     const body = await req.json()
     const { action = 'import', options = {} } = body
@@ -209,7 +226,6 @@ Deno.serve(async (req) => {
       skippedNoPhone: 0
     }
 
-    // Fetch all subscribers with pagination
     const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY)
     results.totalContacts = subscribers.length
 
@@ -232,31 +248,56 @@ Deno.serve(async (req) => {
     for (let i = 0; i < subscribers.length; i++) {
       const subscriber = subscribers[i]
       const progress = `[${i + 1}/${subscribers.length}]`
+      const progressPercent = Math.round(((i + 1) / subscribers.length) * 100)
+      
+      // Log de progresso a cada 10 contatos
+      if ((i + 1) % 10 === 0 || i === 0) {
+        const elapsed = (Date.now() - startTime) / 1000
+        const estimatedTotal = (elapsed / (i + 1)) * subscribers.length
+        const remaining = estimatedTotal - elapsed
+        console.log(`[PROGRESSO] ${progressPercent}% - ${i + 1}/${subscribers.length} - Tempo restante: ~${Math.round(remaining)}s`)
+      }
       
       try {
-        const externalId = `nicochat_${subscriber.id}`
+        // CORREÇÃO: Usar user_ns como identificador único
+        const subscriberId = subscriber.user_ns
+        if (!subscriberId) {
+          console.log(`${progress} [SKIP] Subscriber sem user_ns:`, JSON.stringify(subscriber))
+          results.skippedNoPhone++
+          continue
+        }
         
-        // Tentar extrair telefone de diferentes campos possíveis
-        let phone = subscriber.phone || ''
+        const externalId = `nicochat_${subscriberId}`
         
-        // Verificar campos customizados se phone estiver vazio
-        if (!phone && subscriber.custom_fields) {
-          phone = subscriber.custom_fields.phone || 
-                  subscriber.custom_fields.telefone || 
-                  subscriber.custom_fields.whatsapp || 
-                  ''
+        // CORREÇÃO: Extrair telefone corretamente
+        // user_id pode conter o telefone, ou phone diretamente
+        let phone = subscriber.phone || subscriber.user_id || ''
+        
+        // Verificar user_fields se phone estiver vazio
+        if (!phone && subscriber.user_fields) {
+          const phoneField = subscriber.user_fields.find(f => 
+            ['phone', 'telefone', 'whatsapp', 'celular'].includes(f.name.toLowerCase())
+          )
+          if (phoneField) {
+            phone = phoneField.value
+          }
         }
         
         // Limpar telefone - manter apenas números
         phone = phone.replace(/\D/g, '')
         
         if (!phone) {
-          console.log(`${progress} [SKIP] Subscriber ${subscriber.id} (${subscriber.name || 'sem nome'}) - sem telefone`)
+          console.log(`${progress} [SKIP] Subscriber ${subscriberId} sem telefone válido`)
           results.skippedNoPhone++
           continue
         }
 
-        console.log(`${progress} [PROCESSANDO] ${subscriber.name || 'Sem nome'} - Tel: ${phone}`)
+        // CORREÇÃO: Extrair nome corretamente
+        const subscriberName = subscriber.name || 
+          `${subscriber.first_name || ''} ${subscriber.last_name || ''}`.trim() || 
+          `Contato ${phone}`
+
+        console.log(`${progress} [PROCESSANDO] ${subscriberName} - Tel: ${phone} - ID: ${subscriberId}`)
         results.processedContacts++
 
         // 1. Check/Create Patient
@@ -275,7 +316,7 @@ Deno.serve(async (req) => {
             const { error: updateError } = await supabase
               .from('patients')
               .update({
-                full_name: subscriber.name || existingPatient.full_name,
+                full_name: subscriberName,
                 email: subscriber.email || null,
                 updated_at: new Date().toISOString()
               })
@@ -285,7 +326,6 @@ Deno.serve(async (req) => {
               console.error(`${progress} [ERRO] Atualizar paciente:`, updateError.message)
               results.patients.errors++
             } else {
-              console.log(`${progress} [PACIENTE] Atualizado`)
               results.patients.updated++
             }
           } else {
@@ -295,7 +335,7 @@ Deno.serve(async (req) => {
           const { data: newPatient, error: patientError } = await supabase
             .from('patients')
             .insert({
-              full_name: subscriber.name || `Contato ${phone}`,
+              full_name: subscriberName,
               phone: phone,
               email: subscriber.email || null,
               status: 'lead',
@@ -344,7 +384,7 @@ Deno.serve(async (req) => {
               patient_id: patientId,
               source: 'nicochat',
               status: 'novo',
-              first_contact_at: subscriber.created_at || new Date().toISOString()
+              first_contact_at: subscriber.subscribed || new Date().toISOString()
             })
             .select('id')
             .single()
@@ -371,15 +411,13 @@ Deno.serve(async (req) => {
                 .insert({
                   column_id: firstColumn.id,
                   lead_id: newLead.id,
-                  title: subscriber.name || `Contato ${phone}`,
+                  title: subscriberName,
                   position: (maxPosition?.position || 0) + 1,
                   priority: 'medium'
                 })
 
               if (cardError) {
                 console.error(`${progress} [ERRO] Criar card:`, cardError.message)
-              } else {
-                console.log(`${progress} [CARD] Criado no kanban`)
               }
             }
           }
@@ -397,7 +435,6 @@ Deno.serve(async (req) => {
 
           if (existingConvo) {
             conversationId = existingConvo.id
-            console.log(`${progress} [CONVERSA] Já existe: ${conversationId}`)
             if (updateExisting) {
               results.conversations.updated++
             }
@@ -408,7 +445,7 @@ Deno.serve(async (req) => {
                 external_id: externalId,
                 phone: phone,
                 patient_id: patientId,
-                profile_name: subscriber.name || null,
+                profile_name: subscriberName,
                 status: 'novo',
                 ai_enabled: false
               })
@@ -425,13 +462,13 @@ Deno.serve(async (req) => {
             }
           }
 
-          // 4. Import Messages
+          // 4. Import Messages - CORREÇÃO: usar user_ns no endpoint
           if (conversationId) {
             try {
-              console.log(`${progress} [MENSAGENS] Buscando mensagens do subscriber ${subscriber.id}...`)
+              console.log(`${progress} [MENSAGENS] Buscando mensagens do subscriber ${subscriberId}...`)
               
               const messagesResponse = await fetch(
-                `https://app.nicochat.com.br/api/subscriber/${subscriber.id}/chat-messages`,
+                `https://app.nicochat.com.br/api/subscriber/${subscriberId}/chat-messages`,
                 {
                   method: 'GET',
                   headers: {
@@ -443,15 +480,6 @@ Deno.serve(async (req) => {
 
               if (messagesResponse.ok) {
                 const messagesData = await messagesResponse.json()
-                
-                // Debug da estrutura de mensagens
-                console.log(`${progress} [MENSAGENS] Estrutura:`, JSON.stringify({
-                  hasData: !!messagesData.data,
-                  isArray: Array.isArray(messagesData.data || messagesData),
-                  length: (messagesData.data || messagesData)?.length,
-                  keys: Object.keys(messagesData)
-                }))
-                
                 const messages: NicoChatMessage[] = messagesData.data || messagesData.messages || messagesData || []
                 
                 console.log(`${progress} [MENSAGENS] Encontradas ${messages.length} mensagens`)
@@ -460,7 +488,6 @@ Deno.serve(async (req) => {
                 for (const msg of messages) {
                   const waMessageId = `nicochat_msg_${msg.id}`
                   
-                  // Check if message already exists
                   const { data: existingMsg } = await supabase
                     .from('whatsapp_messages')
                     .select('id')
@@ -489,54 +516,56 @@ Deno.serve(async (req) => {
                     }
                   }
                 }
-
-                console.log(`${progress} [MENSAGENS] Importadas: ${messagesImported}`)
-
-                // Update last_message_at on conversation
-                if (messages.length > 0) {
-                  const lastMessage = messages[messages.length - 1]
-                  await supabase
-                    .from('whatsapp_conversations')
-                    .update({
-                      last_message_at: lastMessage.created_at || new Date().toISOString()
-                    })
-                    .eq('id', conversationId)
+                
+                if (messagesImported > 0) {
+                  console.log(`${progress} [MENSAGENS] ${messagesImported} mensagens importadas`)
                 }
               } else {
-                console.warn(`${progress} [MENSAGENS] Erro ao buscar: ${messagesResponse.status}`)
+                const errorStatus = messagesResponse.status
+                console.log(`${progress} [MENSAGENS] Erro ao buscar: HTTP ${errorStatus}`)
               }
             } catch (msgFetchError) {
-              console.error(`${progress} [ERRO] Fetch mensagens:`, msgFetchError)
+              console.error(`${progress} [ERRO] Buscar mensagens:`, msgFetchError)
             }
           }
         }
 
-        // Log progresso a cada 50 contatos
+        // Log parcial a cada 50 contatos
         if ((i + 1) % 50 === 0) {
-          console.log(`=== PROGRESSO: ${i + 1}/${subscribers.length} (${Math.round((i + 1) / subscribers.length * 100)}%) ===`)
-          console.log('Parcial:', JSON.stringify(results))
+          console.log(`[PARCIAL ${i + 1}/${subscribers.length}]`, JSON.stringify(results))
         }
 
       } catch (subscriberError) {
-        console.error(`${progress} [ERRO] Processar subscriber ${subscriber.id}:`, subscriberError)
+        console.error(`${progress} [ERRO] Processar subscriber:`, subscriberError)
+        results.patients.errors++
       }
     }
 
-    const duration = Date.now() - startTime
+    const duration = (Date.now() - startTime) / 1000
     console.log('=== IMPORTAÇÃO CONCLUÍDA ===')
-    console.log(`[TEMPO] Duração: ${Math.round(duration / 1000)}s`)
-    console.log('[RESULTADOS]', JSON.stringify(results, null, 2))
+    console.log(`[DURAÇÃO] ${duration.toFixed(2)} segundos`)
+    console.log('[RESULTADOS FINAIS]', JSON.stringify(results, null, 2))
 
     return new Response(
-      JSON.stringify({ success: true, results, duration }),
+      JSON.stringify({ 
+        success: true, 
+        results,
+        duration: `${duration.toFixed(2)}s`
+      }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
+
   } catch (error) {
-    const duration = Date.now() - startTime
-    console.error('[ERRO FATAL]', error)
-    const errorMessage = error instanceof Error ? error.message : 'Erro interno'
+    const duration = (Date.now() - startTime) / 1000
+    console.error('=== ERRO NA IMPORTAÇÃO ===')
+    console.error('[ERRO]', error)
+    console.error(`[DURAÇÃO] ${duration.toFixed(2)} segundos`)
+    
     return new Response(
-      JSON.stringify({ error: errorMessage, duration }),
+      JSON.stringify({ 
+        error: error instanceof Error ? error.message : 'Erro desconhecido',
+        duration: `${duration.toFixed(2)}s`
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
