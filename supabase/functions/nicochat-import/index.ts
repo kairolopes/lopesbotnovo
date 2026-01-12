@@ -62,8 +62,8 @@ async function fetchAllSubscribers(apiKey: string): Promise<NicoChatSubscriber[]
   while (hasMore) {
     console.log(`[PAGINAÇÃO] Buscando página ${page}...`)
     
-    // Adicionar parâmetros para buscar TODOS os subscribers independente de status/canal
-    const url = `https://app.nicochat.com.br/api/subscribers?page=${page}&per_page=${perPage}&status=all&channel=all`
+    // Remover filtros inválidos - API não aceita status=all
+    const url = `https://app.nicochat.com.br/api/subscribers?page=${page}&per_page=${perPage}`
     console.log(`[REQUEST] URL: ${url}`)
     
     const response = await fetch(url, {
