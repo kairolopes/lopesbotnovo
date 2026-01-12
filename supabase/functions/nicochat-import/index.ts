@@ -57,6 +57,11 @@ interface FetchOptions {
   status?: string;
 }
 
+// Valores conhecidos para status (baseado na API NicoChat)
+const VALID_STATUSES = ['open', 'paused'];
+// Canais conhecidos
+const KNOWN_CHANNELS = ['waapi', 'whatsapp', 'messenger', 'instagram', 'telegram'];
+
 async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): Promise<NicoChatSubscriber[]> {
   const allSubscribers: NicoChatSubscriber[] = []
   let page = 1
@@ -64,7 +69,7 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
   const perPage = 100
 
   console.log('=== INICIANDO BUSCA DE SUBSCRIBERS ===')
-  console.log('[FILTROS] Opções:', JSON.stringify(options))
+  console.log('[FILTROS] Opções recebidas:', JSON.stringify(options))
 
   while (hasMore) {
     console.log(`[PAGINAÇÃO] Buscando página ${page}...`)
@@ -75,7 +80,7 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
       per_page: String(perPage)
     })
     
-    // Adicionar filtros opcionais se fornecidos
+    // Adicionar filtros opcionais se fornecidos e válidos
     if (options.agentId) {
       params.append('agent_id', options.agentId)
       console.log(`[FILTRO] Usando agent_id: ${options.agentId}`)
@@ -84,9 +89,12 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
       params.append('channel', options.channel)
       console.log(`[FILTRO] Usando channel: ${options.channel}`)
     }
-    if (options.status) {
-      params.append('status', options.status)
+    // Validar status antes de enviar - API NicoChat só aceita valores específicos
+    if (options.status && VALID_STATUSES.includes(options.status.toLowerCase())) {
+      params.append('status', options.status.toLowerCase())
       console.log(`[FILTRO] Usando status: ${options.status}`)
+    } else if (options.status) {
+      console.log(`[AVISO] Status '${options.status}' ignorado - valores válidos: ${VALID_STATUSES.join(', ')}`)
     }
     
     const url = `https://app.nicochat.com.br/api/subscribers?${params.toString()}`

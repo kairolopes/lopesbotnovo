@@ -308,12 +308,14 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                     <Label htmlFor="status" className="text-sm">Status</Label>
                     <Input
                       id="status"
-                      placeholder="Ex: open, closed"
+                      placeholder="Ex: open, paused"
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       disabled={isImporting}
                     />
-                    <p className="text-xs text-muted-foreground">Filtrar por status do subscriber</p>
+                    <p className="text-xs text-muted-foreground">
+                      Valores válidos: <code className="bg-muted px-1 rounded">open</code>, <code className="bg-muted px-1 rounded">paused</code>
+                    </p>
                   </div>
                 </CollapsibleContent>
               </Collapsible>
