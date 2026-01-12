@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { motion, useMotionValue, useTransform, PanInfo } from 'framer-motion';
-import { Calendar, CheckSquare, MessageCircle, GripVertical, Archive, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Calendar, CheckSquare, MessageCircle, GripVertical, Archive, ArrowRight, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { KanbanCardWithRelations, useArchiveKanbanCard, useUpdateKanbanCard } from '@/hooks/useKanban';
+import { KanbanCardWithRelations, useArchiveKanbanCard, useUpdateKanbanCard, useMoveKanbanCard } from '@/hooks/useKanban';
 import { KanbanCardDetailDialog } from './KanbanCardDetailDialog';
 import { toast } from 'sonner';
 
@@ -45,6 +45,7 @@ const priorityConfig = {
 const priorityOrder = ['baixa', 'media', 'alta', 'urgente'] as const;
 
 const SWIPE_THRESHOLD = 80;
+const SWIPE_THRESHOLD_LARGE = 150; // For moving to next column (longer swipe)
 
 export function KanbanCardMobile({ card, nextColumnId, nextColumnName }: KanbanCardMobileProps) {
   const [showDetail, setShowDetail] = useState(false);
@@ -52,11 +53,13 @@ export function KanbanCardMobile({ card, nextColumnId, nextColumnName }: KanbanC
   
   const archiveMutation = useArchiveKanbanCard();
   const updateMutation = useUpdateKanbanCard();
+  const moveMutation = useMoveKanbanCard();
 
   const x = useMotionValue(0);
   
   // Transform for background actions visibility
   const leftActionOpacity = useTransform(x, [0, SWIPE_THRESHOLD], [0, 1]);
+  const leftActionLargeOpacity = useTransform(x, [SWIPE_THRESHOLD, SWIPE_THRESHOLD_LARGE], [0, 1]);
   const rightActionOpacity = useTransform(x, [-SWIPE_THRESHOLD, 0], [1, 0]);
   const leftActionScale = useTransform(x, [0, SWIPE_THRESHOLD], [0.5, 1]);
   const rightActionScale = useTransform(x, [-SWIPE_THRESHOLD, 0], [1, 0.5]);
@@ -114,11 +117,34 @@ export function KanbanCardMobile({ card, nextColumnId, nextColumnName }: KanbanC
     );
   };
 
+  const handleMoveToNextColumn = () => {
+    if (!nextColumnId) {
+      toast.info('Este card já está na última coluna');
+      return;
+    }
+
+    setIsAnimatingOut(true);
+    moveMutation.mutate(
+      { cardId: card.id, columnId: nextColumnId, position: 0 },
+      {
+        onSuccess: () => {
+          toast.success(`Card movido para ${nextColumnName || 'próxima coluna'}`);
+        },
+        onError: () => {
+          setIsAnimatingOut(false);
+        },
+      }
+    );
+  };
+
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     const offset = info.offset.x;
     
-    if (offset > SWIPE_THRESHOLD) {
-      // Swipe right - Increase priority
+    if (offset > SWIPE_THRESHOLD_LARGE && nextColumnId) {
+      // Long swipe right - Move to next column
+      handleMoveToNextColumn();
+    } else if (offset > SWIPE_THRESHOLD) {
+      // Short swipe right - Increase priority
       handleIncreasePriority();
     } else if (offset < -SWIPE_THRESHOLD) {
       // Swipe left - Archive
@@ -146,16 +172,32 @@ export function KanbanCardMobile({ card, nextColumnId, nextColumnName }: KanbanC
       >
         {/* Background Actions */}
         <div className="absolute inset-0 flex items-stretch rounded-lg overflow-hidden">
-          {/* Left Action - Increase Priority (Green/Orange) */}
-          <motion.div
-            style={{ opacity: leftActionOpacity, scale: leftActionScale }}
-            className="flex-1 bg-gradient-to-r from-orange-500 to-orange-400 flex items-center justify-start pl-4"
-          >
-            <div className="flex items-center gap-2 text-white">
-              <AlertTriangle className="h-5 w-5" />
-              <span className="text-sm font-medium">Prioridade</span>
-            </div>
-          </motion.div>
+          {/* Left Action - Increase Priority (Orange) / Move to Next Column (Blue) */}
+          <div className="flex-1 relative">
+            {/* Priority action (short swipe) */}
+            <motion.div
+              style={{ opacity: leftActionOpacity, scale: leftActionScale }}
+              className="absolute inset-0 bg-gradient-to-r from-orange-500 to-orange-400 flex items-center justify-start pl-4"
+            >
+              <div className="flex items-center gap-2 text-white">
+                <AlertTriangle className="h-5 w-5" />
+                <span className="text-sm font-medium">Prioridade</span>
+              </div>
+            </motion.div>
+
+            {/* Move to next column (long swipe) */}
+            {nextColumnId && (
+              <motion.div
+                style={{ opacity: leftActionLargeOpacity }}
+                className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-start pl-4"
+              >
+                <div className="flex items-center gap-2 text-white">
+                  <ArrowRight className="h-5 w-5" />
+                  <span className="text-sm font-medium">Mover → {nextColumnName}</span>
+                </div>
+              </motion.div>
+            )}
+          </div>
 
           {/* Right Action - Archive (Red) */}
           <motion.div
@@ -261,9 +303,13 @@ export function KanbanCardMobile({ card, nextColumnId, nextColumnName }: KanbanC
               </div>
             </div>
 
-            {/* Swipe Hint */}
+            {/* Swipe Hint - show next column indicator if available */}
             <div className="flex-shrink-0 flex items-center">
-              <ChevronRight className="h-4 w-4 text-muted-foreground/30" />
+              {nextColumnId ? (
+                <ArrowRight className="h-4 w-4 text-muted-foreground/30" />
+              ) : (
+                <div className="h-4 w-4" />
+              )}
             </div>
           </div>
         </motion.div>
