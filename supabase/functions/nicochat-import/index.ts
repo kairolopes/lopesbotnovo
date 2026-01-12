@@ -51,19 +51,45 @@ interface NicoChatApiResponse {
   }
 }
 
-async function fetchAllSubscribers(apiKey: string): Promise<NicoChatSubscriber[]> {
+interface FetchOptions {
+  agentId?: string;
+  channel?: string;
+  status?: string;
+}
+
+async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): Promise<NicoChatSubscriber[]> {
   const allSubscribers: NicoChatSubscriber[] = []
   let page = 1
   let hasMore = true
   const perPage = 100
 
   console.log('=== INICIANDO BUSCA DE SUBSCRIBERS ===')
+  console.log('[FILTROS] Opções:', JSON.stringify(options))
 
   while (hasMore) {
     console.log(`[PAGINAÇÃO] Buscando página ${page}...`)
     
-    // Remover filtros inválidos - API não aceita status=all
-    const url = `https://app.nicochat.com.br/api/subscribers?page=${page}&per_page=${perPage}`
+    // Construir URL com parâmetros opcionais
+    const params = new URLSearchParams({
+      page: String(page),
+      per_page: String(perPage)
+    })
+    
+    // Adicionar filtros opcionais se fornecidos
+    if (options.agentId) {
+      params.append('agent_id', options.agentId)
+      console.log(`[FILTRO] Usando agent_id: ${options.agentId}`)
+    }
+    if (options.channel) {
+      params.append('channel', options.channel)
+      console.log(`[FILTRO] Usando channel: ${options.channel}`)
+    }
+    if (options.status) {
+      params.append('status', options.status)
+      console.log(`[FILTRO] Usando status: ${options.status}`)
+    }
+    
+    const url = `https://app.nicochat.com.br/api/subscribers?${params.toString()}`
     console.log(`[REQUEST] URL: ${url}`)
     
     const response = await fetch(url, {
@@ -202,14 +228,20 @@ Deno.serve(async (req) => {
 
     const body = await req.json()
     const { action = 'import', options = {} } = body
-    const { updateExisting = false, importMessages = true } = options
+    const { updateExisting = false, importMessages = true, agentId, channel, status } = options
 
-    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages })
+    // Opções de filtro para a API NicoChat
+    const fetchOptions: FetchOptions = {}
+    if (agentId) fetchOptions.agentId = agentId
+    if (channel) fetchOptions.channel = channel
+    if (status) fetchOptions.status = status
+
+    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, agentId, channel, status })
 
     // Handle count-only action
     if (action === 'count') {
       console.log('[COUNT] Buscando total de subscribers...')
-      const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY)
+      const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY, fetchOptions)
       console.log(`[COUNT] Total encontrado: ${subscribers.length}`)
       return new Response(
         JSON.stringify({ success: true, totalContacts: subscribers.length }),
@@ -227,7 +259,7 @@ Deno.serve(async (req) => {
       skippedNoPhone: 0
     }
 
-    const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY)
+    const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY, fetchOptions)
     results.totalContacts = subscribers.length
 
     console.log(`[PROCESSAMENTO] Iniciando processamento de ${subscribers.length} subscribers...`)

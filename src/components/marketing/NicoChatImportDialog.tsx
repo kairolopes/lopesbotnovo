@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { useNicoChatImport, ImportResults } from '@/hooks/useNicoChatImport';
 import { 
@@ -21,8 +22,12 @@ import {
   Target, 
   Loader2,
   MessagesSquare,
-  Clock
+  Clock,
+  Settings2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface NicoChatImportDialogProps {
   open: boolean;
@@ -32,11 +37,21 @@ interface NicoChatImportDialogProps {
 export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialogProps) {
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importMessages, setImportMessages] = useState(true);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [agentId, setAgentId] = useState('');
+  const [channel, setChannel] = useState('');
+  const [status, setStatus] = useState('');
   const { isImporting, progress, results, startImport, resetState } = useNicoChatImport();
 
   const handleImport = async () => {
     try {
-      await startImport({ updateExisting, importMessages });
+      await startImport({ 
+        updateExisting, 
+        importMessages,
+        agentId: agentId.trim() || undefined,
+        channel: channel.trim() || undefined,
+        status: status.trim() || undefined
+      });
     } catch {
       // Error is handled in the hook
     }
@@ -247,6 +262,61 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   Atualizar contatos existentes
                 </Label>
               </div>
+
+              {/* Advanced filters */}
+              <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="w-full justify-between">
+                    <span className="flex items-center gap-2">
+                      <Settings2 className="h-4 w-4" />
+                      Filtros avançados
+                    </span>
+                    {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-3 pt-3">
+                  <p className="text-xs text-muted-foreground">
+                    Use estes filtros se a API NicoChat não retorna todos os contatos.
+                    Verifique no painel do NicoChat os valores corretos.
+                  </p>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="agentId" className="text-sm">Agent ID</Label>
+                    <Input
+                      id="agentId"
+                      placeholder="Ex: 123456"
+                      value={agentId}
+                      onChange={(e) => setAgentId(e.target.value)}
+                      disabled={isImporting}
+                    />
+                    <p className="text-xs text-muted-foreground">ID do agente no NicoChat (se aplicável)</p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="channel" className="text-sm">Canal</Label>
+                    <Input
+                      id="channel"
+                      placeholder="Ex: waapi, whatsapp, messenger"
+                      value={channel}
+                      onChange={(e) => setChannel(e.target.value)}
+                      disabled={isImporting}
+                    />
+                    <p className="text-xs text-muted-foreground">Filtrar por canal específico</p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="status" className="text-sm">Status</Label>
+                    <Input
+                      id="status"
+                      placeholder="Ex: open, closed"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      disabled={isImporting}
+                    />
+                    <p className="text-xs text-muted-foreground">Filtrar por status do subscriber</p>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
 
             <DialogFooter>
