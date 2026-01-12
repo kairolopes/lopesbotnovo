@@ -15,6 +15,8 @@ import { KanbanCard } from './KanbanCard';
 import { KanbanBoardMobile } from './KanbanBoardMobile';
 import { checkAndExecuteAutomations } from '@/services/kanbanAutomationService';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useProfiles } from '@/hooks/useKanbanComments';
+import { useAuth } from '@/hooks/useAuth';
 
 interface KanbanBoardProps {
   columns: KanbanColumnWithCards[];
@@ -24,10 +26,18 @@ export function KanbanBoard({ columns }: KanbanBoardProps) {
   const [activeCard, setActiveCard] = useState<KanbanCardWithRelations | null>(null);
   const moveMutation = useMoveKanbanCard();
   const isMobile = useIsMobile();
+  const { data: profiles } = useProfiles();
+  const { user } = useAuth();
 
   // Render mobile version
   if (isMobile) {
-    return <KanbanBoardMobile columns={columns} />;
+    return (
+      <KanbanBoardMobile 
+        columns={columns} 
+        profiles={profiles || []}
+        currentUserId={user?.id}
+      />
+    );
   }
 
   const sensors = useSensors(
