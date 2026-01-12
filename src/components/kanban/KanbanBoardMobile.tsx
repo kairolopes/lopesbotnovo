@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { PullToRefresh } from '@/components/ui/pull-to-refresh';
 import { Layers, LayoutGrid, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { KanbanColumnWithCards, KanbanCardWithRelations, useMoveKanbanCard } from '@/hooks/useKanban';
 import { KanbanColumnMobile } from './KanbanColumnMobile';
@@ -31,6 +32,8 @@ import { KanbanCardMobile } from './KanbanCardMobile';
 import { KanbanCardFormDialog } from './KanbanCardFormDialog';
 import { checkAndExecuteAutomations } from '@/services/kanbanAutomationService';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 interface KanbanBoardMobileProps {
   columns: KanbanColumnWithCards[];
@@ -45,6 +48,12 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [showNewCardDialog, setShowNewCardDialog] = useState(false);
   const moveMutation = useMoveKanbanCard();
+  const queryClient = useQueryClient();
+
+  const handleRefresh = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
+    toast.success('Dados atualizados');
+  }, [queryClient]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -214,8 +223,12 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                 </Button>
               </div>
 
-              {/* Carousel */}
-              <div className="flex-1 overflow-hidden">
+              {/* Carousel with Pull to Refresh */}
+              <PullToRefresh 
+                onRefresh={handleRefresh} 
+                className="flex-1 overflow-hidden"
+                disabled={!!activeCard}
+              >
                 <Carousel
                   setApi={setCarouselApi}
                   className="h-full"
@@ -239,7 +252,7 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                     })}
                   </CarouselContent>
                 </Carousel>
-              </div>
+              </PullToRefresh>
 
               {/* Dot Indicators */}
               <div className="flex items-center justify-center gap-1.5 py-3">
@@ -261,8 +274,12 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
               </div>
             </>
           ) : (
-            /* Accordion View */
-            <div className="flex-1 overflow-auto px-2 pb-20">
+            /* Accordion View with Pull to Refresh */
+            <PullToRefresh 
+              onRefresh={handleRefresh} 
+              className="flex-1 overflow-auto px-2 pb-20"
+              disabled={!!activeCard}
+            >
               <Accordion type="single" collapsible defaultValue={columns[0]?.id} className="space-y-2">
                 {columns.map((column, index) => {
                   const nextColumn = columns[index + 1] || null;
@@ -295,7 +312,7 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                   );
                 })}
               </Accordion>
-            </div>
+            </PullToRefresh>
           )}
 
           {/* Floating Action Button */}
