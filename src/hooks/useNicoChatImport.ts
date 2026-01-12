@@ -6,6 +6,9 @@ import { useQueryClient } from '@tanstack/react-query';
 export interface ImportOptions {
   updateExisting: boolean;
   importMessages: boolean;
+  agentId?: string;
+  channel?: string;
+  status?: string;
 }
 
 export interface ImportResults {
@@ -89,7 +92,7 @@ export function useNicoChatImport() {
     }
   }, []);
 
-  const fetchTotalCount = async (): Promise<number> => {
+  const fetchTotalCount = async (filterOptions?: Pick<ImportOptions, 'agentId' | 'channel' | 'status'>): Promise<number> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -99,7 +102,8 @@ export function useNicoChatImport() {
 
       const { data, error } = await supabase.functions.invoke('nicochat-import', {
         body: {
-          action: 'count'
+          action: 'count',
+          options: filterOptions || {}
         }
       });
 
@@ -133,7 +137,7 @@ export function useNicoChatImport() {
         message: 'Contando contatos no NicoChat...'
       });
 
-      const totalContacts = await fetchTotalCount();
+      const totalContacts = await fetchTotalCount({ agentId: options.agentId, channel: options.channel, status: options.status });
       
       if (totalContacts === 0) {
         setProgress(prev => ({
