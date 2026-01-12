@@ -180,13 +180,24 @@ Deno.serve(async (req) => {
       )
     }
 
-    console.log('[AUTH] Usuário autenticado:', user.email)
+  console.log('[AUTH] Usuário autenticado:', user.email)
 
     const body = await req.json()
     const { action = 'import', options = {} } = body
     const { updateExisting = false, importMessages = true } = options
 
     console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages })
+
+    // Handle count-only action
+    if (action === 'count') {
+      console.log('[COUNT] Buscando total de subscribers...')
+      const subscribers = await fetchAllSubscribers(NICOCHAT_API_KEY)
+      console.log(`[COUNT] Total encontrado: ${subscribers.length}`)
+      return new Response(
+        JSON.stringify({ success: true, totalContacts: subscribers.length }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     const results = {
       patients: { created: 0, updated: 0, errors: 0, skipped: 0 },
