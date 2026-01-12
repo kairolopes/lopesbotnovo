@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -30,23 +30,39 @@ import { KanbanColumnWithCards, KanbanCardWithRelations, useMoveKanbanCard } fro
 import { KanbanColumnMobile } from './KanbanColumnMobile';
 import { KanbanCardMobile } from './KanbanCardMobile';
 import { KanbanCardFormDialog } from './KanbanCardFormDialog';
+import { KanbanMobileFilters } from './KanbanMobileFilters';
 import { checkAndExecuteAutomations } from '@/services/kanbanAutomationService';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+interface Profile {
+  id: string;
+  full_name: string;
+  avatar_url?: string | null;
+}
+
 interface KanbanBoardMobileProps {
   columns: KanbanColumnWithCards[];
+  profiles?: Profile[];
+  currentUserId?: string;
 }
 
 type ViewMode = 'swipe' | 'accordion';
 
-export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
+export function KanbanBoardMobile({ columns, profiles = [], currentUserId }: KanbanBoardMobileProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('swipe');
   const [activeCard, setActiveCard] = useState<KanbanCardWithRelations | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [showNewCardDialog, setShowNewCardDialog] = useState(false);
+  
+  // Filter states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
+  const [assignedToFilter, setAssignedToFilter] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState('position');
+  
   const moveMutation = useMoveKanbanCard();
   const queryClient = useQueryClient();
 
@@ -54,6 +70,53 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
     await queryClient.invalidateQueries({ queryKey: ['kanban-columns'] });
     toast.success('Dados atualizados');
   }, [queryClient]);
+
+  // Filter and sort cards
+  const filteredColumns = useMemo(() => {
+    return columns.map(column => {
+      let cards = [...column.cards];
+      
+      // Filter by search
+      if (searchTerm) {
+        const term = searchTerm.toLowerCase();
+        cards = cards.filter(card => 
+          card.title.toLowerCase().includes(term) ||
+          card.description?.toLowerCase().includes(term) ||
+          card.patient?.full_name?.toLowerCase().includes(term)
+        );
+      }
+      
+      // Filter by priority
+      if (priorityFilter) {
+        cards = cards.filter(card => card.priority === priorityFilter);
+      }
+      
+      // Filter by assigned to
+      if (assignedToFilter) {
+        cards = cards.filter(card => card.assigned_to === assignedToFilter);
+      }
+      
+      // Sort cards
+      if (sortBy !== 'position') {
+        cards.sort((a, b) => {
+          switch (sortBy) {
+            case 'due_date':
+              if (!a.due_date) return 1;
+              if (!b.due_date) return -1;
+              return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
+            case 'estimated_value':
+              return (b.estimated_value || 0) - (a.estimated_value || 0);
+            case 'created_at':
+              return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+            default:
+              return 0;
+          }
+        });
+      }
+      
+      return { ...column, cards };
+    });
+  }, [columns, searchTerm, priorityFilter, assignedToFilter, sortBy]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -154,7 +217,8 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
     carouselApi?.scrollTo(index);
   };
 
-  const currentColumn = columns[currentIndex];
+  const currentColumn = filteredColumns[currentIndex];
+  const currentColumnOriginal = columns[currentIndex];
 
   return (
     <>
@@ -166,7 +230,7 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
       >
         <div className="flex flex-col h-[calc(100vh-12rem)] relative">
           {/* View Mode Toggle */}
-          <div className="flex items-center justify-center gap-1 mb-3 px-2">
+          <div className="flex items-center justify-center gap-1 mb-2 px-2">
             <Button
               variant={viewMode === 'swipe' ? 'default' : 'ghost'}
               size="sm"
@@ -187,10 +251,24 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
             </Button>
           </div>
 
+          {/* Quick Filters */}
+          <KanbanMobileFilters
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            priorityFilter={priorityFilter}
+            onPriorityChange={setPriorityFilter}
+            assignedToFilter={assignedToFilter}
+            onAssignedToChange={setAssignedToFilter}
+            profiles={profiles}
+            currentUserId={currentUserId}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+          />
+
           {viewMode === 'swipe' ? (
             <>
               {/* Column Header with Navigation */}
-              <div className="flex items-center justify-between px-2 mb-3">
+              <div className="flex items-center justify-between px-2 mb-2">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -204,9 +282,9 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                 <div className="flex items-center gap-2">
                   <div
                     className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: currentColumn?.color || '#6b7280' }}
+                    style={{ backgroundColor: currentColumnOriginal?.color || '#6b7280' }}
                   />
-                  <span className="font-medium text-sm">{currentColumn?.name}</span>
+                  <span className="font-medium text-sm">{currentColumnOriginal?.name}</span>
                   <Badge variant="secondary" className="text-xs">
                     {currentColumn?.cards.length || 0}
                   </Badge>
@@ -217,7 +295,7 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => goToColumn(currentIndex + 1)}
-                  disabled={currentIndex === columns.length - 1}
+                  disabled={currentIndex === filteredColumns.length - 1}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -238,8 +316,8 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                   }}
                 >
                   <CarouselContent className="h-full -ml-2">
-                    {columns.map((column, index) => {
-                      const nextColumn = columns[index + 1] || null;
+                    {filteredColumns.map((column, index) => {
+                      const nextColumn = filteredColumns[index + 1] || null;
                       return (
                         <CarouselItem key={column.id} className="h-full pl-2">
                           <KanbanColumnMobile 
@@ -255,8 +333,8 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
               </PullToRefresh>
 
               {/* Dot Indicators */}
-              <div className="flex items-center justify-center gap-1.5 py-3">
-                {columns.map((column, index) => (
+              <div className="flex items-center justify-center gap-1.5 py-2">
+                {filteredColumns.map((column, index) => (
                   <button
                     key={column.id}
                     onClick={() => goToColumn(index)}
@@ -267,8 +345,8 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                         : 'w-2 h-2 opacity-50 hover:opacity-75'
                       }
                     `}
-                    style={{ backgroundColor: column.color || '#6b7280' }}
-                    aria-label={`Ir para ${column.name}`}
+                    style={{ backgroundColor: columns[index]?.color || '#6b7280' }}
+                    aria-label={`Ir para ${columns[index]?.name}`}
                   />
                 ))}
               </div>
@@ -280,9 +358,10 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
               className="flex-1 overflow-auto px-2 pb-20"
               disabled={!!activeCard}
             >
-              <Accordion type="single" collapsible defaultValue={columns[0]?.id} className="space-y-2">
-                {columns.map((column, index) => {
-                  const nextColumn = columns[index + 1] || null;
+              <Accordion type="single" collapsible defaultValue={filteredColumns[0]?.id} className="space-y-2">
+                {filteredColumns.map((column, index) => {
+                  const nextColumn = filteredColumns[index + 1] || null;
+                  const originalColumn = columns[index];
                   return (
                     <AccordionItem
                       key={column.id}
@@ -293,9 +372,9 @@ export function KanbanBoardMobile({ columns }: KanbanBoardMobileProps) {
                         <div className="flex items-center gap-2">
                           <div
                             className="w-3 h-3 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: column.color || '#6b7280' }}
+                            style={{ backgroundColor: originalColumn?.color || '#6b7280' }}
                           />
-                          <span className="font-medium text-sm">{column.name}</span>
+                          <span className="font-medium text-sm">{originalColumn?.name}</span>
                           <Badge variant="secondary" className="text-xs ml-auto mr-2">
                             {column.cards.length}
                           </Badge>
