@@ -884,8 +884,10 @@ export type Database = {
           converted_at: string | null
           created_at: string | null
           estimated_value: number | null
+          external_id: string | null
           first_contact_at: string | null
           id: string
+          import_source: string | null
           lost_at: string | null
           lost_reason: string | null
           notes: string | null
@@ -907,8 +909,10 @@ export type Database = {
           converted_at?: string | null
           created_at?: string | null
           estimated_value?: number | null
+          external_id?: string | null
           first_contact_at?: string | null
           id?: string
+          import_source?: string | null
           lost_at?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -930,8 +934,10 @@ export type Database = {
           converted_at?: string | null
           created_at?: string | null
           estimated_value?: number | null
+          external_id?: string | null
           first_contact_at?: string | null
           id?: string
+          import_source?: string | null
           lost_at?: string | null
           lost_reason?: string | null
           notes?: string | null
@@ -1243,6 +1249,7 @@ export type Database = {
           ai_enabled: boolean | null
           assigned_to: string | null
           created_at: string | null
+          external_id: string | null
           id: string
           instructions: string | null
           internal_notes: string | null
@@ -1261,6 +1268,7 @@ export type Database = {
           ai_enabled?: boolean | null
           assigned_to?: string | null
           created_at?: string | null
+          external_id?: string | null
           id?: string
           instructions?: string | null
           internal_notes?: string | null
@@ -1279,6 +1287,7 @@ export type Database = {
           ai_enabled?: boolean | null
           assigned_to?: string | null
           created_at?: string | null
+          external_id?: string | null
           id?: string
           instructions?: string | null
           internal_notes?: string | null

@@ -16,6 +16,7 @@ import {
   RefreshCw,
   DollarSign,
   Activity,
+  Download,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +37,7 @@ import {
 } from '@/components/marketing/MarketingCharts';
 import { MarketingKanbanBoard } from '@/components/marketing/MarketingKanbanBoard';
 import { MarketingCardDetailDialog } from '@/components/marketing/MarketingCardDetailDialog';
+import { NicoChatImportDialog } from '@/components/marketing/NicoChatImportDialog';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -69,6 +71,7 @@ export default function Marketing() {
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedCard, setSelectedCard] = useState<MarketingCard | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const { columns, isLoading: isLoadingColumns } = useMarketingColumns();
   const { stats, isLoading: isLoadingStats } = useMarketingStats();
   const { leads, isLoading: isLoadingLeads } = useMarketingLeads();
@@ -116,6 +119,10 @@ export default function Marketing() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => setIsImportOpen(true)}>
+            <Download className="w-4 h-4" />
+            Importar NicoChat
+          </Button>
           <Button variant="outline" size="sm" className="gap-2">
             <Filter className="w-4 h-4" />
             Filtros
@@ -424,6 +431,9 @@ export default function Marketing() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* NicoChat Import Dialog */}
+      <NicoChatImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
     </div>
   );
 }
