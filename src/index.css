@@ -6,7 +6,7 @@
 
 /* ========================================
    ANGELL - Modern Medical Design System
-   Clean, Professional, Healthcare-Focused
+   Premium, Professional, Healthcare-Focused
    ======================================== */
 
 @layer base {
@@ -73,6 +73,10 @@
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 222 30% 20%;
     --sidebar-ring: 173 58% 50%;
+
+    /* Auth Hero - Deep Blue */
+    --auth-bg-start: 222 47% 8%;
+    --auth-bg-end: 222 47% 14%;
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.03);
@@ -257,6 +261,15 @@
     @apply bg-gradient-to-br from-primary/5 to-accent/5;
   }
 
+  /* Auth Page Gradients */
+  .bg-auth-gradient {
+    background: linear-gradient(135deg, hsl(222 47% 8%) 0%, hsl(222 47% 14%) 50%, hsl(222 47% 10%) 100%);
+  }
+
+  .bg-auth-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -284,8 +297,17 @@
     @apply bg-background/80 backdrop-blur-lg border border-border/50;
   }
 
+  /* Premium glass effect */
+  .glass-premium {
+    @apply bg-white/10 backdrop-blur-xl border border-white/20;
+  }
+
   /* Glow effect for primary elements */
   .glow-primary {
     box-shadow: 0 0 20px hsl(var(--primary) / 0.15);
+  }
+
+  .glow-accent {
+    box-shadow: 0 0 20px hsl(var(--accent) / 0.15);
   }
 }

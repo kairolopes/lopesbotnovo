@@ -11,6 +11,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Loader2,
+  Sparkles,
+  Target,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDashboardKPIs, useRecentLeads, useTodayAppointments, useFunnelData, useQuickStats } from '@/hooks/useDashboard';
@@ -20,15 +23,13 @@ const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
+    transition: { staggerChildren: 0.08 },
   },
 };
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
 };
 
 function formatCurrency(value: number): string {
@@ -41,6 +42,14 @@ function formatCurrency(value: number): string {
   return `R$ ${value.toLocaleString('pt-BR')}`;
 }
 
+const appointmentTypeColors: Record<string, { bg: string; text: string; border: string }> = {
+  'Avaliação': { bg: 'bg-info/10', text: 'text-info', border: 'border-info/30' },
+  'Procedimento': { bg: 'bg-accent/10', text: 'text-accent', border: 'border-accent/30' },
+  'Retorno': { bg: 'bg-success/10', text: 'text-success', border: 'border-success/30' },
+  'Pós-op': { bg: 'bg-warning/10', text: 'text-warning', border: 'border-warning/30' },
+  'Revisão': { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { data: kpis, isLoading: kpisLoading } = useDashboardKPIs();
@@ -49,7 +58,7 @@ export default function Dashboard() {
   const { data: funnelData, isLoading: funnelLoading } = useFunnelData();
   const { data: quickStats, isLoading: statsLoading } = useQuickStats();
 
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Usuário';
+  const userName = user?.user_metadata?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Usuário';
 
   const kpiItems = [
     {
@@ -58,26 +67,29 @@ export default function Dashboard() {
       change: kpis?.leads.change || '0%',
       trend: kpis?.leads.trend || 'up',
       icon: UserPlus,
-      color: 'text-info',
-      bgColor: 'bg-info-light',
+      gradient: 'from-info/20 to-info/5',
+      iconBg: 'bg-info',
+      glowColor: 'shadow-info/20',
     },
     {
-      title: 'Avaliações Mês',
+      title: 'Avaliações',
       value: kpis?.evaluations.value || 0,
       change: kpis?.evaluations.change || '0%',
       trend: kpis?.evaluations.trend || 'up',
       icon: Calendar,
-      color: 'text-success',
-      bgColor: 'bg-success-light',
+      gradient: 'from-success/20 to-success/5',
+      iconBg: 'bg-success',
+      glowColor: 'shadow-success/20',
     },
     {
-      title: 'Taxa Conversão',
+      title: 'Conversão',
       value: `${kpis?.conversionRate.value || 0}%`,
       change: kpis?.conversionRate.change || '0%',
       trend: kpis?.conversionRate.trend || 'up',
-      icon: TrendingUp,
-      color: 'text-accent',
-      bgColor: 'bg-accent-muted',
+      icon: Target,
+      gradient: 'from-accent/20 to-accent/5',
+      iconBg: 'bg-accent',
+      glowColor: 'shadow-accent/20',
     },
     {
       title: 'Faturamento',
@@ -85,9 +97,17 @@ export default function Dashboard() {
       change: kpis?.revenue.change || '0%',
       trend: kpis?.revenue.trend || 'up',
       icon: DollarSign,
-      color: 'text-success',
-      bgColor: 'bg-success-light',
+      gradient: 'from-primary/20 to-primary/5',
+      iconBg: 'bg-primary',
+      glowColor: 'shadow-primary/20',
     },
+  ];
+
+  const quickStatsItems = [
+    { label: 'Tempo Resposta', value: quickStats?.avgResponseTime || '—', icon: MessageCircle, color: 'text-success', bgColor: 'bg-success/10' },
+    { label: 'Pacientes Ativos', value: quickStats?.activePatients || 0, icon: Users, color: 'text-info', bgColor: 'bg-info/10' },
+    { label: 'Comparecimento', value: `${quickStats?.attendanceRate || 0}%`, icon: Calendar, color: 'text-accent', bgColor: 'bg-accent/10' },
+    { label: 'Ticket Médio', value: formatCurrency(quickStats?.avgTicket || 0), icon: TrendingUp, color: 'text-warning', bgColor: 'bg-warning/10' },
   ];
 
   const isLoading = kpisLoading || leadsLoading || appointmentsLoading || funnelLoading || statsLoading;
@@ -107,21 +127,38 @@ export default function Dashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">
-            Olá, {userName}! 👋
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Aqui está o resumo da sua clínica hoje.
-          </p>
+      {/* Hero Header */}
+      <motion.div 
+        variants={itemVariants}
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sidebar-background via-sidebar-accent to-sidebar-background p-6 md:p-8"
+      >
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+        
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-1.5 rounded-lg bg-primary/20">
+                <Sparkles className="w-4 h-4 text-primary" />
+              </div>
+              <span className="text-primary text-sm font-medium">Dashboard</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-display font-bold text-white mb-1">
+              Olá, {userName}! 👋
+            </h1>
+            <p className="text-white/60">
+              Aqui está o resumo da sua clínica hoje
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-2 bg-white/5 backdrop-blur-sm rounded-xl px-4 py-2 border border-white/10">
+              <Clock className="w-4 h-4 text-white/50" />
+              <span className="text-white/70">Atualizado agora</span>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Clock className="w-4 h-4" />
-          <span>Última atualização: agora</span>
-        </div>
-      </div>
+      </motion.div>
 
       {/* KPI Cards */}
       <motion.div 
@@ -132,189 +169,247 @@ export default function Dashboard() {
           <motion.div
             key={kpi.title}
             variants={itemVariants}
-            className="card-elevated p-5 hover:shadow-md transition-shadow"
+            whileHover={{ y: -4, transition: { duration: 0.2 } }}
+            className={cn(
+              "relative overflow-hidden rounded-2xl p-5 border border-border/50 bg-gradient-to-br",
+              kpi.gradient,
+              "hover:shadow-lg transition-all duration-300",
+              kpi.glowColor
+            )}
           >
-            <div className="flex items-start justify-between">
-              <div className={cn("p-2.5 rounded-xl", kpi.bgColor)}>
-                <kpi.icon className={cn("w-5 h-5", kpi.color)} />
+            <div className="flex items-start justify-between mb-4">
+              <div className={cn("p-3 rounded-xl text-white shadow-lg", kpi.iconBg, kpi.glowColor)}>
+                <kpi.icon className="w-5 h-5" />
               </div>
               <div className={cn(
-                "flex items-center gap-1 text-sm font-medium",
-                kpi.trend === 'up' ? 'text-success' : 'text-destructive'
+                "flex items-center gap-1 text-sm font-semibold px-2 py-1 rounded-full",
+                kpi.trend === 'up' 
+                  ? 'bg-success/10 text-success' 
+                  : 'bg-destructive/10 text-destructive'
               )}>
                 {kpi.trend === 'up' ? (
-                  <ArrowUpRight className="w-4 h-4" />
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 ) : (
-                  <ArrowDownRight className="w-4 h-4" />
+                  <ArrowDownRight className="w-3.5 h-3.5" />
                 )}
                 {kpi.change}
               </div>
             </div>
-            <div className="mt-4">
-              <p className="text-2xl font-display font-bold text-foreground">
-                {kpi.value}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">{kpi.title}</p>
-            </div>
+            <p className="text-3xl font-display font-bold text-foreground mb-1">
+              {kpi.value}
+            </p>
+            <p className="text-sm text-muted-foreground">{kpi.title}</p>
           </motion.div>
         ))}
       </motion.div>
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Funnel */}
-        <motion.div variants={itemVariants} className="card-elevated p-5 lg:col-span-1">
-          <h3 className="font-display font-semibold text-foreground mb-4">
-            Funil de Vendas
-          </h3>
-          <div className="space-y-3">
-            {(funnelData || []).map((item, index) => {
-              const maxValue = funnelData?.[0]?.value || 1;
-              const percentage = (item.value / maxValue) * 100;
-              
-              return (
-                <div key={item.stage} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">{item.stage}</span>
-                    <span className="font-medium text-foreground">{item.value}</span>
-                  </div>
-                  <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${percentage}%` }}
-                      transition={{ duration: 0.8, delay: index * 0.1 }}
-                      className={cn("h-full rounded-full", item.color || 'bg-primary')}
-                    />
-                  </div>
+        {/* Today's Appointments - Timeline */}
+        <motion.div variants={itemVariants} className="lg:col-span-1">
+          <div className="bg-card rounded-2xl border border-border/50 p-5 h-full">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-primary/10">
+                  <Calendar className="w-4 h-4 text-primary" />
                 </div>
-              );
-            })}
-          </div>
-          {funnelData && funnelData.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Taxa de conversão</span>
-                <span className="font-semibold text-success">{kpis?.conversionRate.value || 0}%</span>
+                <h3 className="font-display font-semibold text-foreground">
+                  Agenda de Hoje
+                </h3>
               </div>
+              <a href="/agenda" className="text-sm text-primary hover:text-primary-light transition-colors font-medium">
+                Ver tudo
+              </a>
             </div>
-          )}
+            
+            <div className="space-y-1">
+              {(todayAppointments || []).length === 0 ? (
+                <div className="text-center py-8">
+                  <Calendar className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-muted-foreground text-sm">Nenhuma consulta hoje</p>
+                </div>
+              ) : (
+                (todayAppointments || []).map((apt, index) => {
+                  const colors = appointmentTypeColors[apt.type] || appointmentTypeColors['Avaliação'];
+                  return (
+                    <div key={apt.id} className="relative flex gap-4">
+                      {/* Timeline line */}
+                      {index < (todayAppointments?.length || 0) - 1 && (
+                        <div className="absolute left-[23px] top-14 w-0.5 h-[calc(100%-20px)] bg-border" />
+                      )}
+                      
+                      {/* Time badge */}
+                      <div className={cn(
+                        "flex-shrink-0 w-12 h-12 rounded-xl flex flex-col items-center justify-center border",
+                        colors.bg, colors.border
+                      )}>
+                        <span className={cn("text-sm font-bold", colors.text)}>
+                          {apt.time.split(':')[0]}
+                        </span>
+                        <span className={cn("text-xs", colors.text, "opacity-70")}>
+                          {apt.time.split(':')[1]}
+                        </span>
+                      </div>
+                      
+                      {/* Content */}
+                      <div className="flex-1 pb-4">
+                        <div className="bg-secondary/30 rounded-xl p-3 hover:bg-secondary/50 transition-colors cursor-pointer">
+                          <p className="text-sm font-medium text-foreground truncate">
+                            {apt.patient}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className={cn(
+                              "text-xs font-medium px-2 py-0.5 rounded-full",
+                              colors.bg, colors.text
+                            )}>
+                              {apt.type}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {apt.doctor}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </motion.div>
 
         {/* Recent Leads */}
-        <motion.div variants={itemVariants} className="card-elevated p-5 lg:col-span-1">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-semibold text-foreground">
-              Leads Recentes
-            </h3>
-            <a href="/whatsapp" className="text-sm text-primary hover:underline">
-              Ver todos
-            </a>
-          </div>
-          <div className="space-y-3">
-            {(recentLeads || []).length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">Nenhum lead recente</p>
-            ) : (
-              (recentLeads || []).map((lead) => (
-                <div
-                  key={lead.id}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors cursor-pointer"
-                >
-                  <div className="w-10 h-10 rounded-full bg-gradient-accent flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-semibold text-primary">{lead.avatar}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {lead.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {lead.procedure}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className={cn(
-                      "status-badge",
-                      lead.status === 'Novo' && "status-new",
-                      lead.status === 'Avaliação' && "status-active",
-                      lead.status === 'Orçamento' && "status-pending",
-                      lead.status === 'Fechado' && "status-completed"
-                    )}>
-                      {lead.status}
-                    </span>
-                    <p className="text-xs text-muted-foreground mt-1">{lead.time}</p>
-                  </div>
+        <motion.div variants={itemVariants} className="lg:col-span-1">
+          <div className="bg-card rounded-2xl border border-border/50 p-5 h-full">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-accent/10">
+                  <Zap className="w-4 h-4 text-accent" />
                 </div>
-              ))
-            )}
+                <h3 className="font-display font-semibold text-foreground">
+                  Leads Recentes
+                </h3>
+              </div>
+              <a href="/whatsapp" className="text-sm text-primary hover:text-primary-light transition-colors font-medium">
+                Ver todos
+              </a>
+            </div>
+            
+            <div className="space-y-3">
+              {(recentLeads || []).length === 0 ? (
+                <div className="text-center py-8">
+                  <Users className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-muted-foreground text-sm">Nenhum lead recente</p>
+                </div>
+              ) : (
+                (recentLeads || []).map((lead) => (
+                  <div
+                    key={lead.id}
+                    className="group flex items-center gap-3 p-3 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-all cursor-pointer"
+                  >
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-primary-light flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/20">
+                      <span className="text-sm font-bold text-white">{lead.avatar}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
+                        {lead.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {lead.procedure}
+                      </p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <span className={cn(
+                        "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold",
+                        lead.status === 'Novo' && "bg-info/10 text-info",
+                        lead.status === 'Avaliação' && "bg-success/10 text-success",
+                        lead.status === 'Orçamento' && "bg-warning/10 text-warning",
+                        lead.status === 'Fechado' && "bg-muted text-muted-foreground"
+                      )}>
+                        {lead.status}
+                      </span>
+                      <p className="text-xs text-muted-foreground mt-1">{lead.time}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </motion.div>
 
-        {/* Today's Appointments */}
-        <motion.div variants={itemVariants} className="card-elevated p-5 lg:col-span-1">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-semibold text-foreground">
-              Agenda de Hoje
-            </h3>
-            <a href="/agenda" className="text-sm text-primary hover:underline">
-              Ver agenda
-            </a>
-          </div>
-          <div className="space-y-3">
-            {(todayAppointments || []).length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">Nenhuma consulta hoje</p>
-            ) : (
-              (todayAppointments || []).map((apt) => (
-                <div
-                  key={apt.id}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 transition-colors cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex flex-col items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-bold text-primary">{apt.time.split(':')[0]}</span>
-                    <span className="text-xs text-primary/70">{apt.time.split(':')[1]}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {apt.patient}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {apt.type} • {apt.doctor}
-                    </p>
-                  </div>
-                  <Activity className={cn(
-                    "w-4 h-4",
-                    apt.type === 'Procedimento' ? 'text-destructive' : 'text-success'
-                  )} />
+        {/* Sales Funnel */}
+        <motion.div variants={itemVariants} className="lg:col-span-1">
+          <div className="bg-card rounded-2xl border border-border/50 p-5 h-full">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-success/10">
+                  <Target className="w-4 h-4 text-success" />
                 </div>
-              ))
+                <h3 className="font-display font-semibold text-foreground">
+                  Funil de Vendas
+                </h3>
+              </div>
+              <a href="/kanban" className="text-sm text-primary hover:text-primary-light transition-colors font-medium">
+                Ver kanban
+              </a>
+            </div>
+            
+            <div className="space-y-4">
+              {(funnelData || []).map((item, index) => {
+                const maxValue = funnelData?.[0]?.value || 1;
+                const percentage = (item.value / maxValue) * 100;
+                
+                return (
+                  <div key={item.stage} className="group">
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span className="text-muted-foreground group-hover:text-foreground transition-colors">
+                        {item.stage}
+                      </span>
+                      <span className="font-semibold text-foreground">{item.value}</span>
+                    </div>
+                    <div className="h-3 bg-secondary rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${percentage}%` }}
+                        transition={{ duration: 0.8, delay: index * 0.1, ease: 'easeOut' }}
+                        className={cn("h-full rounded-full", item.color || 'bg-primary')}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            
+            {funnelData && funnelData.length > 0 && (
+              <div className="mt-6 pt-4 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Taxa de conversão geral</span>
+                  <span className="text-lg font-bold text-success">{kpis?.conversionRate.value || 0}%</span>
+                </div>
+              </div>
             )}
           </div>
         </motion.div>
       </div>
 
-      {/* Quick Stats Row */}
+      {/* Quick Stats */}
       <motion.div 
         variants={itemVariants}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-4"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
       >
-        <div className="card-elevated p-4 text-center">
-          <MessageCircle className="w-6 h-6 text-success mx-auto mb-2" />
-          <p className="text-lg font-bold text-foreground">{quickStats?.avgResponseTime || '—'}</p>
-          <p className="text-xs text-muted-foreground">Tempo médio resposta</p>
-        </div>
-        <div className="card-elevated p-4 text-center">
-          <Users className="w-6 h-6 text-info mx-auto mb-2" />
-          <p className="text-lg font-bold text-foreground">{quickStats?.activePatients || 0}</p>
-          <p className="text-xs text-muted-foreground">Pacientes ativos</p>
-        </div>
-        <div className="card-elevated p-4 text-center">
-          <Calendar className="w-6 h-6 text-accent mx-auto mb-2" />
-          <p className="text-lg font-bold text-foreground">{quickStats?.attendanceRate || 0}%</p>
-          <p className="text-xs text-muted-foreground">Taxa comparecimento</p>
-        </div>
-        <div className="card-elevated p-4 text-center">
-          <TrendingUp className="w-6 h-6 text-warning mx-auto mb-2" />
-          <p className="text-lg font-bold text-foreground">{formatCurrency(quickStats?.avgTicket || 0)}</p>
-          <p className="text-xs text-muted-foreground">Ticket médio</p>
-        </div>
+        {quickStatsItems.map((stat) => (
+          <motion.div
+            key={stat.label}
+            whileHover={{ y: -2 }}
+            className="bg-card rounded-2xl border border-border/50 p-5 text-center hover:shadow-md transition-all"
+          >
+            <div className={cn("w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center", stat.bgColor)}>
+              <stat.icon className={cn("w-6 h-6", stat.color)} />
+            </div>
+            <p className="text-xl font-display font-bold text-foreground">{stat.value}</p>
+            <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
+          </motion.div>
+        ))}
       </motion.div>
     </motion.div>
   );
