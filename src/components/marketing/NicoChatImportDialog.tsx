@@ -37,8 +37,9 @@ interface NicoChatImportDialogProps {
 export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialogProps) {
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importMessages, setImportMessages] = useState(true);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(true); // Start expanded to show API key info
   const [agentId, setAgentId] = useState('13771');
+  const [workspaceId, setWorkspaceId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
   const [isDiscovering, setIsDiscovering] = useState(false);
@@ -51,6 +52,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
         updateExisting, 
         importMessages,
         agentId: agentId.trim() || undefined,
+        workspaceId: workspaceId.trim() || undefined,
         channel: channel.trim() || undefined,
         status: status.trim() || undefined
       });
@@ -288,10 +290,22 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-3 pt-3">
-                  <p className="text-xs text-muted-foreground">
-                    Use estes filtros se a API NicoChat não retorna todos os contatos.
-                    Verifique no painel do NicoChat os valores corretos.
-                  </p>
+                  {/* API Key Warning */}
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
+                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                      ⚠️ API Key pode estar limitada
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Se a importação retorna menos contatos que o esperado, a API Key pode estar 
+                      vinculada a um workspace/bot específico. Verifique no painel NicoChat:
+                    </p>
+                    <ol className="text-xs text-muted-foreground list-decimal ml-4 space-y-1">
+                      <li>Acesse <strong>Configurações → Integrações/API</strong></li>
+                      <li>Verifique a qual <strong>workspace/bot</strong> a API Key pertence</li>
+                      <li>Se necessário, gere uma nova API Key para o workspace correto</li>
+                      <li>Atualize o secret <code className="bg-muted px-1 rounded">NICOCHAT_API_KEY</code></li>
+                    </ol>
+                  </div>
                   
                   {/* Botão de descoberta */}
                   <div className="p-3 rounded-lg border border-dashed space-y-3">
@@ -338,6 +352,23 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                         </p>
                       </div>
                     )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="workspaceId" className="text-sm font-medium">
+                      Workspace ID / Bot ID
+                    </Label>
+                    <Input
+                      id="workspaceId"
+                      placeholder="Ex: ws_123456"
+                      value={workspaceId}
+                      onChange={(e) => setWorkspaceId(e.target.value)}
+                      disabled={isImporting}
+                      className="font-mono"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      ID do workspace ou bot no NicoChat (se disponível)
+                    </p>
                   </div>
                   
                   <div className="space-y-2">

@@ -7,6 +7,7 @@ export interface ImportOptions {
   updateExisting: boolean;
   importMessages: boolean;
   agentId?: string;
+  workspaceId?: string;
   channel?: string;
   status?: string;
 }
@@ -92,7 +93,7 @@ export function useNicoChatImport() {
     }
   }, []);
 
-  const fetchTotalCount = async (filterOptions?: Pick<ImportOptions, 'agentId' | 'channel' | 'status'>): Promise<number> => {
+  const fetchTotalCount = async (filterOptions?: Pick<ImportOptions, 'agentId' | 'workspaceId' | 'channel' | 'status'>): Promise<number> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
@@ -166,7 +167,7 @@ export function useNicoChatImport() {
         message: 'Contando contatos no NicoChat...'
       });
 
-      const totalContacts = await fetchTotalCount({ agentId: options.agentId, channel: options.channel, status: options.status });
+      const totalContacts = await fetchTotalCount({ agentId: options.agentId, workspaceId: options.workspaceId, channel: options.channel, status: options.status });
       
       if (totalContacts === 0) {
         setProgress(prev => ({
