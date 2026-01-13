@@ -24,6 +24,11 @@ import {
   Eye,
   PhoneCall,
   Info,
+  Image,
+  FileAudio,
+  Download,
+  Video,
+  MapPin,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -134,6 +139,121 @@ function formatTime(dateString: string | null): string {
 function formatMessageTime(dateString: string | null): string {
   if (!dateString) return '';
   return format(new Date(dateString), 'HH:mm', { locale: ptBR });
+}
+
+// Component for rendering different message types (text, image, audio, video, document)
+function MessageContent({ message }: { message: { content: string; media_url?: string | null; message_type?: string | null } }) {
+  const { content, media_url, message_type } = message;
+  
+  // Render image
+  if (message_type === 'image' && media_url) {
+    return (
+      <div className="space-y-2">
+        <a href={media_url} target="_blank" rel="noopener noreferrer">
+          <img 
+            src={media_url} 
+            alt="Imagem" 
+            className="rounded-lg max-w-full max-h-64 object-cover cursor-pointer hover:opacity-90 transition-opacity"
+            loading="lazy"
+          />
+        </a>
+        {content && content !== '[Mídia]' && content !== '[Mensagem sem conteúdo]' && (
+          <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
+        )}
+      </div>
+    );
+  }
+  
+  // Render video
+  if (message_type === 'video' && media_url) {
+    return (
+      <div className="space-y-2">
+        <video 
+          src={media_url} 
+          controls 
+          className="rounded-lg max-w-full max-h-64"
+          preload="metadata"
+        />
+        {content && content !== '[Mídia]' && content !== '[Mensagem sem conteúdo]' && (
+          <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
+        )}
+      </div>
+    );
+  }
+  
+  // Render audio
+  if (message_type === 'audio' && media_url) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 bg-secondary/30 rounded-lg p-2">
+          <FileAudio className="w-5 h-5 text-primary flex-shrink-0" />
+          <audio 
+            src={media_url} 
+            controls 
+            className="h-8 w-full max-w-[200px]"
+            preload="metadata"
+          />
+        </div>
+        {content && content !== '[Mídia]' && content !== '[Mensagem sem conteúdo]' && (
+          <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
+        )}
+      </div>
+    );
+  }
+  
+  // Render document
+  if (message_type === 'document' && media_url) {
+    const fileName = decodeURIComponent(media_url.split('/').pop() || 'Documento');
+    return (
+      <div className="space-y-2">
+        <a 
+          href={media_url} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 bg-secondary/30 rounded-lg p-3 hover:bg-secondary/50 transition-colors"
+        >
+          <FileText className="w-8 h-8 text-primary flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{fileName}</p>
+            <p className="text-xs text-muted-foreground">Documento</p>
+          </div>
+          <Download className="w-4 h-4 text-muted-foreground" />
+        </a>
+        {content && content !== '[Mídia]' && content !== '[Mensagem sem conteúdo]' && (
+          <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
+        )}
+      </div>
+    );
+  }
+  
+  // Render location
+  if (message_type === 'location') {
+    return (
+      <div className="flex items-center gap-2 bg-secondary/30 rounded-lg p-3">
+        <MapPin className="w-5 h-5 text-destructive" />
+        <span className="text-sm">Localização compartilhada</span>
+      </div>
+    );
+  }
+  
+  // Render sticker as image
+  if (message_type === 'sticker' && media_url) {
+    return (
+      <div className="space-y-2">
+        <img 
+          src={media_url} 
+          alt="Sticker" 
+          className="max-w-[150px] max-h-[150px] object-contain"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+  
+  // Render plain text
+  return (
+    <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
+  );
 }
 
 export default function WhatsAppInbox() {
@@ -646,7 +766,7 @@ export default function WhatsAppInbox() {
                                 <span className="text-xs font-medium text-success">ANGELL IA</span>
                               </div>
                             )}
-                            <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
+                            <MessageContent message={msg} />
                             <div className={cn(
                               "flex items-center gap-1 mt-1.5",
                               msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
