@@ -237,18 +237,98 @@ async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Prom
   return total
 }
 
-// Buscar mensagens de um subscriber
+// Buscar mensagens de um subscriber - COM LOGGING DETALHADO PARA DIAGNÓSTICO
 async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<NicoChatMessage[]> {
-  console.log(`[MESSAGES] Buscando mensagens para ${userNs}...`)
+  console.log(`\n[MESSAGES] ========== INÍCIO BUSCA MENSAGENS ==========`)
+  console.log(`[MESSAGES] user_ns: ${userNs}`)
   
-  const allMessages: NicoChatMessage[] = []
-  let page = 1
-  let hasMore = true
+  // Lista de endpoints alternativos para testar
+  const endpointsToTest = [
+    `/api/subscriber/chat-messages?user_ns=${userNs}&page=1&per_page=100`,
+    `/api/subscriber/${userNs}/messages?page=1&per_page=100`,
+    `/api/messages?user_ns=${userNs}&page=1&per_page=100`,
+    `/api/chat/messages?subscriber_id=${userNs}&page=1&per_page=100`,
+    `/api/chat-messages?user_ns=${userNs}&page=1&per_page=100`,
+    `/api/subscriber/messages?user_ns=${userNs}&page=1&per_page=100`,
+  ]
   
-  while (hasMore) {
+  let workingEndpoint: string | null = null
+  let firstPageData: any = null
+  
+  // Testar cada endpoint para encontrar o que funciona
+  for (const endpoint of endpointsToTest) {
+    const testUrl = `https://app.nicochat.com.br${endpoint}`
+    console.log(`[MESSAGES] 🔍 Testando: ${testUrl}`)
+    
     try {
-      // Endpoint para buscar mensagens: /subscriber/chat-messages
-      const url = `https://app.nicochat.com.br/api/subscriber/chat-messages?user_ns=${userNs}&page=${page}&per_page=100`
+      const response = await fetch(testUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json'
+        }
+      })
+      
+      console.log(`[MESSAGES] Status: ${response.status} ${response.statusText}`)
+      
+      const responseText = await response.text()
+      console.log(`[MESSAGES] Body (primeiros 500 chars): ${responseText.substring(0, 500)}`)
+      
+      if (response.ok) {
+        try {
+          const data = JSON.parse(responseText)
+          const messages = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : [])
+          
+          console.log(`[MESSAGES] ✅ Endpoint válido! Mensagens encontradas: ${messages.length}`)
+          console.log(`[MESSAGES] Meta: ${JSON.stringify(data.meta || 'N/A')}`)
+          
+          if (messages.length > 0) {
+            console.log(`[MESSAGES] Exemplo de mensagem: ${JSON.stringify(messages[0]).substring(0, 300)}`)
+          }
+          
+          workingEndpoint = endpoint.split('?')[0] // Base do endpoint sem query params
+          firstPageData = data
+          break // Encontrou endpoint válido
+        } catch (parseError) {
+          console.log(`[MESSAGES] ⚠️ Resposta OK mas falha ao parsear JSON`)
+        }
+      } else if (response.status === 404) {
+        console.log(`[MESSAGES] ❌ 404 - Endpoint não existe`)
+      } else if (response.status === 401) {
+        console.log(`[MESSAGES] ❌ 401 - Não autorizado (API key pode estar incorreta)`)
+      } else if (response.status === 403) {
+        console.log(`[MESSAGES] ❌ 403 - Proibido (sem permissão)`)
+      }
+    } catch (fetchError) {
+      console.log(`[MESSAGES] ❌ Erro de fetch: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`)
+    }
+  }
+  
+  // Se não encontrou nenhum endpoint válido, retornar vazio
+  if (!workingEndpoint || !firstPageData) {
+    console.log(`[MESSAGES] ❌ Nenhum endpoint de mensagens válido encontrado para ${userNs}`)
+    console.log(`[MESSAGES] ========== FIM BUSCA MENSAGENS ==========\n`)
+    return []
+  }
+  
+  console.log(`[MESSAGES] 🎯 Usando endpoint: ${workingEndpoint}`)
+  
+  // Processar primeira página
+  const allMessages: NicoChatMessage[] = []
+  const firstMessages: NicoChatMessage[] = Array.isArray(firstPageData.data) 
+    ? firstPageData.data 
+    : (Array.isArray(firstPageData) ? firstPageData : [])
+  
+  allMessages.push(...firstMessages)
+  
+  // Buscar páginas adicionais se existirem
+  const lastPage = firstPageData.meta?.last_page || 1
+  console.log(`[MESSAGES] Total de páginas: ${lastPage}`)
+  
+  for (let page = 2; page <= lastPage && page <= 50; page++) {
+    try {
+      const url = `https://app.nicochat.com.br${workingEndpoint}?user_ns=${userNs}&page=${page}&per_page=100`
+      console.log(`[MESSAGES] Buscando página ${page}/${lastPage}...`)
       
       const response = await fetch(url, {
         method: 'GET',
@@ -259,38 +339,22 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<
       })
       
       if (!response.ok) {
-        // Se 404, pode não haver mensagens - não é erro crítico
-        if (response.status === 404) {
-          console.log(`[MESSAGES] Nenhuma mensagem encontrada para ${userNs}`)
-          break
-        }
-        throw new Error(`Erro ao buscar mensagens: ${response.status}`)
+        console.log(`[MESSAGES] ⚠️ Erro na página ${page}: ${response.status}`)
+        break
       }
       
       const data = await response.json()
-      
-      // A API pode retornar as mensagens em data.data ou diretamente em data
       const messages: NicoChatMessage[] = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : [])
       
       if (messages.length === 0) {
-        hasMore = false
-      } else {
-        allMessages.push(...messages)
-        
-        // Verificar se há mais páginas
-        const lastPage = data.meta?.last_page || 1
-        hasMore = page < lastPage
-        page++
-      }
-      
-      // Limite de segurança: máximo 50 páginas (5000 mensagens)
-      if (page > 50) {
-        console.log(`[MESSAGES] Limite de páginas atingido para ${userNs}`)
+        console.log(`[MESSAGES] Página ${page} vazia, encerrando`)
         break
       }
+      
+      allMessages.push(...messages)
     } catch (error) {
       console.error(`[MESSAGES] Erro ao buscar página ${page}:`, error)
-      hasMore = false
+      break
     }
   }
   
@@ -301,7 +365,8 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<
     return dateA - dateB
   })
   
-  console.log(`[MESSAGES] ${allMessages.length} mensagens encontradas para ${userNs}`)
+  console.log(`[MESSAGES] ✅ Total: ${allMessages.length} mensagens para ${userNs}`)
+  console.log(`[MESSAGES] ========== FIM BUSCA MENSAGENS ==========\n`)
   return allMessages
 }
 
