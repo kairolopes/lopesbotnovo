@@ -38,7 +38,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importMessages, setImportMessages] = useState(true);
   const [showAdvanced, setShowAdvanced] = useState(true); // Start expanded to show API key info
-  const [agentId, setAgentId] = useState('13771');
+  const [agentId, setAgentId] = useState(''); // Deixar vazio para usar /team-bot-users
   const [workspaceId, setWorkspaceId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
@@ -290,27 +290,26 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-3 pt-3">
-                  {/* API Key Warning */}
-                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                      ⚠️ API Key pode estar limitada
+                  {/* Endpoint Info */}
+                  <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-2">
+                    <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
+                      ℹ️ Importação do Workspace Completo
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Se a importação retorna menos contatos que o esperado, a API Key pode estar 
-                      vinculada a um workspace/bot específico. Verifique no painel NicoChat:
+                      Por padrão, a importação busca <strong>todos os contatos do workspace</strong> 
+                      usando o endpoint <code className="bg-muted px-1 rounded">/team-bot-users</code>.
                     </p>
-                    <ol className="text-xs text-muted-foreground list-decimal ml-4 space-y-1">
-                      <li>Acesse <strong>Configurações → Integrações/API</strong></li>
-                      <li>Verifique a qual <strong>workspace/bot</strong> a API Key pertence</li>
-                      <li>Se necessário, gere uma nova API Key para o workspace correto</li>
-                      <li>Atualize o secret <code className="bg-muted px-1 rounded">NICOCHAT_API_KEY</code></li>
-                    </ol>
+                    <p className="text-xs text-muted-foreground">
+                      Se você preencher o <strong>Agent ID</strong> abaixo, a importação usará 
+                      <code className="bg-muted px-1 rounded">/subscribers</code> que retorna apenas 
+                      contatos de um bot específico.
+                    </p>
                   </div>
                   
                   {/* Botão de descoberta */}
                   <div className="p-3 rounded-lg border border-dashed space-y-3">
                     <p className="text-xs text-muted-foreground">
-                      Descubra quais endpoints/bots estão disponíveis na sua conta:
+                      Descubra quantos contatos estão disponíveis em cada endpoint:
                     </p>
                     <Button 
                       variant="outline" 
