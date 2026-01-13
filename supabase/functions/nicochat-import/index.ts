@@ -61,6 +61,7 @@ interface FetchOptions {
   workspaceId?: string;
   channel?: string;
   status?: string;
+  flowId?: string; // Flow ID para filtrar mensagens (ex: "198387" de "f198387u...")
 }
 
 // Valores conhecidos para status (baseado na API NicoChat)
@@ -439,6 +440,7 @@ Deno.serve(async (req) => {
       workspaceId, 
       channel, 
       status,
+      flowId,            // Flow ID para filtrar importação de mensagens (ex: "198387")
       batchPage = 1       // Número da página para processamento em lotes (API retorna 10 por página)
     } = options
 
@@ -448,8 +450,9 @@ Deno.serve(async (req) => {
     if (workspaceId) fetchOptions.workspaceId = workspaceId
     if (channel) fetchOptions.channel = channel
     if (status) fetchOptions.status = status
+    if (flowId) fetchOptions.flowId = flowId
 
-    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, batchPage })
+    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, flowId, batchPage })
 
     // Modo de descoberta de endpoints disponíveis
     if (action === 'discover') {
@@ -707,30 +710,38 @@ Deno.serve(async (req) => {
           
           // Importar mensagens se habilitado
           if (importMessages && conversationId && subscriberId) {
-            try {
-              const messages = await fetchSubscriberMessages(NICOCHAT_API_KEY, subscriberId)
-              
-              if (messages.length > 0) {
-                const msgResult = await processMessages(supabase, conversationId, messages)
-                results.messages.created += msgResult.created
-                results.messages.errors += msgResult.errors
+            // Extrair flow_id do user_ns (ex: "f198387u468047565" -> "198387")
+            const subscriberFlowId = subscriberId.match(/^f(\d+)u/)?.[1]
+            
+            // Se flowId foi especificado, só importar mensagens desse flow
+            if (flowId && subscriberFlowId !== flowId) {
+              console.log(`${progress} [SKIP MSG] Flow ${subscriberFlowId} != ${flowId} (filtrado)`)
+            } else {
+              try {
+                const messages = await fetchSubscriberMessages(NICOCHAT_API_KEY, subscriberId)
                 
-                // Atualizar last_message_at da conversa
-                if (msgResult.created > 0) {
-                  const lastMsg = messages[messages.length - 1]
-                  const lastMsgDate = lastMsg.created_at 
-                    ? new Date(lastMsg.created_at).toISOString()
-                    : new Date().toISOString()
+                if (messages.length > 0) {
+                  const msgResult = await processMessages(supabase, conversationId, messages)
+                  results.messages.created += msgResult.created
+                  results.messages.errors += msgResult.errors
                   
-                  await supabase
-                    .from('whatsapp_conversations')
-                    .update({ last_message_at: lastMsgDate })
-                    .eq('id', conversationId)
+                  // Atualizar last_message_at da conversa
+                  if (msgResult.created > 0) {
+                    const lastMsg = messages[messages.length - 1]
+                    const lastMsgDate = lastMsg.created_at 
+                      ? new Date(lastMsg.created_at).toISOString()
+                      : new Date().toISOString()
+                    
+                    await supabase
+                      .from('whatsapp_conversations')
+                      .update({ last_message_at: lastMsgDate })
+                      .eq('id', conversationId)
+                  }
                 }
+              } catch (msgError) {
+                console.error(`${progress} [ERRO] Importar mensagens:`, msgError)
+                results.messages.errors++
               }
-            } catch (msgError) {
-              console.error(`${progress} [ERRO] Importar mensagens:`, msgError)
-              results.messages.errors++
             }
           }
         }

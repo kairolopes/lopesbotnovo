@@ -45,6 +45,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [workspaceId, setWorkspaceId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
+  const [flowId, setFlowId] = useState(''); // Flow ID para filtrar mensagens
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<any[] | null>(null);
   
@@ -69,7 +70,8 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
         agentId: agentId.trim() || undefined,
         workspaceId: workspaceId.trim() || undefined,
         channel: channel.trim() || undefined,
-        status: status.trim() || undefined
+        status: status.trim() || undefined,
+        flowId: flowId.trim() || undefined
       });
     } catch {
       // Error is handled in the hook
@@ -335,7 +337,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
               </div>
 
               {importMessages && (
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-3">
                   <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
                     ⚠️ Importação de Mensagens
                   </p>
@@ -343,6 +345,25 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                     Importar mensagens aumenta significativamente o tempo de processamento.
                     Inclui <strong>textos, imagens, vídeos, áudios</strong> e outros anexos.
                   </p>
+                  
+                  {/* Flow ID Filter */}
+                  <div className="space-y-2 pt-2 border-t border-amber-500/30">
+                    <Label htmlFor="flowId" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                      ID do Bot/Flow (recomendado)
+                    </Label>
+                    <Input
+                      id="flowId"
+                      placeholder="Ex: 198387"
+                      value={flowId}
+                      onChange={(e) => setFlowId(e.target.value)}
+                      disabled={isImporting}
+                      className="font-mono bg-background"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Filtra mensagens apenas do bot específico. Extraído do <code className="bg-muted px-1 rounded">user_ns</code>: 
+                      <span className="font-mono"> f<strong>198387</strong>u...</span>
+                    </p>
+                  </div>
                 </div>
               )}
 
