@@ -62,6 +62,63 @@ const VALID_STATUSES = ['open', 'paused'];
 // Canais conhecidos
 const KNOWN_CHANNELS = ['waapi', 'whatsapp', 'messenger', 'instagram', 'telegram'];
 
+// Função para listar bots/flows disponíveis
+async function listBots(apiKey: string): Promise<any[]> {
+  console.log('=== LISTANDO BOTS/FLOWS DISPONÍVEIS ===')
+  
+  const endpoints = [
+    '/api/bots',
+    '/api/flows',
+    '/api/workspaces',
+    '/api/channels',
+    '/api/agents',
+    '/api/me', // Info da conta atual
+  ]
+  
+  const results: any[] = []
+  
+  for (const endpoint of endpoints) {
+    try {
+      const url = `https://app.nicochat.com.br${endpoint}`
+      console.log(`[TENTATIVA] Testando endpoint: ${url}`)
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      console.log(`[RESPOSTA] ${endpoint}: Status ${response.status}`)
+      
+      // Log todos os headers
+      const headers: Record<string, string> = {}
+      response.headers.forEach((value, key) => {
+        headers[key] = value
+      })
+      console.log(`[HEADERS] ${endpoint}:`, JSON.stringify(headers))
+      
+      if (response.ok) {
+        const data = await response.json()
+        console.log(`[SUCESSO] ${endpoint}:`, JSON.stringify(data).substring(0, 500))
+        results.push({ endpoint, status: response.status, data })
+      } else {
+        const text = await response.text()
+        console.log(`[ERRO] ${endpoint}: ${text.substring(0, 200)}`)
+        results.push({ endpoint, status: response.status, error: text.substring(0, 200) })
+      }
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : String(err)
+      console.log(`[EXCEÇÃO] ${endpoint}:`, errorMsg)
+      results.push({ endpoint, error: errorMsg })
+    }
+  }
+  
+  return results
+}
+
 async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): Promise<NicoChatSubscriber[]> {
   const allSubscribers: NicoChatSubscriber[] = []
   let page = 1
@@ -100,6 +157,27 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
     const url = `https://app.nicochat.com.br/api/subscribers?${params.toString()}`
     console.log(`[REQUEST] URL: ${url}`)
     
+    // Testar também sem filtros para ver o total real (apenas na primeira página)
+    if (page === 1 && (options.agentId || options.channel || options.status)) {
+      console.log('[DEBUG] Verificando total SEM filtros...')
+      try {
+        const noFilterResponse = await fetch(`https://app.nicochat.com.br/api/subscribers?page=1&per_page=1`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Accept': 'application/json'
+          }
+        })
+        if (noFilterResponse.ok) {
+          const noFilterData = await noFilterResponse.json() as NicoChatApiResponse
+          console.log(`[DEBUG] TOTAL SEM FILTROS: ${noFilterData.meta?.total || 'N/A'}`)
+        }
+      } catch (e) {
+        const errMsg = e instanceof Error ? e.message : String(e)
+        console.log('[DEBUG] Erro ao buscar sem filtros:', errMsg)
+      }
+    }
+    
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -110,6 +188,13 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
     })
 
     console.log(`[RESPONSE] Status: ${response.status}`)
+    
+    // Log headers de resposta para debug
+    const responseHeaders: Record<string, string> = {}
+    response.headers.forEach((value, key) => {
+      responseHeaders[key] = value
+    })
+    console.log('[HEADERS RESPOSTA]', JSON.stringify(responseHeaders))
 
     if (!response.ok) {
       const errorText = await response.text()
@@ -245,6 +330,16 @@ Deno.serve(async (req) => {
     if (status) fetchOptions.status = status
 
     console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, agentId, channel, status })
+
+    // Modo de descoberta de endpoints disponíveis
+    if (action === 'discover') {
+      console.log('[DISCOVER] Descobrindo endpoints disponíveis...')
+      const endpointResults = await listBots(NICOCHAT_API_KEY)
+      return new Response(
+        JSON.stringify({ success: true, endpoints: endpointResults }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     // Handle count-only action
     if (action === 'count') {
