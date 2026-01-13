@@ -53,6 +53,7 @@ interface NicoChatApiResponse {
 
 interface FetchOptions {
   agentId?: string;
+  workspaceId?: string;
   channel?: string;
   status?: string;
 }
@@ -141,6 +142,10 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
     if (options.agentId) {
       params.append('agent_id', options.agentId)
       console.log(`[FILTRO] Usando agent_id: ${options.agentId}`)
+    }
+    if (options.workspaceId) {
+      params.append('workspace_id', options.workspaceId)
+      console.log(`[FILTRO] Usando workspace_id: ${options.workspaceId}`)
     }
     if (options.channel) {
       params.append('channel', options.channel)
@@ -321,15 +326,16 @@ Deno.serve(async (req) => {
 
     const body = await req.json()
     const { action = 'import', options = {} } = body
-    const { updateExisting = false, importMessages = true, agentId, channel, status } = options
+    const { updateExisting = false, importMessages = true, agentId, workspaceId, channel, status } = options
 
     // Opções de filtro para a API NicoChat
     const fetchOptions: FetchOptions = {}
     if (agentId) fetchOptions.agentId = agentId
+    if (workspaceId) fetchOptions.workspaceId = workspaceId
     if (channel) fetchOptions.channel = channel
     if (status) fetchOptions.status = status
 
-    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, agentId, channel, status })
+    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, agentId, workspaceId, channel, status })
 
     // Modo de descoberta de endpoints disponíveis
     if (action === 'discover') {
