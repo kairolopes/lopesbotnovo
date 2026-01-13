@@ -291,6 +291,7 @@ export default function WhatsAppInbox() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -439,6 +440,78 @@ export default function WhatsAppInbox() {
     }
     setSelectedFile(null);
     setFilePreviewUrl(null);
+  };
+
+  // Drag and drop handlers
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Only set dragging to false if we're leaving the drop zone entirely
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX;
+    const y = e.clientY;
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      
+      // Check file size (50MB limit)
+      if (file.size > 50 * 1024 * 1024) {
+        toast.error('Arquivo muito grande. Limite: 50MB');
+        return;
+      }
+      
+      // Check if file type is allowed
+      const allowedTypes = [
+        'image/', 'audio/', 'video/',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      ];
+      
+      const isAllowed = allowedTypes.some(type => 
+        file.type.startsWith(type) || file.type === type
+      );
+      
+      if (!isAllowed) {
+        toast.error('Tipo de arquivo não suportado');
+        return;
+      }
+      
+      setSelectedFile(file);
+      
+      // Create preview URL for images/videos
+      if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        setFilePreviewUrl(url);
+      } else {
+        setFilePreviewUrl(null);
+      }
+    }
   };
 
   const handleToggleAI = async () => {
@@ -611,10 +684,29 @@ export default function WhatsAppInbox() {
         </div>
 
         {/* Chat Area */}
-        <div className={cn(
-          "flex-1 flex flex-col",
-          showConversations && "hidden sm:flex"
-        )}>
+        <div 
+          className={cn(
+            "flex-1 flex flex-col relative",
+            showConversations && "hidden sm:flex"
+          )}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+        >
+          {/* Drag overlay */}
+          {isDragging && (
+            <div className="absolute inset-0 z-50 bg-primary/10 border-2 border-dashed border-primary rounded-lg flex items-center justify-center backdrop-blur-sm">
+              <div className="flex flex-col items-center gap-3 text-primary">
+                <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
+                  <Paperclip className="w-8 h-8" />
+                </div>
+                <p className="text-lg font-medium">Solte o arquivo aqui</p>
+                <p className="text-sm text-muted-foreground">Imagens, áudios, vídeos ou documentos</p>
+              </div>
+            </div>
+          )}
+          
           {selectedConversation ? (
             <>
               {/* Chat Header */}
