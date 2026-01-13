@@ -62,6 +62,7 @@ interface FetchOptions {
   channel?: string;
   status?: string;
   flowId?: string; // Flow ID para filtrar mensagens (ex: "198387" de "f198387u...")
+  useBotSubscribers?: boolean; // Usar endpoint /subscribers em vez de /team-bot-users
 }
 
 // Valores conhecidos para status (baseado na API NicoChat)
@@ -149,8 +150,9 @@ async function listBots(apiKey: string): Promise<any[]> {
 async function fetchSubscribersBatch(apiKey: string, options: FetchOptions = {}, page: number, perPage: number): Promise<{ subscribers: NicoChatSubscriber[], total: number, hasMore: boolean }> {
   console.log(`[BATCH] Buscando página ${page} (${perPage} por página)...`)
   
-  // Usar /team-bot-users para buscar TODOS os contatos do workspace
-  const useTeamEndpoint = !options.agentId
+  // Usar /subscribers se useBotSubscribers=true ou se agentId foi especificado
+  // Caso contrário, usar /team-bot-users para buscar TODOS os contatos do workspace
+  const useSubscribersEndpoint = options.useBotSubscribers || !!options.agentId
   
   // Construir URL com parâmetros
   const params = new URLSearchParams({
@@ -166,8 +168,9 @@ async function fetchSubscribersBatch(apiKey: string, options: FetchOptions = {},
     params.append('status', options.status.toLowerCase())
   }
   
-  const endpoint = useTeamEndpoint ? 'team-bot-users' : 'subscribers'
+  const endpoint = useSubscribersEndpoint ? 'subscribers' : 'team-bot-users'
   const url = `https://app.nicochat.com.br/api/${endpoint}?${params.toString()}`
+  console.log(`[BATCH] Usando endpoint: ${endpoint}`)
   
   const response = await fetch(url, {
     method: 'GET',
@@ -205,7 +208,8 @@ async function fetchSubscribersBatch(apiKey: string, options: FetchOptions = {},
 async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Promise<number> {
   console.log('[COUNT] Buscando total de contatos...')
   
-  const useTeamEndpoint = !options.agentId
+  // Usar /subscribers se useBotSubscribers=true ou se agentId foi especificado
+  const useSubscribersEndpoint = options.useBotSubscribers || !!options.agentId
   const params = new URLSearchParams({ page: '1', per_page: '1' })
   
   if (options.agentId) params.append('agent_id', options.agentId)
@@ -215,8 +219,9 @@ async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Prom
     params.append('status', options.status.toLowerCase())
   }
   
-  const endpoint = useTeamEndpoint ? 'team-bot-users' : 'subscribers'
+  const endpoint = useSubscribersEndpoint ? 'subscribers' : 'team-bot-users'
   const url = `https://app.nicochat.com.br/api/${endpoint}?${params.toString()}`
+  console.log(`[COUNT] Usando endpoint: ${endpoint}`)
   
   const response = await fetch(url, {
     method: 'GET',
@@ -532,6 +537,7 @@ Deno.serve(async (req) => {
     const { 
       updateExisting = false, 
       importMessages = false, // Desabilitado por padrão pois endpoint de mensagens não funciona
+      useBotSubscribers = false, // Usar /subscribers em vez de /team-bot-users
       agentId, 
       workspaceId, 
       channel, 
@@ -547,8 +553,9 @@ Deno.serve(async (req) => {
     if (channel) fetchOptions.channel = channel
     if (status) fetchOptions.status = status
     if (flowId) fetchOptions.flowId = flowId
+    if (useBotSubscribers) fetchOptions.useBotSubscribers = true
 
-    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, flowId, batchPage })
+    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, useBotSubscribers, flowId, batchPage })
 
     // Modo de descoberta de endpoints disponíveis
     if (action === 'discover') {
