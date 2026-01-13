@@ -26,6 +26,20 @@ interface NicoChatSubscriber {
   }>
 }
 
+// Interface para mensagens do NicoChat
+interface NicoChatMessage {
+  mid: string              // ID único da mensagem
+  type: string             // text, image, video, audio, document, location, sticker, etc
+  content?: string         // Conteúdo textual
+  message?: string         // Conteúdo alternativo (alguns tipos usam message)
+  media_url?: string       // URL da mídia
+  file_url?: string        // URL alternativa para arquivos
+  direction: string        // incoming ou outgoing
+  sender?: string          // bot, user, agent
+  created_at: string       // Timestamp para ordenação
+  timestamp?: number       // Timestamp alternativo (unix)
+}
+
 interface NicoChatApiResponse {
   data?: NicoChatSubscriber[]
   meta?: {
@@ -51,6 +65,24 @@ interface FetchOptions {
 
 // Valores conhecidos para status (baseado na API NicoChat)
 const VALID_STATUSES = ['open', 'paused'];
+
+// Mapeamento de tipos de mensagem NicoChat para nosso schema
+const MESSAGE_TYPE_MAP: Record<string, string> = {
+  'text': 'text',
+  'image': 'image',
+  'video': 'video',
+  'audio': 'audio',
+  'voice': 'audio',
+  'document': 'document',
+  'file': 'document',
+  'location': 'location',
+  'sticker': 'sticker',
+  'contact': 'contact',
+  'template': 'template',
+  'interactive': 'text',
+  'button': 'text',
+  'list': 'text'
+};
 
 // Função para listar bots/flows disponíveis
 async function listBots(apiKey: string): Promise<any[]> {
@@ -202,6 +234,156 @@ async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Prom
   
   console.log(`[COUNT] Total encontrado: ${total}`)
   return total
+}
+
+// Buscar mensagens de um subscriber
+async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<NicoChatMessage[]> {
+  console.log(`[MESSAGES] Buscando mensagens para ${userNs}...`)
+  
+  const allMessages: NicoChatMessage[] = []
+  let page = 1
+  let hasMore = true
+  
+  while (hasMore) {
+    try {
+      // Endpoint para buscar mensagens: /subscriber/chat-messages
+      const url = `https://app.nicochat.com.br/api/subscriber/chat-messages?user_ns=${userNs}&page=${page}&per_page=100`
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json'
+        }
+      })
+      
+      if (!response.ok) {
+        // Se 404, pode não haver mensagens - não é erro crítico
+        if (response.status === 404) {
+          console.log(`[MESSAGES] Nenhuma mensagem encontrada para ${userNs}`)
+          break
+        }
+        throw new Error(`Erro ao buscar mensagens: ${response.status}`)
+      }
+      
+      const data = await response.json()
+      
+      // A API pode retornar as mensagens em data.data ou diretamente em data
+      const messages: NicoChatMessage[] = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : [])
+      
+      if (messages.length === 0) {
+        hasMore = false
+      } else {
+        allMessages.push(...messages)
+        
+        // Verificar se há mais páginas
+        const lastPage = data.meta?.last_page || 1
+        hasMore = page < lastPage
+        page++
+      }
+      
+      // Limite de segurança: máximo 50 páginas (5000 mensagens)
+      if (page > 50) {
+        console.log(`[MESSAGES] Limite de páginas atingido para ${userNs}`)
+        break
+      }
+    } catch (error) {
+      console.error(`[MESSAGES] Erro ao buscar página ${page}:`, error)
+      hasMore = false
+    }
+  }
+  
+  // Ordenar mensagens por data (mais antigas primeiro)
+  allMessages.sort((a, b) => {
+    const dateA = a.created_at ? new Date(a.created_at).getTime() : (a.timestamp || 0)
+    const dateB = b.created_at ? new Date(b.created_at).getTime() : (b.timestamp || 0)
+    return dateA - dateB
+  })
+  
+  console.log(`[MESSAGES] ${allMessages.length} mensagens encontradas para ${userNs}`)
+  return allMessages
+}
+
+// Processar e inserir mensagens no banco
+async function processMessages(
+  supabase: any, 
+  conversationId: string, 
+  messages: NicoChatMessage[]
+): Promise<{ created: number; errors: number }> {
+  const result = { created: 0, errors: 0 }
+  
+  if (messages.length === 0) return result
+  
+  // Buscar mensagens já existentes para evitar duplicatas
+  const { data: existingMessages } = await supabase
+    .from('whatsapp_messages')
+    .select('wa_message_id')
+    .eq('conversation_id', conversationId)
+    .not('wa_message_id', 'is', null)
+  
+  const existingIds = new Set((existingMessages || []).map((m: any) => m.wa_message_id))
+  
+  // Filtrar mensagens que ainda não existem
+  const newMessages = messages.filter(m => !existingIds.has(m.mid))
+  
+  if (newMessages.length === 0) {
+    console.log(`[MESSAGES] Todas as ${messages.length} mensagens já existem`)
+    return result
+  }
+  
+  // Inserir em lotes de 50
+  const BATCH_SIZE = 50
+  for (let i = 0; i < newMessages.length; i += BATCH_SIZE) {
+    const batch = newMessages.slice(i, i + BATCH_SIZE)
+    
+    const messagesToInsert = batch.map(msg => {
+      // Extrair conteúdo da mensagem
+      const content = msg.content || msg.message || '[Mídia]'
+      
+      // Extrair URL de mídia
+      const mediaUrl = msg.media_url || msg.file_url || null
+      
+      // Mapear tipo de mensagem
+      const messageType = MESSAGE_TYPE_MAP[msg.type?.toLowerCase()] || 'text'
+      
+      // Determinar direção
+      const direction = msg.direction === 'outgoing' ? 'outbound' : 'inbound'
+      
+      // Determinar se é resposta de IA
+      const isAiResponse = msg.sender === 'bot'
+      
+      // Determinar timestamp
+      const createdAt = msg.created_at 
+        ? new Date(msg.created_at).toISOString() 
+        : (msg.timestamp ? new Date(msg.timestamp * 1000).toISOString() : new Date().toISOString())
+      
+      return {
+        conversation_id: conversationId,
+        content: content,
+        media_url: mediaUrl,
+        message_type: messageType,
+        direction: direction,
+        is_ai_response: isAiResponse,
+        is_system_message: false,
+        wa_message_id: msg.mid,
+        status: 'delivered',
+        created_at: createdAt
+      }
+    })
+    
+    const { error } = await supabase
+      .from('whatsapp_messages')
+      .insert(messagesToInsert)
+    
+    if (error) {
+      console.error(`[MESSAGES] Erro ao inserir lote:`, error)
+      result.errors += batch.length
+    } else {
+      result.created += batch.length
+    }
+  }
+  
+  return result
 }
 
 Deno.serve(async (req) => {
@@ -486,8 +668,10 @@ Deno.serve(async (req) => {
           }
         }
 
-        // 3. Check/Create WhatsApp Conversation (sem importar mensagens)
+        // 3. Check/Create WhatsApp Conversation e importar mensagens
         if (patientId) {
+          let conversationId: string | null = null
+          
           const { data: existingConvo } = await supabase
             .from('whatsapp_conversations')
             .select('id')
@@ -495,11 +679,12 @@ Deno.serve(async (req) => {
             .maybeSingle()
 
           if (existingConvo) {
+            conversationId = existingConvo.id
             if (updateExisting) {
               results.conversations.updated++
             }
           } else {
-            const { error: convoError } = await supabase
+            const { data: newConvo, error: convoError } = await supabase
               .from('whatsapp_conversations')
               .insert({
                 external_id: externalId,
@@ -509,11 +694,43 @@ Deno.serve(async (req) => {
                 status: 'novo',
                 ai_enabled: false
               })
+              .select('id')
+              .single()
 
             if (convoError) {
               results.conversations.errors++
             } else {
+              conversationId = newConvo.id
               results.conversations.created++
+            }
+          }
+          
+          // Importar mensagens se habilitado
+          if (importMessages && conversationId && subscriberId) {
+            try {
+              const messages = await fetchSubscriberMessages(NICOCHAT_API_KEY, subscriberId)
+              
+              if (messages.length > 0) {
+                const msgResult = await processMessages(supabase, conversationId, messages)
+                results.messages.created += msgResult.created
+                results.messages.errors += msgResult.errors
+                
+                // Atualizar last_message_at da conversa
+                if (msgResult.created > 0) {
+                  const lastMsg = messages[messages.length - 1]
+                  const lastMsgDate = lastMsg.created_at 
+                    ? new Date(lastMsg.created_at).toISOString()
+                    : new Date().toISOString()
+                  
+                  await supabase
+                    .from('whatsapp_conversations')
+                    .update({ last_message_at: lastMsgDate })
+                    .eq('id', conversationId)
+                }
+              }
+            } catch (msgError) {
+              console.error(`${progress} [ERRO] Importar mensagens:`, msgError)
+              results.messages.errors++
             }
           }
         }

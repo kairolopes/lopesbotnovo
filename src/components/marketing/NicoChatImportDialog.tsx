@@ -322,13 +322,37 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                 </Label>
               </div>
 
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="importMessages"
+                  checked={importMessages}
+                  onCheckedChange={(checked) => setImportMessages(checked === true)}
+                  disabled={isImporting}
+                />
+                <Label htmlFor="importMessages" className="cursor-pointer">
+                  Importar histórico de mensagens
+                </Label>
+              </div>
+
+              {importMessages && (
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
+                  <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                    ⚠️ Importação de Mensagens
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Importar mensagens aumenta significativamente o tempo de processamento.
+                    Inclui <strong>textos, imagens, vídeos, áudios</strong> e outros anexos.
+                  </p>
+                </div>
+              )}
+
               {/* Info about batch processing */}
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-2">
                 <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
                   ℹ️ Importação em Lotes
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  A importação processa <strong>50 contatos por lote</strong> para evitar timeouts.
+                  A importação processa <strong>10 contatos por página</strong>.
                   Você pode pausar ou cancelar a qualquer momento.
                 </p>
               </div>
