@@ -201,7 +201,7 @@ export default function Configuracoes() {
               <div>
                 <p className="text-sm font-medium">Ativar assinatura</p>
                 <p className="text-xs text-muted-foreground">
-                  Adiciona sua identificação ao final das mensagens
+                  Adiciona sua identificação no <strong>início</strong> das mensagens
                 </p>
               </div>
               <Switch
@@ -211,29 +211,44 @@ export default function Configuracoes() {
             </div>
 
             {formData.signature_enabled && (
-              <div className="space-y-2">
-                <Label htmlFor="whatsapp_signature">Assinatura personalizada (opcional)</Label>
-                <Textarea
-                  id="whatsapp_signature"
-                  placeholder="Deixe vazio para usar seu nome automaticamente"
-                  value={formData.whatsapp_signature || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_signature: e.target.value || null }))}
-                  rows={2}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Se deixar vazio, será usado: <span className="font-medium">{displayName}</span>
-                </p>
+              <div className="space-y-3">
+                <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
+                  <p className="text-xs text-muted-foreground mb-1">Nome que o cliente verá:</p>
+                  <p className="text-base font-bold text-foreground">
+                    {formData.whatsapp_signature?.trim() || displayName || 'Seu nome'}
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="whatsapp_signature">Assinatura personalizada (opcional)</Label>
+                  <Textarea
+                    id="whatsapp_signature"
+                    placeholder={`Deixe vazio para usar: ${displayName}`}
+                    value={formData.whatsapp_signature || ''}
+                    onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_signature: e.target.value || null }))}
+                    rows={2}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {formData.whatsapp_signature?.trim() 
+                      ? `Usando assinatura personalizada: "${formData.whatsapp_signature.trim()}"`
+                      : `Usando nome automático: "${displayName}"`
+                    }
+                  </p>
+                </div>
               </div>
             )}
 
-            {/* Signature Preview */}
-            <div className="p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-900">
-              <Label className="text-xs text-muted-foreground">Prévia da mensagem para o paciente</Label>
-              <div className="mt-2 text-sm">
-                {formData.signature_enabled && (
-                  <p className="font-bold mb-2">*{signaturePreview}*</p>
-                )}
-                <p>Olá! Tudo bem?</p>
+            {/* Signature Preview - Simulates WhatsApp message */}
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Prévia: como o cliente verá sua mensagem</Label>
+              <div className="bg-[#e7ffdb] dark:bg-[#025c4c] rounded-lg p-3 max-w-xs ml-auto shadow-sm">
+                <div className="text-sm text-gray-800 dark:text-gray-100">
+                  {formData.signature_enabled && (
+                    <p className="font-bold mb-1">*{signaturePreview}*:</p>
+                  )}
+                  <p>Olá! Tudo bem? 😊</p>
+                </div>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400 text-right mt-1">14:32 ✓✓</p>
               </div>
             </div>
           </div>
