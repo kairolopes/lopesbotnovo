@@ -238,19 +238,49 @@ async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Prom
 }
 
 // Buscar mensagens de um subscriber - COM LOGGING DETALHADO PARA DIAGNÓSTICO
-async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<NicoChatMessage[]> {
+async function fetchSubscriberMessages(apiKey: string, userNs: string, userId?: string): Promise<NicoChatMessage[]> {
   console.log(`\n[MESSAGES] ========== INÍCIO BUSCA MENSAGENS ==========`)
   console.log(`[MESSAGES] user_ns: ${userNs}`)
+  console.log(`[MESSAGES] user_id (phone): ${userId || 'N/A'}`)
+  
+  // Extrair flow_id do user_ns (ex: "f198387u468047565" -> "198387")
+  const flowIdMatch = userNs.match(/^f(\d+)u/)
+  const flowId = flowIdMatch ? flowIdMatch[1] : null
+  console.log(`[MESSAGES] Extracted flow_id: ${flowId || 'N/A'}`)
+  
+  // Extrair subscriber_id do user_ns (ex: "f198387u468047565" -> "468047565")
+  const subscriberIdMatch = userNs.match(/u(\d+)$/)
+  const subscriberId = subscriberIdMatch ? subscriberIdMatch[1] : null
+  console.log(`[MESSAGES] Extracted subscriber_id: ${subscriberId || 'N/A'}`)
   
   // Lista de endpoints alternativos para testar
-  const endpointsToTest = [
-    `/api/subscriber/chat-messages?user_ns=${userNs}&page=1&per_page=100`,
-    `/api/subscriber/${userNs}/messages?page=1&per_page=100`,
-    `/api/messages?user_ns=${userNs}&page=1&per_page=100`,
-    `/api/chat/messages?subscriber_id=${userNs}&page=1&per_page=100`,
-    `/api/chat-messages?user_ns=${userNs}&page=1&per_page=100`,
-    `/api/subscriber/messages?user_ns=${userNs}&page=1&per_page=100`,
-  ]
+  const endpointsToTest: string[] = []
+  
+  // Endpoints com user_ns
+  endpointsToTest.push(`/api/subscriber/chat-messages?user_ns=${userNs}&page=1&per_page=100`)
+  
+  // Endpoints com flow_id + subscriber_id separados
+  if (flowId && subscriberId) {
+    endpointsToTest.push(`/api/flow/${flowId}/subscriber/${subscriberId}/messages?page=1&per_page=100`)
+    endpointsToTest.push(`/api/flow/${flowId}/messages?subscriber_id=${subscriberId}&page=1&per_page=100`)
+    endpointsToTest.push(`/api/bot/${flowId}/subscriber/${subscriberId}/messages?page=1&per_page=100`)
+  }
+  
+  // Endpoints com subscriber_id apenas
+  if (subscriberId) {
+    endpointsToTest.push(`/api/subscriber/${subscriberId}/messages?page=1&per_page=100`)
+    endpointsToTest.push(`/api/subscriber/${subscriberId}/chat-messages?page=1&per_page=100`)
+  }
+  
+  // Endpoints com user_id (telefone)
+  if (userId) {
+    endpointsToTest.push(`/api/subscriber/chat-messages?user_id=${userId}&page=1&per_page=100`)
+    endpointsToTest.push(`/api/messages?phone=${userId}&page=1&per_page=100`)
+  }
+  
+  // Outros endpoints
+  endpointsToTest.push(`/api/subscriber/${userNs}/messages?page=1&per_page=100`)
+  endpointsToTest.push(`/api/chat/messages?user_ns=${userNs}&page=1&per_page=100`)
   
   let workingEndpoint: string | null = null
   let firstPageData: any = null
@@ -286,7 +316,8 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<
             console.log(`[MESSAGES] Exemplo de mensagem: ${JSON.stringify(messages[0]).substring(0, 300)}`)
           }
           
-          workingEndpoint = endpoint.split('?')[0] // Base do endpoint sem query params
+          // Guardar o endpoint base (sem query params de paginação) para usar nas próximas páginas
+          workingEndpoint = endpoint.replace(/&?page=\d+/, '').replace(/&?per_page=\d+/, '').replace(/\?$/, '')
           firstPageData = data
           break // Encontrou endpoint válido
         } catch (parseError) {
@@ -295,9 +326,9 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<
       } else if (response.status === 404) {
         console.log(`[MESSAGES] ❌ 404 - Endpoint não existe`)
       } else if (response.status === 401) {
-        console.log(`[MESSAGES] ❌ 401 - Não autorizado (API key pode estar incorreta)`)
+        console.log(`[MESSAGES] ❌ 401 - Não autorizado`)
       } else if (response.status === 403) {
-        console.log(`[MESSAGES] ❌ 403 - Proibido (sem permissão)`)
+        console.log(`[MESSAGES] ❌ 403 - Proibido`)
       }
     } catch (fetchError) {
       console.log(`[MESSAGES] ❌ Erro de fetch: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`)
@@ -327,7 +358,7 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string): Promise<
   
   for (let page = 2; page <= lastPage && page <= 50; page++) {
     try {
-      const url = `https://app.nicochat.com.br${workingEndpoint}?user_ns=${userNs}&page=${page}&per_page=100`
+      const url = `https://app.nicochat.com.br${workingEndpoint}?page=${page}&per_page=100`
       console.log(`[MESSAGES] Buscando página ${page}/${lastPage}...`)
       
       const response = await fetch(url, {
@@ -783,7 +814,7 @@ Deno.serve(async (req) => {
               console.log(`${progress} [SKIP MSG] Flow ${subscriberFlowId} != ${flowId} (filtrado)`)
             } else {
               try {
-                const messages = await fetchSubscriberMessages(NICOCHAT_API_KEY, subscriberId)
+                const messages = await fetchSubscriberMessages(NICOCHAT_API_KEY, subscriberId, phone)
                 
                 if (messages.length > 0) {
                   const msgResult = await processMessages(supabase, conversationId, messages)
