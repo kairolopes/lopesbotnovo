@@ -68,6 +68,13 @@ import { AssistanceNotification } from '@/components/whatsapp/AssistanceNotifica
 import { PatientDataPanel } from '@/components/whatsapp/PatientDataPanel';
 import { StatusSelectorDialog } from '@/components/whatsapp/StatusSelectorDialog';
 import { ScheduleEvaluationDialog } from '@/components/whatsapp/ScheduleEvaluationDialog';
+import { 
+  WhatsAppFilters, 
+  filterConversations, 
+  getInteractionStatus,
+  type InteractionFilter, 
+  type TimeFilter 
+} from '@/components/whatsapp/WhatsAppFilters';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -326,6 +333,12 @@ export default function WhatsAppInbox() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   
+  // Filter states
+  const [interactionFilter, setInteractionFilter] = useState<InteractionFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<string[]>([]);
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -344,11 +357,23 @@ export default function WhatsAppInbox() {
   
   const activeFlows = flows?.filter(f => f.is_active) || [];
 
-  const filteredConversations = conversations?.filter(
-    (conv) =>
-      (conv.profile_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-      conv.phone.includes(searchQuery)
-  ) || [];
+  // Clear all filters
+  const clearFilters = () => {
+    setInteractionFilter('all');
+    setStatusFilter([]);
+    setSourceFilter([]);
+    setTimeFilter('all');
+  };
+
+  // Apply all filters including search
+  const filteredConversations = filterConversations(
+    conversations,
+    searchQuery,
+    interactionFilter,
+    statusFilter,
+    sourceFilter,
+    timeFilter
+  );
 
   // Select first conversation by default
   useEffect(() => {
@@ -692,8 +717,8 @@ export default function WhatsAppInbox() {
           "w-full sm:w-80 lg:w-96",
           !showConversations && "hidden sm:flex"
         )}>
-          {/* Search */}
-          <div className="p-3 sm:p-4 border-b border-border/60">
+          {/* Search and Filters */}
+          <div className="p-3 sm:p-4 border-b border-border/60 space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -703,6 +728,18 @@ export default function WhatsAppInbox() {
                 className="pl-9 h-10 bg-secondary/50 border-border/50 focus:bg-background"
               />
             </div>
+            <WhatsAppFilters
+              conversations={conversations}
+              interactionFilter={interactionFilter}
+              statusFilter={statusFilter}
+              sourceFilter={sourceFilter}
+              timeFilter={timeFilter}
+              onInteractionFilterChange={setInteractionFilter}
+              onStatusFilterChange={setStatusFilter}
+              onSourceFilterChange={setSourceFilter}
+              onTimeFilterChange={setTimeFilter}
+              onClearFilters={clearFilters}
+            />
           </div>
 
           {/* Conversation List */}
@@ -718,7 +755,11 @@ export default function WhatsAppInbox() {
                   <p className="text-sm">Nenhuma conversa</p>
                 </div>
               ) : (
-                filteredConversations.map((conv) => (
+                filteredConversations.map((conv) => {
+                  const interactionStatus = getInteractionStatus(conv);
+                  const isUrgent = interactionStatus === 'sem_resposta';
+                  
+                  return (
                   <motion.button
                     key={conv.id}
                     onClick={() => handleSelectConversation(conv)}
@@ -727,7 +768,9 @@ export default function WhatsAppInbox() {
                       "w-full p-3 rounded-xl text-left transition-all duration-200",
                       selectedConversation?.id === conv.id
                         ? "bg-primary/8 border border-primary/15"
-                        : "hover:bg-secondary/80 border border-transparent"
+                        : isUrgent
+                          ? "hover:bg-destructive/10 border-2 border-destructive/40 bg-destructive/5"
+                          : "hover:bg-secondary/80 border border-transparent"
                     )}
                   >
                     <div className="flex items-start gap-3">
@@ -812,7 +855,8 @@ export default function WhatsAppInbox() {
                       </div>
                     </div>
                   </motion.button>
-                ))
+                  );
+                })
               )}
             </div>
           </ScrollArea>
