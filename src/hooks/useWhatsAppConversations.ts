@@ -331,3 +331,50 @@ export function useExecuteFlow() {
     },
   });
 }
+
+export function useBulkArchiveConversations() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (conversationIds: string[]) => {
+      const { error } = await supabase
+        .from('whatsapp_conversations')
+        .update({ status: 'arquivado' as any })
+        .in('id', conversationIds);
+
+      if (error) throw error;
+      return conversationIds.length;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
+
+export function useBulkDeleteConversations() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (conversationIds: string[]) => {
+      // First delete messages
+      const { error: msgError } = await supabase
+        .from('whatsapp_messages')
+        .delete()
+        .in('conversation_id', conversationIds);
+
+      if (msgError) throw msgError;
+
+      // Then delete conversations
+      const { error } = await supabase
+        .from('whatsapp_conversations')
+        .delete()
+        .in('id', conversationIds);
+
+      if (error) throw error;
+      return conversationIds.length;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}

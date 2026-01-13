@@ -290,6 +290,36 @@ export function WhatsAppFilters({
             </Badge>
           )}
         </Button>
+
+        <Button
+          variant={interactionFilter === 'sem_mensagens' ? 'default' : 'outline'}
+          size="sm"
+          className={cn(
+            "h-7 text-xs gap-1.5 flex-shrink-0 whitespace-nowrap",
+            interactionFilter === 'sem_mensagens' 
+              ? "bg-muted hover:bg-muted/90 text-muted-foreground" 
+              : "border-muted-foreground/30 text-muted-foreground hover:bg-muted/50"
+          )}
+          onClick={() => onInteractionFilterChange(
+            interactionFilter === 'sem_mensagens' ? 'all' : 'sem_mensagens'
+          )}
+        >
+          <MessageSquareOff className="w-3 h-3" />
+          Sem mensagens
+          {counts.sem_mensagens > 0 && (
+            <Badge 
+              variant="secondary" 
+              className={cn(
+                "h-4 px-1 text-[10px] ml-0.5",
+                interactionFilter === 'sem_mensagens' 
+                  ? "bg-muted-foreground/20 text-muted-foreground" 
+                  : "bg-muted text-muted-foreground"
+              )}
+            >
+              {counts.sem_mensagens}
+            </Badge>
+          )}
+        </Button>
         
         {/* Advanced Filters Dropdown */}
         <DropdownMenu>

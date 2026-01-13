@@ -75,6 +75,7 @@ import {
   type InteractionFilter, 
   type TimeFilter 
 } from '@/components/whatsapp/WhatsAppFilters';
+import { BulkActionsPanel } from '@/components/whatsapp/BulkActionsPanel';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -740,6 +741,17 @@ export default function WhatsAppInbox() {
               onTimeFilterChange={setTimeFilter}
               onClearFilters={clearFilters}
             />
+            
+            {/* Bulk Actions Panel - show when specific filters are active */}
+            {(interactionFilter === 'sem_mensagens' || 
+              interactionFilter === 'sem_resposta' || 
+              interactionFilter === 'aguardando_cliente') && (
+              <BulkActionsPanel
+                conversations={filteredConversations}
+                filterType={interactionFilter}
+                onActionComplete={clearFilters}
+              />
+            )}
           </div>
 
           {/* Conversation List */}
