@@ -68,12 +68,12 @@ async function listBots(apiKey: string): Promise<any[]> {
   console.log('=== LISTANDO BOTS/FLOWS DISPONÍVEIS ===')
   
   const endpoints = [
-    '/api/bots',
-    '/api/flows',
-    '/api/workspaces',
-    '/api/channels',
-    '/api/agents',
-    '/api/me', // Info da conta atual
+    '/api/team-bot-users?page=1&per_page=1', // TODOS os usuários do workspace
+    '/api/subscribers?page=1&per_page=1',     // Usuários do bot específico
+    '/api/team-flows',     // Bots/flows do workspace
+    '/api/team-info',      // Info do workspace
+    '/api/me',             // Info da conta atual
+    '/api/flow/agents',    // Agentes disponíveis
   ]
   
   const results: any[] = []
@@ -103,12 +103,23 @@ async function listBots(apiKey: string): Promise<any[]> {
       
       if (response.ok) {
         const data = await response.json()
-        console.log(`[SUCESSO] ${endpoint}:`, JSON.stringify(data).substring(0, 500))
-        results.push({ endpoint, status: response.status, data })
+        console.log(`[SUCESSO] ${endpoint}:`, JSON.stringify(data).substring(0, 1000))
+        
+        // Mostrar meta.total se existir para facilitar diagnóstico
+        if (data.meta?.total) {
+          console.log(`[TOTAL] ${endpoint}: ${data.meta.total} registros`)
+        }
+        
+        results.push({ 
+          endpoint: endpoint.split('?')[0], 
+          status: response.status, 
+          total: data.meta?.total || (Array.isArray(data.data) ? data.data.length : 'N/A'),
+          data: data.meta || data
+        })
       } else {
         const text = await response.text()
         console.log(`[ERRO] ${endpoint}: ${text.substring(0, 200)}`)
-        results.push({ endpoint, status: response.status, error: text.substring(0, 200) })
+        results.push({ endpoint: endpoint.split('?')[0], status: response.status, error: text.substring(0, 200) })
       }
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : String(err)
@@ -128,6 +139,10 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
 
   console.log('=== INICIANDO BUSCA DE SUBSCRIBERS ===')
   console.log('[FILTROS] Opções recebidas:', JSON.stringify(options))
+  
+  // Usar /team-bot-users para buscar TODOS os contatos do workspace
+  // Em vez de /subscribers que só retorna contatos de um bot específico
+  const useTeamEndpoint = !options.agentId // Se não tiver agentId, usar endpoint do team
 
   while (hasMore) {
     console.log(`[PAGINAÇÃO] Buscando página ${page}...`)
@@ -159,27 +174,43 @@ async function fetchAllSubscribers(apiKey: string, options: FetchOptions = {}): 
       console.log(`[AVISO] Status '${options.status}' ignorado - valores válidos: ${VALID_STATUSES.join(', ')}`)
     }
     
-    const url = `https://app.nicochat.com.br/api/subscribers?${params.toString()}`
+    // Escolher endpoint: /team-bot-users (todos do workspace) ou /subscribers (do bot específico)
+    const endpoint = useTeamEndpoint ? 'team-bot-users' : 'subscribers'
+    const url = `https://app.nicochat.com.br/api/${endpoint}?${params.toString()}`
     console.log(`[REQUEST] URL: ${url}`)
     
-    // Testar também sem filtros para ver o total real (apenas na primeira página)
-    if (page === 1 && (options.agentId || options.channel || options.status)) {
-      console.log('[DEBUG] Verificando total SEM filtros...')
+    // Na primeira página, comparar totais dos dois endpoints para diagnóstico
+    if (page === 1) {
+      console.log('[DEBUG] Verificando totais nos dois endpoints...')
       try {
-        const noFilterResponse = await fetch(`https://app.nicochat.com.br/api/subscribers?page=1&per_page=1`, {
+        // Verificar /subscribers
+        const subscribersResponse = await fetch(`https://app.nicochat.com.br/api/subscribers?page=1&per_page=1`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Accept': 'application/json'
           }
         })
-        if (noFilterResponse.ok) {
-          const noFilterData = await noFilterResponse.json() as NicoChatApiResponse
-          console.log(`[DEBUG] TOTAL SEM FILTROS: ${noFilterData.meta?.total || 'N/A'}`)
+        if (subscribersResponse.ok) {
+          const subscribersData = await subscribersResponse.json() as NicoChatApiResponse
+          console.log(`[DEBUG] TOTAL em /subscribers: ${subscribersData.meta?.total || 'N/A'}`)
+        }
+        
+        // Verificar /team-bot-users
+        const teamResponse = await fetch(`https://app.nicochat.com.br/api/team-bot-users?page=1&per_page=1`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Accept': 'application/json'
+          }
+        })
+        if (teamResponse.ok) {
+          const teamData = await teamResponse.json() as NicoChatApiResponse
+          console.log(`[DEBUG] TOTAL em /team-bot-users: ${teamData.meta?.total || 'N/A'}`)
         }
       } catch (e) {
         const errMsg = e instanceof Error ? e.message : String(e)
-        console.log('[DEBUG] Erro ao buscar sem filtros:', errMsg)
+        console.log('[DEBUG] Erro ao comparar endpoints:', errMsg)
       }
     }
     
