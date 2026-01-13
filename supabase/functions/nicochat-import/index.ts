@@ -95,6 +95,42 @@ const MESSAGE_TYPE_MAP: Record<string, string> = {
   'list': 'text'
 };
 
+// Rate limiting helper - delay entre requests para evitar 429
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Retry com backoff exponencial
+async function fetchWithRetry(
+  url: string, 
+  options: RequestInit, 
+  maxRetries: number = 3,
+  baseDelay: number = 1000
+): Promise<Response> {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      
+      // Se receber 429, aguardar e tentar novamente
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('Retry-After');
+        const waitTime = retryAfter ? parseInt(retryAfter) * 1000 : baseDelay * Math.pow(2, attempt);
+        console.log(`[RATE LIMIT] 429 recebido, aguardando ${waitTime}ms antes de tentar novamente (tentativa ${attempt + 1}/${maxRetries})`);
+        await delay(waitTime);
+        continue;
+      }
+      
+      return response;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      console.log(`[FETCH ERROR] Tentativa ${attempt + 1}/${maxRetries}: ${lastError.message}`);
+      await delay(baseDelay * Math.pow(2, attempt));
+    }
+  }
+  
+  throw lastError || new Error('Falha após múltiplas tentativas');
+}
+
 // Função para listar bots/flows disponíveis
 async function listBots(apiKey: string): Promise<any[]> {
   console.log('=== LISTANDO BOTS/FLOWS DISPONÍVEIS ===')
@@ -181,14 +217,17 @@ async function fetchSubscribersBatch(apiKey: string, options: FetchOptions = {},
   const url = `https://app.nicochat.com.br/api/${endpoint}?${params.toString()}`
   console.log(`[BATCH] Usando endpoint: ${endpoint}`)
   
-  const response = await fetch(url, {
+  // Adicionar delay antes de cada request para evitar rate limiting
+  await delay(500);
+  
+  const response = await fetchWithRetry(url, {
     method: 'GET',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Accept': 'application/json',
       'Content-Type': 'application/json'
     }
-  })
+  }, 3, 2000);
 
   if (!response.ok) {
     const errorText = await response.text()
@@ -232,13 +271,15 @@ async function fetchTotalCount(apiKey: string, options: FetchOptions = {}): Prom
   const url = `https://app.nicochat.com.br/api/${endpoint}?${params.toString()}`
   console.log(`[COUNT] Usando endpoint: ${endpoint}`)
   
-  const response = await fetch(url, {
+  await delay(300);
+  
+  const response = await fetchWithRetry(url, {
     method: 'GET',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
       'Accept': 'application/json'
     }
-  })
+  }, 3, 2000)
 
   if (!response.ok) {
     throw new Error(`Erro ao contar contatos: ${response.status}`)
@@ -305,6 +346,9 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string, userId?: 
     console.log(`[MESSAGES] 🔍 Testando: ${testUrl}`)
     
     try {
+      // Delay entre cada tentativa de endpoint para evitar rate limiting
+      await delay(800);
+      
       const response = await fetch(testUrl, {
         method: 'GET',
         headers: {
@@ -375,13 +419,16 @@ async function fetchSubscriberMessages(apiKey: string, userNs: string, userId?: 
       const url = `https://app.nicochat.com.br${workingEndpoint}?page=${page}&per_page=100`
       console.log(`[MESSAGES] Buscando página ${page}/${lastPage}...`)
       
-      const response = await fetch(url, {
+      // Delay entre páginas de mensagens
+      await delay(600);
+      
+      const response = await fetchWithRetry(url, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Accept': 'application/json'
         }
-      })
+      }, 2, 1500)
       
       if (!response.ok) {
         console.log(`[MESSAGES] ⚠️ Erro na página ${page}: ${response.status}`)
