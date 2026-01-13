@@ -38,7 +38,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importMessages, setImportMessages] = useState(true);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [agentId, setAgentId] = useState('');
+  const [agentId, setAgentId] = useState('13771');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
   const [isDiscovering, setIsDiscovering] = useState(false);
@@ -341,15 +341,20 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="agentId" className="text-sm">Agent ID</Label>
+                    <Label htmlFor="agentId" className="text-sm font-medium">
+                      Agent ID / Grupo de Agentes
+                    </Label>
                     <Input
                       id="agentId"
-                      placeholder="Ex: 123456"
+                      placeholder="Ex: 13771"
                       value={agentId}
                       onChange={(e) => setAgentId(e.target.value)}
                       disabled={isImporting}
+                      className="font-mono"
                     />
-                    <p className="text-xs text-muted-foreground">ID do agente no NicoChat (se aplicável)</p>
+                    <p className="text-xs text-muted-foreground">
+                      ID do grupo de agentes no NicoChat. Veja em: Painel → Grupos de Agentes
+                    </p>
                   </div>
                   
                   <div className="space-y-2">
