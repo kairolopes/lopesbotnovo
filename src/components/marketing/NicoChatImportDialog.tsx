@@ -41,7 +41,9 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [agentId, setAgentId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
-  const { isImporting, progress, results, startImport, resetState } = useNicoChatImport();
+  const [isDiscovering, setIsDiscovering] = useState(false);
+  const [discoveryResults, setDiscoveryResults] = useState<any[] | null>(null);
+  const { isImporting, progress, results, startImport, resetState, discoverEndpoints } = useNicoChatImport();
 
   const handleImport = async () => {
     try {
@@ -54,6 +56,17 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
       });
     } catch {
       // Error is handled in the hook
+    }
+  };
+
+  const handleDiscover = async () => {
+    setIsDiscovering(true);
+    setDiscoveryResults(null);
+    try {
+      const endpoints = await discoverEndpoints();
+      setDiscoveryResults(endpoints);
+    } finally {
+      setIsDiscovering(false);
     }
   };
 
@@ -279,6 +292,53 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                     Use estes filtros se a API NicoChat não retorna todos os contatos.
                     Verifique no painel do NicoChat os valores corretos.
                   </p>
+                  
+                  {/* Botão de descoberta */}
+                  <div className="p-3 rounded-lg border border-dashed space-y-3">
+                    <p className="text-xs text-muted-foreground">
+                      Descubra quais endpoints/bots estão disponíveis na sua conta:
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={handleDiscover}
+                      disabled={isDiscovering || isImporting}
+                      className="w-full"
+                    >
+                      {isDiscovering ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Descobrindo...
+                        </>
+                      ) : (
+                        <>
+                          <Settings2 className="mr-2 h-4 w-4" />
+                          Descobrir Endpoints da API
+                        </>
+                      )}
+                    </Button>
+                    
+                    {discoveryResults && (
+                      <div className="mt-2 p-2 bg-muted rounded text-xs max-h-40 overflow-y-auto">
+                        <p className="font-semibold mb-1">Resultados:</p>
+                        {discoveryResults.map((result, idx) => (
+                          <div key={idx} className="mb-1">
+                            <span className="font-medium">{result.endpoint}:</span>{' '}
+                            {result.status ? (
+                              <span className={result.status === 200 ? 'text-green-600' : 'text-amber-600'}>
+                                Status {result.status}
+                              </span>
+                            ) : (
+                              <span className="text-destructive">{result.error}</span>
+                            )}
+                          </div>
+                        ))}
+                        <p className="mt-2 text-muted-foreground italic">
+                          Verifique os logs do backend para ver detalhes dos dados retornados.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="agentId" className="text-sm">Agent ID</Label>

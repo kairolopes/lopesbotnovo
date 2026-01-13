@@ -117,6 +117,35 @@ export function useNicoChatImport() {
     }
   };
 
+  const discoverEndpoints = async (): Promise<any[]> => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Você precisa estar autenticado');
+      }
+
+      const { data, error } = await supabase.functions.invoke('nicochat-import', {
+        body: {
+          action: 'discover'
+        }
+      });
+
+      if (error) throw new Error(error.message);
+      if (data.error) throw new Error(data.error);
+
+      return data.endpoints || [];
+    } catch (error) {
+      console.error('Error discovering endpoints:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro na descoberta',
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
+      });
+      return [];
+    }
+  };
+
   const startImport = async (options: ImportOptions) => {
     setIsImporting(true);
     setResults(null);
@@ -271,6 +300,7 @@ export function useNicoChatImport() {
     results,
     startImport,
     resetState,
-    fetchTotalCount
+    fetchTotalCount,
+    discoverEndpoints
   };
 }
