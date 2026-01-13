@@ -257,8 +257,7 @@ Deno.serve(async (req) => {
       workspaceId, 
       channel, 
       status,
-      batchOffset = 0,      // Offset para processamento em lotes
-      batchLimit = 50       // Quantidade por lote
+      batchPage = 1       // Número da página para processamento em lotes (API retorna 10 por página)
     } = options
 
     // Opções de filtro para a API NicoChat
@@ -268,7 +267,7 @@ Deno.serve(async (req) => {
     if (channel) fetchOptions.channel = channel
     if (status) fetchOptions.status = status
 
-    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, batchOffset, batchLimit })
+    console.log('[OPTIONS] Configurações:', { action, updateExisting, importMessages, batchPage })
 
     // Modo de descoberta de endpoints disponíveis
     if (action === 'discover') {
@@ -290,6 +289,9 @@ Deno.serve(async (req) => {
     }
 
     // === IMPORTAÇÃO EM LOTES ===
+    // A API NicoChat retorna sempre 10 contatos por página, ignorando per_page
+    const API_PAGE_SIZE = 10
+    
     const results = {
       patients: { created: 0, updated: 0, errors: 0, skipped: 0 },
       leads: { created: 0, updated: 0, errors: 0, skipped: 0 },
@@ -298,28 +300,28 @@ Deno.serve(async (req) => {
       totalContacts: 0,
       processedContacts: 0,
       skippedNoPhone: 0,
-      batchOffset: batchOffset,
-      batchLimit: batchLimit,
-      hasMore: false
+      batchPage: batchPage,
+      hasMore: false,
+      lastPage: 1
     }
-
-    // Calcular página baseado no offset
-    const page = Math.floor(batchOffset / batchLimit) + 1
     
-    console.log(`[BATCH] Processando lote - Offset: ${batchOffset}, Limit: ${batchLimit}, Página: ${page}`)
+    console.log(`[BATCH] Processando página ${batchPage}`)
     
-    // Buscar subscribers do lote atual
+    // Buscar subscribers da página atual (API retorna sempre 10 por página)
     const { subscribers, total, hasMore } = await fetchSubscribersBatch(
       NICOCHAT_API_KEY, 
       fetchOptions, 
-      page, 
-      batchLimit
+      batchPage, 
+      API_PAGE_SIZE
     )
     
     results.totalContacts = total
     results.hasMore = hasMore
+    results.lastPage = Math.ceil(total / API_PAGE_SIZE)
 
-    console.log(`[BATCH] Processando ${subscribers.length} contatos (${batchOffset + 1}-${batchOffset + subscribers.length} de ${total})`)
+    const startIndex = (batchPage - 1) * API_PAGE_SIZE + 1
+    const endIndex = startIndex + subscribers.length - 1
+    console.log(`[BATCH] Página ${batchPage}/${results.lastPage} - Processando ${subscribers.length} contatos (${startIndex}-${endIndex} de ${total})`)
 
     // Get first marketing column for new leads
     const { data: firstColumn } = await supabase
@@ -331,7 +333,7 @@ Deno.serve(async (req) => {
 
     for (let i = 0; i < subscribers.length; i++) {
       const subscriber = subscribers[i]
-      const globalIndex = batchOffset + i + 1
+      const globalIndex = (batchPage - 1) * API_PAGE_SIZE + i + 1
       const progress = `[${globalIndex}/${total}]`
       
       try {

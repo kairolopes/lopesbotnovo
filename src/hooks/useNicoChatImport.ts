@@ -21,8 +21,8 @@ export interface BatchResults {
   processedContacts: number;
   skippedNoPhone: number;
   hasMore: boolean;
-  batchOffset: number;
-  batchLimit: number;
+  batchPage: number;
+  lastPage: number;
 }
 
 export interface ImportResults {
@@ -50,7 +50,8 @@ export interface ImportProgress {
   message: string;
 }
 
-const BATCH_SIZE = 50;
+// A API NicoChat retorna sempre 10 contatos por página, ignorando per_page
+const API_PAGE_SIZE = 10;
 
 export function useNicoChatImport() {
   const [isImporting, setIsImporting] = useState(false);
@@ -129,14 +130,13 @@ export function useNicoChatImport() {
     }
   };
 
-  const importBatch = async (options: ImportOptions, offset: number): Promise<BatchResults> => {
+  const importBatch = async (options: ImportOptions, page: number): Promise<BatchResults> => {
     const { data, error } = await supabase.functions.invoke('nicochat-import', {
       body: {
         action: 'import',
         options: {
           ...options,
-          batchOffset: offset,
-          batchLimit: BATCH_SIZE
+          batchPage: page
         }
       }
     });
@@ -188,7 +188,7 @@ export function useNicoChatImport() {
         return null;
       }
 
-      const totalBatches = Math.ceil(totalContacts / BATCH_SIZE);
+      const totalBatches = Math.ceil(totalContacts / API_PAGE_SIZE);
       
       // Accumulated results
       const accumulatedResults: ImportResults = {
@@ -201,9 +201,8 @@ export function useNicoChatImport() {
         skippedNoPhone: 0
       };
 
-      // Step 2: Process batches
-      let currentBatch = 0;
-      let offset = 0;
+      // Step 2: Process pages (API returns 10 per page)
+      let currentPage = 1;
       let hasMore = true;
 
       while (hasMore && !cancelRef.current) {
@@ -217,22 +216,21 @@ export function useNicoChatImport() {
           break;
         }
 
-        currentBatch++;
-        const batchStart = offset + 1;
-        const batchEnd = Math.min(offset + BATCH_SIZE, totalContacts);
+        const startIndex = (currentPage - 1) * API_PAGE_SIZE + 1;
+        const endIndex = Math.min(currentPage * API_PAGE_SIZE, totalContacts);
 
         setProgress(prev => ({
           ...prev,
           status: 'importing',
           totalContacts,
-          currentBatch,
+          currentBatch: currentPage,
           totalBatches,
-          progressPercent: Math.round((currentBatch / totalBatches) * 100),
-          message: `Lote ${currentBatch}/${totalBatches} (${batchStart}-${batchEnd} de ${totalContacts})`
+          progressPercent: Math.round((currentPage / totalBatches) * 100),
+          message: `Página ${currentPage}/${totalBatches} (${startIndex}-${endIndex} de ${totalContacts})`
         }));
 
         // Import batch
-        const batchResults = await importBatch(options, offset);
+        const batchResults = await importBatch(options, currentPage);
         
         // Accumulate results
         accumulatedResults.patients.created += batchResults.patients.created;
@@ -266,9 +264,9 @@ export function useNicoChatImport() {
         }));
 
         hasMore = batchResults.hasMore;
-        offset += BATCH_SIZE;
+        currentPage++;
 
-        // Small delay between batches to avoid overwhelming the API
+        // Small delay between pages to avoid overwhelming the API
         if (hasMore) {
           await new Promise(resolve => setTimeout(resolve, 300));
         }

@@ -122,7 +122,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           <Progress value={progressPercent} className="h-2" />
           {totalContacts > 0 && (status === 'importing' || status === 'paused') && (
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Lote {currentBatch}/{totalBatches}</span>
+              <span>Página {currentBatch}/{totalBatches}</span>
               <span>{processedContacts}/{totalContacts} contatos</span>
             </div>
           )}
