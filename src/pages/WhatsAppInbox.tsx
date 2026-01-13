@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { motion } from 'framer-motion';
+import { supabase } from '@/integrations/supabase/client';
 import {
   Search,
   Phone,
@@ -29,6 +30,8 @@ import {
   Download,
   Video,
   MapPin,
+  X,
+  Mic,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -285,8 +288,12 @@ export default function WhatsAppInbox() {
   const [statusSelectorOpen, setStatusSelectorOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [fullscreenImageUrl, setFullscreenImageUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { conversations, isLoading: isLoadingConversations } = useWhatsAppConversations();
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
@@ -338,21 +345,100 @@ export default function WhatsAppInbox() {
   };
 
   const handleSendMessage = async () => {
-    if (!messageInput.trim() || !selectedConversation) return;
+    if ((!messageInput.trim() && !selectedFile) || !selectedConversation) return;
 
     const content = messageInput.trim();
     setMessageInput('');
+    
+    let mediaUrl: string | undefined;
+    let messageType = 'text';
+    
+    // Upload file if selected
+    if (selectedFile) {
+      setIsUploading(true);
+      try {
+        const fileExt = selectedFile.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const filePath = `${selectedConversation.id}/${fileName}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('whatsapp-media')
+          .upload(filePath, selectedFile);
+          
+        if (uploadError) throw uploadError;
+        
+        const { data: { publicUrl } } = supabase.storage
+          .from('whatsapp-media')
+          .getPublicUrl(filePath);
+          
+        mediaUrl = publicUrl;
+        
+        // Determine message type based on file type
+        if (selectedFile.type.startsWith('image/')) {
+          messageType = 'image';
+        } else if (selectedFile.type.startsWith('audio/')) {
+          messageType = 'audio';
+        } else if (selectedFile.type.startsWith('video/')) {
+          messageType = 'video';
+        } else {
+          messageType = 'document';
+        }
+      } catch (error) {
+        console.error('Upload error:', error);
+        toast.error('Erro ao fazer upload do arquivo');
+        setIsUploading(false);
+        return;
+      }
+      setIsUploading(false);
+      clearSelectedFile();
+    }
 
     try {
       await sendMessage.mutateAsync({
         conversationId: selectedConversation.id,
         phone: selectedConversation.phone,
-        content,
+        content: content || (mediaUrl ? '[Mídia]' : ''),
+        type: messageType,
+        mediaUrl,
       });
     } catch (error) {
       toast.error('Erro ao enviar mensagem');
       setMessageInput(content);
     }
+  };
+
+  const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Check file size (50MB limit)
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('Arquivo muito grande. Limite: 50MB');
+      return;
+    }
+    
+    setSelectedFile(file);
+    
+    // Create preview URL for images/videos
+    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+      const url = URL.createObjectURL(file);
+      setFilePreviewUrl(url);
+    } else {
+      setFilePreviewUrl(null);
+    }
+    
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+  
+  const clearSelectedFile = () => {
+    if (filePreviewUrl) {
+      URL.revokeObjectURL(filePreviewUrl);
+    }
+    setSelectedFile(null);
+    setFilePreviewUrl(null);
   };
 
   const handleToggleAI = async () => {
@@ -820,10 +906,61 @@ export default function WhatsAppInbox() {
 
               {/* Message Input */}
               <div className="p-3 sm:p-4 border-t border-border/60 bg-card">
+                {/* File Preview */}
+                {selectedFile && (
+                  <div className="max-w-3xl mx-auto mb-3">
+                    <div className="flex items-center gap-3 bg-secondary/50 rounded-lg p-3 border border-border/50">
+                      {/* Preview based on file type */}
+                      {filePreviewUrl && selectedFile.type.startsWith('image/') ? (
+                        <img 
+                          src={filePreviewUrl} 
+                          alt="Preview" 
+                          className="w-16 h-16 rounded-lg object-cover"
+                        />
+                      ) : selectedFile.type.startsWith('video/') ? (
+                        <div className="w-16 h-16 rounded-lg bg-secondary flex items-center justify-center">
+                          <Video className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                      ) : selectedFile.type.startsWith('audio/') ? (
+                        <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center">
+                          <Mic className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center">
+                          <FileText className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{selectedFile.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        onClick={clearSelectedFile}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
                 <div className="flex items-end gap-2 max-w-3xl mx-auto">
+                  {/* Hidden file input */}
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileSelect}
+                    accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
+                    className="hidden"
+                  />
+                  
                   <div className="flex-1 relative">
                     <Textarea
-                      placeholder="Digite uma mensagem..."
+                      placeholder={selectedFile ? "Adicione uma legenda..." : "Digite uma mensagem..."}
                       value={messageInput}
                       onChange={(e) => setMessageInput(e.target.value)}
                       onKeyDown={handleKeyDown}
@@ -834,7 +971,12 @@ export default function WhatsAppInbox() {
                       <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
                         <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 sm:h-8 sm:w-8"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
                         <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                       </Button>
                     </div>
@@ -843,9 +985,9 @@ export default function WhatsAppInbox() {
                     size="icon" 
                     className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
                     onClick={handleSendMessage}
-                    disabled={!messageInput.trim() || sendMessage.isPending}
+                    disabled={(!messageInput.trim() && !selectedFile) || sendMessage.isPending || isUploading}
                   >
-                    {sendMessage.isPending ? (
+                    {sendMessage.isPending || isUploading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
                       <Send className="w-4 h-4 sm:w-5 sm:h-5" />
