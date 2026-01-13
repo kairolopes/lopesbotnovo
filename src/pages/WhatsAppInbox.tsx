@@ -37,6 +37,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -75,7 +76,7 @@ import {
   type InteractionFilter, 
   type TimeFilter 
 } from '@/components/whatsapp/WhatsAppFilters';
-import { BulkActionsPanel } from '@/components/whatsapp/BulkActionsPanel';
+import { BulkActionsPanel, useConversationSelection } from '@/components/whatsapp/BulkActionsPanel';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -340,6 +341,10 @@ export default function WhatsAppInbox() {
   const [sourceFilter, setSourceFilter] = useState<string[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   
+  // Selection state for bulk actions
+  const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(new Set());
+  const [selectionModeActive, setSelectionModeActive] = useState(false);
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -364,7 +369,26 @@ export default function WhatsAppInbox() {
     setStatusFilter([]);
     setSourceFilter([]);
     setTimeFilter('all');
+    setSelectedConversationIds(new Set());
+    setSelectionModeActive(false);
   };
+
+  // Toggle conversation selection
+  const toggleConversationSelection = (id: string) => {
+    const newSet = new Set(selectedConversationIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedConversationIds(newSet);
+  };
+
+  // Check if selection mode is active based on filter
+  const isSelectionModeAvailable = 
+    interactionFilter === 'sem_mensagens' || 
+    interactionFilter === 'sem_resposta' || 
+    interactionFilter === 'aguardando_cliente';
 
   // Apply all filters including search
   const filteredConversations = filterConversations(
@@ -743,13 +767,13 @@ export default function WhatsAppInbox() {
             />
             
             {/* Bulk Actions Panel - show when specific filters are active */}
-            {(interactionFilter === 'sem_mensagens' || 
-              interactionFilter === 'sem_resposta' || 
-              interactionFilter === 'aguardando_cliente') && (
+            {isSelectionModeAvailable && (
               <BulkActionsPanel
                 conversations={filteredConversations}
                 filterType={interactionFilter}
                 onActionComplete={clearFilters}
+                selectedIds={selectedConversationIds}
+                onSelectionChange={setSelectedConversationIds}
               />
             )}
           </div>
@@ -770,103 +794,134 @@ export default function WhatsAppInbox() {
                 filteredConversations.map((conv) => {
                   const interactionStatus = getInteractionStatus(conv);
                   const isUrgent = interactionStatus === 'sem_resposta';
+                  const isSelected = selectedConversationIds.has(conv.id);
                   
                   return (
-                  <motion.button
+                  <motion.div
                     key={conv.id}
-                    onClick={() => handleSelectConversation(conv)}
                     whileTap={{ scale: 0.98 }}
                     className={cn(
-                      "w-full p-3 rounded-xl text-left transition-all duration-200",
+                      "w-full p-3 rounded-xl text-left transition-all duration-200 relative",
                       selectedConversation?.id === conv.id
                         ? "bg-primary/8 border border-primary/15"
-                        : isUrgent
-                          ? "hover:bg-destructive/10 border-2 border-destructive/40 bg-destructive/5"
-                          : "hover:bg-secondary/80 border border-transparent"
+                        : isSelected
+                          ? "bg-primary/10 border border-primary/30"
+                          : isUrgent
+                            ? "hover:bg-destructive/10 border-2 border-destructive/40 bg-destructive/5"
+                            : "hover:bg-secondary/80 border border-transparent"
                     )}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="relative flex-shrink-0">
-                        {conv.profile_photo_url ? (
-                          <img 
-                            src={conv.profile_photo_url} 
-                            alt={conv.profile_name || ''} 
-                            className="w-11 h-11 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
-                            <span className="text-sm font-semibold text-primary">
-                              {getInitials(conv.profile_name || conv.patient?.full_name)}
-                            </span>
-                          </div>
-                        )}
-                        {conv.ai_enabled && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
-                            <Bot className="w-2.5 h-2.5 text-success-foreground" />
-                          </div>
-                        )}
+                    {/* Checkbox for selection mode */}
+                    {isSelectionModeAvailable && selectedConversationIds.size > 0 && (
+                      <div 
+                        className="absolute left-1 top-1/2 -translate-y-1/2 z-10"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleConversationSelection(conv.id);
+                        }}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          className="h-4 w-4 border-muted-foreground/50"
+                        />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="font-medium text-sm text-foreground truncate">
-                            {conv.profile_name || conv.patient?.full_name || conv.phone}
-                          </span>
-                          <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
-                            {formatTime(conv.last_message_at)}
-                          </span>
-                        </div>
-                        {/* Last message preview */}
-                        <p className="text-sm text-muted-foreground truncate">
-                          {conv.last_message ? (
-                            <>
-                              {conv.last_message.direction === 'outbound' && (
-                                <span className="text-primary">Você: </span>
-                              )}
-                              {conv.last_message.message_type === 'text' 
-                                ? conv.last_message.content 
-                                : conv.last_message.message_type === 'image' 
-                                  ? '📷 Imagem'
-                                  : conv.last_message.message_type === 'audio'
-                                    ? '🎵 Áudio'
-                                    : conv.last_message.message_type === 'video'
-                                      ? '🎬 Vídeo'
-                                      : conv.last_message.message_type === 'document'
-                                        ? '📄 Documento'
-                                        : 'Mídia'}
-                            </>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (isSelectionModeAvailable && selectedConversationIds.size > 0) {
+                          toggleConversationSelection(conv.id);
+                        } else {
+                          handleSelectConversation(conv);
+                        }
+                      }}
+                      className="w-full text-left"
+                    >
+                      <div className={cn(
+                        "flex items-start gap-3",
+                        isSelectionModeAvailable && selectedConversationIds.size > 0 && "pl-5"
+                      )}>
+                        <div className="relative flex-shrink-0">
+                          {conv.profile_photo_url ? (
+                            <img 
+                              src={conv.profile_photo_url} 
+                              alt={conv.profile_name || ''} 
+                              className="w-11 h-11 rounded-full object-cover"
+                            />
                           ) : (
-                            conv.phone
+                            <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
+                              <span className="text-sm font-semibold text-primary">
+                                {getInitials(conv.profile_name || conv.patient?.full_name)}
+                              </span>
+                            </div>
                           )}
-                        </p>
-                        <div className="flex items-center justify-between mt-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {/* Origin Badge */}
-                            {(conv.tracking_link?.source || conv.lead_source) && (
-                              <Badge 
-                                variant="outline" 
-                                className={cn(
-                                  "text-xs font-medium gap-1 py-0",
-                                  sourceColors[conv.tracking_link?.source || conv.lead_source || 'outro']
-                                )}
-                              >
-                                <span>{sourceIcons[conv.tracking_link?.source || conv.lead_source || 'outro']}</span>
-                                {sourceLabels[conv.tracking_link?.source || conv.lead_source || 'outro']}
-                              </Badge>
-                            )}
-                            {/* Status Badge */}
-                            <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
-                              {statusLabels[conv.status || 'novo']}
-                            </Badge>
-                          </div>
-                          {(conv.unread_count || 0) > 0 && (
-                            <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
-                              {conv.unread_count}
-                            </span>
+                          {conv.ai_enabled && (
+                            <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
+                              <Bot className="w-2.5 h-2.5 text-success-foreground" />
+                            </div>
                           )}
                         </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between mb-0.5">
+                            <span className="font-medium text-sm text-foreground truncate">
+                              {conv.profile_name || conv.patient?.full_name || conv.phone}
+                            </span>
+                            <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
+                              {formatTime(conv.last_message_at)}
+                            </span>
+                          </div>
+                          {/* Last message preview */}
+                          <p className="text-sm text-muted-foreground truncate">
+                            {conv.last_message ? (
+                              <>
+                                {conv.last_message.direction === 'outbound' && (
+                                  <span className="text-primary">Você: </span>
+                                )}
+                                {conv.last_message.message_type === 'text' 
+                                  ? conv.last_message.content 
+                                  : conv.last_message.message_type === 'image' 
+                                    ? '📷 Imagem'
+                                    : conv.last_message.message_type === 'audio'
+                                      ? '🎵 Áudio'
+                                      : conv.last_message.message_type === 'video'
+                                        ? '🎬 Vídeo'
+                                        : conv.last_message.message_type === 'document'
+                                          ? '📄 Documento'
+                                          : 'Mídia'}
+                              </>
+                            ) : (
+                              conv.phone
+                            )}
+                          </p>
+                          <div className="flex items-center justify-between mt-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {/* Origin Badge */}
+                              {(conv.tracking_link?.source || conv.lead_source) && (
+                                <Badge 
+                                  variant="outline" 
+                                  className={cn(
+                                    "text-xs font-medium gap-1 py-0",
+                                    sourceColors[conv.tracking_link?.source || conv.lead_source || 'outro']
+                                  )}
+                                >
+                                  <span>{sourceIcons[conv.tracking_link?.source || conv.lead_source || 'outro']}</span>
+                                  {sourceLabels[conv.tracking_link?.source || conv.lead_source || 'outro']}
+                                </Badge>
+                              )}
+                              {/* Status Badge */}
+                              <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
+                                {statusLabels[conv.status || 'novo']}
+                              </Badge>
+                            </div>
+                            {(conv.unread_count || 0) > 0 && (
+                              <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
+                                {conv.unread_count}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </motion.button>
+                    </button>
+                  </motion.div>
                   );
                 })
               )}
