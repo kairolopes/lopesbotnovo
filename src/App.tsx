@@ -18,6 +18,7 @@ import Configuracoes from "./pages/Configuracoes";
 import Usuarios from "./pages/Usuarios";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import TrackingRedirect from "./pages/TrackingRedirect";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<Auth />} />
+          <Route path="/t/:code" element={<TrackingRedirect />} />
           <Route element={
             <ProtectedRoute>
               <AppLayout />

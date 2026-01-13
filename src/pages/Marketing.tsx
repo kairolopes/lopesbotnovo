@@ -18,6 +18,7 @@ import {
   Activity,
   Download,
   MessagesSquare,
+  Link,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,7 @@ import { MarketingKanbanBoard } from '@/components/marketing/MarketingKanbanBoar
 import { MarketingCardDetailDialog } from '@/components/marketing/MarketingCardDetailDialog';
 import { NicoChatImportDialog } from '@/components/marketing/NicoChatImportDialog';
 import { ConversationAnalysisTab } from '@/components/marketing/ConversationAnalysisTab';
+import { TrackingLinksPanel } from '@/components/marketing/TrackingLinksPanel';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -205,7 +207,7 @@ export default function Marketing() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full sm:w-auto grid-cols-4 sm:inline-grid">
+        <TabsList className="grid w-full sm:w-auto grid-cols-5 sm:inline-grid">
           <TabsTrigger value="overview" className="gap-2">
             <BarChart3 className="w-4 h-4" />
             <span className="hidden sm:inline">Visão Geral</span>
@@ -213,6 +215,10 @@ export default function Marketing() {
           <TabsTrigger value="kanban" className="gap-2">
             <Target className="w-4 h-4" />
             <span className="hidden sm:inline">Pipeline</span>
+          </TabsTrigger>
+          <TabsTrigger value="tracking" className="gap-2">
+            <Link className="w-4 h-4" />
+            <span className="hidden sm:inline">Tracking Links</span>
           </TabsTrigger>
           <TabsTrigger value="conversas" className="gap-2">
             <MessagesSquare className="w-4 h-4" />
@@ -313,6 +319,11 @@ export default function Marketing() {
           open={isDetailOpen}
           onOpenChange={setIsDetailOpen}
         />
+
+        {/* Tracking Links Tab */}
+        <TabsContent value="tracking" className="mt-6">
+          <TrackingLinksPanel />
+        </TabsContent>
 
         {/* Conversation Analysis Tab */}
         <TabsContent value="conversas" className="mt-6">

@@ -102,6 +102,40 @@ serve(async (req) => {
     // Use photo or senderPhoto for profile picture
     const profilePhoto = photo || senderPhoto || null;
 
+    // Check for tracking link reference in message
+    let trackingLinkId: string | null = null;
+    let leadSource: string | null = null;
+    let trackingLink: any = null;
+    
+    const refMatch = messageContent.match(/\[REF:([A-Z0-9]+)\]/i);
+    if (refMatch) {
+      const trackingCode = refMatch[1].toUpperCase();
+      console.log('Found tracking reference:', trackingCode);
+      
+      const { data: foundLink } = await supabase
+        .from('tracking_links')
+        .select('*')
+        .eq('code', trackingCode)
+        .eq('is_active', true)
+        .single();
+      
+      if (foundLink) {
+        trackingLink = foundLink;
+        trackingLinkId = foundLink.id;
+        leadSource = foundLink.source;
+        console.log('Matched tracking link:', foundLink.name, 'Source:', leadSource);
+        
+        // Increment leads_generated for this tracking link
+        await supabase
+          .from('tracking_links')
+          .update({ leads_generated: (foundLink.leads_generated || 0) + 1 })
+          .eq('id', foundLink.id);
+      }
+      
+      // Remove the REF tag from the message content for cleaner display
+      messageContent = messageContent.replace(/\s*\[REF:[A-Z0-9]+\]\s*/gi, '').trim();
+    }
+
     // Find or create conversation
     let { data: conversation, error: convError } = await supabase
       .from('whatsapp_conversations')
@@ -121,6 +155,8 @@ serve(async (req) => {
           ai_enabled: true,
           unread_count: 1,
           last_message_at: new Date().toISOString(),
+          tracking_link_id: trackingLinkId,
+          lead_source: leadSource,
         })
         .select()
         .single();
@@ -130,19 +166,69 @@ serve(async (req) => {
         throw createError;
       }
       conversation = newConv;
-      console.log('Created new conversation:', conversation.id);
+      console.log('Created new conversation:', conversation.id, 'with tracking:', trackingLinkId);
+      
+      // If we have a tracking link, update or create marketing lead
+      if (trackingLink) {
+        // Check if there's an existing marketing lead for this conversation
+        const { data: existingLead } = await supabase
+          .from('marketing_leads')
+          .select('id')
+          .eq('conversation_id', conversation.id)
+          .single();
+        
+        if (!existingLead) {
+          // Create new marketing lead with tracking data
+          await supabase
+            .from('marketing_leads')
+            .insert({
+              conversation_id: conversation.id,
+              source: trackingLink.source,
+              utm_source: trackingLink.utm_source,
+              utm_medium: trackingLink.utm_medium,
+              utm_campaign: trackingLink.utm_campaign,
+              procedure_interest_id: trackingLink.procedure_id,
+              campaign_name: trackingLink.name,
+              status: 'novo',
+            });
+          console.log('Created marketing lead from tracking link');
+        }
+      }
     } else if (convError) {
       throw convError;
     } else {
       // Update existing conversation
+      const updateData: any = {
+        profile_name: senderName || conversation.profile_name,
+        profile_photo_url: senderPhoto || conversation.profile_photo_url,
+        unread_count: (conversation.unread_count || 0) + 1,
+        last_message_at: new Date().toISOString(),
+      };
+      
+      // Only set tracking data if not already set
+      if (trackingLinkId && !conversation.tracking_link_id) {
+        updateData.tracking_link_id = trackingLinkId;
+        updateData.lead_source = leadSource;
+        
+        // Update marketing lead if exists
+        if (trackingLink) {
+          await supabase
+            .from('marketing_leads')
+            .update({
+              source: trackingLink.source,
+              utm_source: trackingLink.utm_source,
+              utm_medium: trackingLink.utm_medium,
+              utm_campaign: trackingLink.utm_campaign,
+              procedure_interest_id: trackingLink.procedure_id,
+              campaign_name: trackingLink.name,
+            })
+            .eq('conversation_id', conversation.id);
+        }
+      }
+      
       const { error: updateError } = await supabase
         .from('whatsapp_conversations')
-        .update({
-          profile_name: senderName || conversation.profile_name,
-          profile_photo_url: senderPhoto || conversation.profile_photo_url,
-          unread_count: (conversation.unread_count || 0) + 1,
-          last_message_at: new Date().toISOString(),
-        })
+        .update(updateData)
         .eq('id', conversation.id);
 
       if (updateError) {
