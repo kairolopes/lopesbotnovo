@@ -7,7 +7,6 @@ import {
   DollarSign,
   Clock,
   UserPlus,
-  Activity,
   ArrowUpRight,
   ArrowDownRight,
   Loader2,
@@ -18,6 +17,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useDashboardKPIs, useRecentLeads, useTodayAppointments, useFunnelData, useQuickStats } from '@/hooks/useDashboard';
 import { useAuth } from '@/hooks/useAuth';
+import { AnimatedKPICard } from '@/components/dashboard/AnimatedKPICard';
+import { useAnimatedCounter } from '@/hooks/useAnimatedCounter';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -50,6 +51,54 @@ const appointmentTypeColors: Record<string, { bg: string; text: string; border: 
   'Revisão': { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
 };
 
+// Animated stat component for quick stats
+function AnimatedStat({ 
+  label, 
+  value, 
+  icon: Icon, 
+  color, 
+  bgColor,
+  format = 'number',
+  delay = 0
+}: { 
+  label: string; 
+  value: number | string; 
+  icon: React.ElementType; 
+  color: string; 
+  bgColor: string;
+  format?: 'number' | 'currency' | 'percentage' | 'text';
+  delay?: number;
+}) {
+  const numericValue = typeof value === 'number' ? value : 0;
+  const { count } = useAnimatedCounter(
+    format === 'percentage' ? numericValue : (format === 'currency' ? numericValue : numericValue), 
+    { duration: 1200, delay: delay * 100 + 500 }
+  );
+
+  const displayValue = () => {
+    if (format === 'text' || typeof value === 'string') return value;
+    if (format === 'currency') return formatCurrency(count);
+    if (format === 'percentage') return `${count}%`;
+    return count;
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: delay * 0.1 + 0.5 }}
+      whileHover={{ y: -2 }}
+      className="bg-card rounded-2xl border border-border/50 p-5 text-center hover:shadow-md transition-all"
+    >
+      <div className={cn("w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center", bgColor)}>
+        <Icon className={cn("w-6 h-6", color)} />
+      </div>
+      <p className="text-xl font-display font-bold text-foreground tabular-nums">{displayValue()}</p>
+      <p className="text-xs text-muted-foreground mt-1">{label}</p>
+    </motion.div>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { data: kpis, isLoading: kpisLoading } = useDashboardKPIs();
@@ -65,49 +114,53 @@ export default function Dashboard() {
       title: 'Novos Leads',
       value: kpis?.leads.value || 0,
       change: kpis?.leads.change || '0%',
-      trend: kpis?.leads.trend || 'up',
+      trend: (kpis?.leads.trend || 'up') as 'up' | 'down',
       icon: UserPlus,
       gradient: 'from-info/20 to-info/5',
       iconBg: 'bg-info',
       glowColor: 'shadow-info/20',
+      format: 'number' as const,
     },
     {
       title: 'Avaliações',
       value: kpis?.evaluations.value || 0,
       change: kpis?.evaluations.change || '0%',
-      trend: kpis?.evaluations.trend || 'up',
+      trend: (kpis?.evaluations.trend || 'up') as 'up' | 'down',
       icon: Calendar,
       gradient: 'from-success/20 to-success/5',
       iconBg: 'bg-success',
       glowColor: 'shadow-success/20',
+      format: 'number' as const,
     },
     {
       title: 'Conversão',
-      value: `${kpis?.conversionRate.value || 0}%`,
+      value: kpis?.conversionRate.value || 0,
       change: kpis?.conversionRate.change || '0%',
-      trend: kpis?.conversionRate.trend || 'up',
+      trend: (kpis?.conversionRate.trend || 'up') as 'up' | 'down',
       icon: Target,
       gradient: 'from-accent/20 to-accent/5',
       iconBg: 'bg-accent',
       glowColor: 'shadow-accent/20',
+      format: 'percentage' as const,
     },
     {
       title: 'Faturamento',
-      value: formatCurrency(kpis?.revenue.value || 0),
+      value: kpis?.revenue.value || 0,
       change: kpis?.revenue.change || '0%',
-      trend: kpis?.revenue.trend || 'up',
+      trend: (kpis?.revenue.trend || 'up') as 'up' | 'down',
       icon: DollarSign,
       gradient: 'from-primary/20 to-primary/5',
       iconBg: 'bg-primary',
       glowColor: 'shadow-primary/20',
+      format: 'currency' as const,
     },
   ];
 
   const quickStatsItems = [
-    { label: 'Tempo Resposta', value: quickStats?.avgResponseTime || '—', icon: MessageCircle, color: 'text-success', bgColor: 'bg-success/10' },
-    { label: 'Pacientes Ativos', value: quickStats?.activePatients || 0, icon: Users, color: 'text-info', bgColor: 'bg-info/10' },
-    { label: 'Comparecimento', value: `${quickStats?.attendanceRate || 0}%`, icon: Calendar, color: 'text-accent', bgColor: 'bg-accent/10' },
-    { label: 'Ticket Médio', value: formatCurrency(quickStats?.avgTicket || 0), icon: TrendingUp, color: 'text-warning', bgColor: 'bg-warning/10' },
+    { label: 'Tempo Resposta', value: quickStats?.avgResponseTime || '—', icon: MessageCircle, color: 'text-success', bgColor: 'bg-success/10', format: 'text' as const },
+    { label: 'Pacientes Ativos', value: quickStats?.activePatients || 0, icon: Users, color: 'text-info', bgColor: 'bg-info/10', format: 'number' as const },
+    { label: 'Comparecimento', value: quickStats?.attendanceRate || 0, icon: Calendar, color: 'text-accent', bgColor: 'bg-accent/10', format: 'percentage' as const },
+    { label: 'Ticket Médio', value: quickStats?.avgTicket || 0, icon: TrendingUp, color: 'text-warning', bgColor: 'bg-warning/10', format: 'currency' as const },
   ];
 
   const isLoading = kpisLoading || leadsLoading || appointmentsLoading || funnelLoading || statsLoading;
@@ -160,48 +213,24 @@ export default function Dashboard() {
         </div>
       </motion.div>
 
-      {/* KPI Cards */}
-      <motion.div 
-        variants={itemVariants}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-      >
-        {kpiItems.map((kpi) => (
-          <motion.div
+      {/* KPI Cards with Animation */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpiItems.map((kpi, index) => (
+          <AnimatedKPICard
             key={kpi.title}
-            variants={itemVariants}
-            whileHover={{ y: -4, transition: { duration: 0.2 } }}
-            className={cn(
-              "relative overflow-hidden rounded-2xl p-5 border border-border/50 bg-gradient-to-br",
-              kpi.gradient,
-              "hover:shadow-lg transition-all duration-300",
-              kpi.glowColor
-            )}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className={cn("p-3 rounded-xl text-white shadow-lg", kpi.iconBg, kpi.glowColor)}>
-                <kpi.icon className="w-5 h-5" />
-              </div>
-              <div className={cn(
-                "flex items-center gap-1 text-sm font-semibold px-2 py-1 rounded-full",
-                kpi.trend === 'up' 
-                  ? 'bg-success/10 text-success' 
-                  : 'bg-destructive/10 text-destructive'
-              )}>
-                {kpi.trend === 'up' ? (
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                ) : (
-                  <ArrowDownRight className="w-3.5 h-3.5" />
-                )}
-                {kpi.change}
-              </div>
-            </div>
-            <p className="text-3xl font-display font-bold text-foreground mb-1">
-              {kpi.value}
-            </p>
-            <p className="text-sm text-muted-foreground">{kpi.title}</p>
-          </motion.div>
+            title={kpi.title}
+            value={kpi.value}
+            change={kpi.change}
+            trend={kpi.trend}
+            icon={kpi.icon}
+            gradient={kpi.gradient}
+            iconBg={kpi.iconBg}
+            glowColor={kpi.glowColor}
+            format={kpi.format}
+            delay={index}
+          />
         ))}
-      </motion.div>
+      </div>
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -371,7 +400,7 @@ export default function Dashboard() {
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${percentage}%` }}
-                        transition={{ duration: 0.8, delay: index * 0.1, ease: 'easeOut' }}
+                        transition={{ duration: 0.8, delay: index * 0.1 }}
                         className={cn("h-full rounded-full", item.color || 'bg-primary')}
                       />
                     </div>
@@ -392,25 +421,21 @@ export default function Dashboard() {
         </motion.div>
       </div>
 
-      {/* Quick Stats */}
-      <motion.div 
-        variants={itemVariants}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
-      >
-        {quickStatsItems.map((stat) => (
-          <motion.div
+      {/* Quick Stats with Animation */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {quickStatsItems.map((stat, index) => (
+          <AnimatedStat
             key={stat.label}
-            whileHover={{ y: -2 }}
-            className="bg-card rounded-2xl border border-border/50 p-5 text-center hover:shadow-md transition-all"
-          >
-            <div className={cn("w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center", stat.bgColor)}>
-              <stat.icon className={cn("w-6 h-6", stat.color)} />
-            </div>
-            <p className="text-xl font-display font-bold text-foreground">{stat.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-          </motion.div>
+            label={stat.label}
+            value={stat.value}
+            icon={stat.icon}
+            color={stat.color}
+            bgColor={stat.bgColor}
+            format={stat.format}
+            delay={index}
+          />
         ))}
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
