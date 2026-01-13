@@ -10,6 +10,7 @@ export interface ImportOptions {
   workspaceId?: string;
   channel?: string;
   status?: string;
+  flowId?: string; // Flow ID para filtrar importação de mensagens (ex: "198387")
 }
 
 export interface BatchResults {
