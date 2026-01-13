@@ -113,6 +113,37 @@ const roleLabels: Record<string, string> = {
   'leitura': 'Leitura',
 };
 
+// Lead source styling for origin badges
+const sourceColors: Record<string, string> = {
+  'instagram': 'bg-pink-500/10 text-pink-600 border-pink-300',
+  'facebook': 'bg-blue-600/10 text-blue-600 border-blue-300',
+  'google': 'bg-red-500/10 text-red-600 border-red-300',
+  'tiktok': 'bg-gray-900/10 text-gray-900 border-gray-400',
+  'indicacao': 'bg-green-500/10 text-green-600 border-green-300',
+  'site': 'bg-purple-500/10 text-purple-600 border-purple-300',
+  'outro': 'bg-muted text-muted-foreground border-border',
+};
+
+const sourceLabels: Record<string, string> = {
+  'instagram': 'Instagram',
+  'facebook': 'Facebook',
+  'google': 'Google',
+  'tiktok': 'TikTok',
+  'indicacao': 'Indicação',
+  'site': 'Site',
+  'outro': 'Outro',
+};
+
+const sourceIcons: Record<string, string> = {
+  'instagram': '📸',
+  'facebook': '👍',
+  'google': '🔍',
+  'tiktok': '🎵',
+  'indicacao': '🤝',
+  'site': '🌐',
+  'outro': '📌',
+};
+
 function getInitials(name: string | null): string {
   if (!name) return '?';
   return name
@@ -753,9 +784,25 @@ export default function WhatsAppInbox() {
                           )}
                         </p>
                         <div className="flex items-center justify-between mt-2">
-                          <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
-                            {statusLabels[conv.status || 'novo']}
-                          </Badge>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {/* Origin Badge */}
+                            {(conv.tracking_link?.source || conv.lead_source) && (
+                              <Badge 
+                                variant="outline" 
+                                className={cn(
+                                  "text-xs font-medium gap-1 py-0",
+                                  sourceColors[conv.tracking_link?.source || conv.lead_source || 'outro']
+                                )}
+                              >
+                                <span>{sourceIcons[conv.tracking_link?.source || conv.lead_source || 'outro']}</span>
+                                {sourceLabels[conv.tracking_link?.source || conv.lead_source || 'outro']}
+                              </Badge>
+                            )}
+                            {/* Status Badge */}
+                            <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
+                              {statusLabels[conv.status || 'novo']}
+                            </Badge>
+                          </div>
                           {(conv.unread_count || 0) > 0 && (
                             <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
                               {conv.unread_count}
@@ -827,9 +874,40 @@ export default function WhatsAppInbox() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
-                        {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
-                      </h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium text-sm sm:text-base text-foreground truncate">
+                          {selectedConversation.profile_name || selectedConversation.patient?.full_name || selectedConversation.phone}
+                        </h3>
+                        {/* Origin badge in header */}
+                        {(selectedConversation.tracking_link?.source || selectedConversation.lead_source) && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge 
+                                variant="outline" 
+                                className={cn(
+                                  "text-xs gap-1 hidden sm:flex cursor-help py-0",
+                                  sourceColors[selectedConversation.tracking_link?.source || selectedConversation.lead_source || 'outro']
+                                )}
+                              >
+                                {sourceIcons[selectedConversation.tracking_link?.source || selectedConversation.lead_source || 'outro']}
+                                {sourceLabels[selectedConversation.tracking_link?.source || selectedConversation.lead_source || 'outro']}
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <div className="text-xs">
+                                {selectedConversation.tracking_link ? (
+                                  <>
+                                    <p className="font-medium">{selectedConversation.tracking_link.name}</p>
+                                    <p className="text-muted-foreground">Código: {selectedConversation.tracking_link.code}</p>
+                                  </>
+                                ) : (
+                                  <p>Origem: {sourceLabels[selectedConversation.lead_source || 'outro']}</p>
+                                )}
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Phone className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">{selectedConversation.phone}</span>
