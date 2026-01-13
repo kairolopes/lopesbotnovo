@@ -292,9 +292,14 @@ export default function WhatsAppInbox() {
   const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   
   const { conversations, isLoading: isLoadingConversations } = useWhatsAppConversations();
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
@@ -512,6 +517,89 @@ export default function WhatsAppInbox() {
         setFilePreviewUrl(null);
       }
     }
+  };
+
+  // Audio recording functions
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: 'audio/webm;codecs=opus'
+      });
+      
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+      
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+      
+      mediaRecorder.onstop = () => {
+        // Stop all tracks
+        stream.getTracks().forEach(track => track.stop());
+        
+        // Create audio file from chunks
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioFile = new File([audioBlob], `audio-${Date.now()}.webm`, { type: 'audio/webm' });
+        
+        setSelectedFile(audioFile);
+        setFilePreviewUrl(null);
+        
+        // Clear timer
+        if (recordingTimerRef.current) {
+          clearInterval(recordingTimerRef.current);
+          recordingTimerRef.current = null;
+        }
+        setRecordingTime(0);
+      };
+      
+      mediaRecorder.start(100); // Collect data every 100ms
+      setIsRecording(true);
+      
+      // Start timer
+      setRecordingTime(0);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+      
+    } catch (error) {
+      console.error('Error accessing microphone:', error);
+      toast.error('Não foi possível acessar o microfone');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const cancelRecording = () => {
+    if (mediaRecorderRef.current) {
+      // Stop without triggering onstop handler that creates the file
+      const stream = mediaRecorderRef.current.stream;
+      stream.getTracks().forEach(track => track.stop());
+      mediaRecorderRef.current = null;
+      audioChunksRef.current = [];
+    }
+    
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    
+    setIsRecording(false);
+    setRecordingTime(0);
+  };
+
+  const formatRecordingTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const handleToggleAI = async () => {
@@ -1040,52 +1128,103 @@ export default function WhatsAppInbox() {
                   </div>
                 )}
                 
-                <div className="flex items-end gap-2 max-w-3xl mx-auto">
-                  {/* Hidden file input */}
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileSelect}
-                    accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
-                    className="hidden"
-                  />
-                  
-                  <div className="flex-1 relative">
-                    <Textarea
-                      placeholder={selectedFile ? "Adicione uma legenda..." : "Digite uma mensagem..."}
-                      value={messageInput}
-                      onChange={(e) => setMessageInput(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-20 sm:pr-24 bg-secondary/50 border-border/50 focus:bg-background text-sm"
-                      rows={1}
-                    />
-                    <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
-                      <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
-                        <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 sm:h-8 sm:w-8"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                      </Button>
+                {/* Recording UI */}
+                {isRecording ? (
+                  <div className="flex items-center gap-3 max-w-3xl mx-auto">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-10 w-10 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={cancelRecording}
+                    >
+                      <X className="w-5 h-5" />
+                    </Button>
+                    
+                    <div className="flex-1 flex items-center gap-3 bg-secondary/50 rounded-lg px-4 py-3 border border-border/50">
+                      <div className="w-3 h-3 rounded-full bg-destructive animate-pulse" />
+                      <span className="text-sm font-medium text-destructive">
+                        Gravando {formatRecordingTime(recordingTime)}
+                      </span>
+                      <div className="flex-1 flex justify-center">
+                        <div className="flex gap-0.5 items-center h-6">
+                          {[...Array(20)].map((_, i) => (
+                            <div 
+                              key={i} 
+                              className="w-1 bg-destructive/60 rounded-full animate-pulse"
+                              style={{ 
+                                height: `${Math.random() * 100}%`,
+                                animationDelay: `${i * 50}ms`
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <Button 
-                    size="icon" 
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
-                    onClick={handleSendMessage}
-                    disabled={(!messageInput.trim() && !selectedFile) || sendMessage.isPending || isUploading}
-                  >
-                    {sendMessage.isPending || isUploading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
+                    
+                    <Button 
+                      size="icon" 
+                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
+                      onClick={stopRecording}
+                    >
                       <Send className="w-4 h-4 sm:w-5 sm:h-5" />
-                    )}
-                  </Button>
-                </div>
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-end gap-2 max-w-3xl mx-auto">
+                    {/* Hidden file input */}
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleFileSelect}
+                      accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx"
+                      className="hidden"
+                    />
+                    
+                    <div className="flex-1 relative">
+                      <Textarea
+                        placeholder={selectedFile ? "Adicione uma legenda..." : "Digite uma mensagem..."}
+                        value={messageInput}
+                        onChange={(e) => setMessageInput(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-24 sm:pr-28 bg-secondary/50 border-border/50 focus:bg-background text-sm"
+                        rows={1}
+                      />
+                      <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                          <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-7 w-7 sm:h-8 sm:w-8"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-7 w-7 sm:h-8 sm:w-8"
+                          onClick={startRecording}
+                        >
+                          <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    </div>
+                    <Button 
+                      size="icon" 
+                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
+                      onClick={handleSendMessage}
+                      disabled={(!messageInput.trim() && !selectedFile) || sendMessage.isPending || isUploading}
+                    >
+                      {sendMessage.isPending || isUploading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+                      )}
+                    </Button>
+                  </div>
+                )}
 
                 {/* Quick Flows */}
                 <div className="flex items-center gap-2 mt-3 max-w-3xl mx-auto overflow-x-auto scrollbar-hidden">
