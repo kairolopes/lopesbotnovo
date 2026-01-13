@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,19 @@ export interface ImportOptions {
   workspaceId?: string;
   channel?: string;
   status?: string;
+}
+
+export interface BatchResults {
+  patients: { created: number; updated: number; errors: number; skipped: number };
+  leads: { created: number; updated: number; errors: number; skipped: number };
+  conversations: { created: number; updated: number; errors: number };
+  messages: { created: number; errors: number };
+  totalContacts: number;
+  processedContacts: number;
+  skippedNoPhone: number;
+  hasMore: boolean;
+  batchOffset: number;
+  batchLimit: number;
 }
 
 export interface ImportResults {
@@ -24,8 +37,11 @@ export interface ImportResults {
 }
 
 export interface ImportProgress {
-  status: 'idle' | 'counting' | 'importing' | 'completed' | 'error';
+  status: 'idle' | 'counting' | 'importing' | 'completed' | 'error' | 'paused';
   totalContacts: number;
+  processedContacts: number;
+  currentBatch: number;
+  totalBatches: number;
   patientsCreated: number;
   leadsCreated: number;
   conversationsCreated: number;
@@ -34,11 +50,20 @@ export interface ImportProgress {
   message: string;
 }
 
+const BATCH_SIZE = 50;
+
 export function useNicoChatImport() {
   const [isImporting, setIsImporting] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const pauseRef = useRef(false);
+  const cancelRef = useRef(false);
+  
   const [progress, setProgress] = useState<ImportProgress>({
     status: 'idle',
     totalContacts: 0,
+    processedContacts: 0,
+    currentBatch: 0,
+    totalBatches: 0,
     patientsCreated: 0,
     leadsCreated: 0,
     conversationsCreated: 0,
@@ -49,49 +74,6 @@ export function useNicoChatImport() {
   const [results, setResults] = useState<ImportResults | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Poll for progress by checking database counts
-  const pollProgress = useCallback(async (startTime: Date) => {
-    try {
-      // Count patients created after startTime with origin nicochat
-      const { count: patientsCount } = await supabase
-        .from('patients')
-        .select('*', { count: 'exact', head: true })
-        .eq('origin', 'nicochat')
-        .gte('created_at', startTime.toISOString());
-
-      // Count leads created after startTime with import_source nicochat
-      const { count: leadsCount } = await supabase
-        .from('marketing_leads')
-        .select('*', { count: 'exact', head: true })
-        .eq('import_source', 'nicochat')
-        .gte('created_at', startTime.toISOString());
-
-      // Count conversations created after startTime
-      const { count: conversationsCount } = await supabase
-        .from('whatsapp_conversations')
-        .select('*', { count: 'exact', head: true })
-        .like('external_id', 'nicochat_%')
-        .gte('created_at', startTime.toISOString());
-
-      // Count messages created after startTime
-      const { count: messagesCount } = await supabase
-        .from('whatsapp_messages')
-        .select('*', { count: 'exact', head: true })
-        .like('wa_message_id', 'nicochat_msg_%')
-        .gte('created_at', startTime.toISOString());
-
-      return {
-        patientsCreated: patientsCount || 0,
-        leadsCreated: leadsCount || 0,
-        conversationsCreated: conversationsCount || 0,
-        messagesCreated: messagesCount || 0
-      };
-    } catch (error) {
-      console.error('Error polling progress:', error);
-      return null;
-    }
-  }, []);
 
   const fetchTotalCount = async (filterOptions?: Pick<ImportOptions, 'agentId' | 'workspaceId' | 'channel' | 'status'>): Promise<number> => {
     try {
@@ -147,18 +129,41 @@ export function useNicoChatImport() {
     }
   };
 
+  const importBatch = async (options: ImportOptions, offset: number): Promise<BatchResults> => {
+    const { data, error } = await supabase.functions.invoke('nicochat-import', {
+      body: {
+        action: 'import',
+        options: {
+          ...options,
+          batchOffset: offset,
+          batchLimit: BATCH_SIZE
+        }
+      }
+    });
+
+    if (error) throw new Error(error.message);
+    if (data.error) throw new Error(data.error);
+
+    return data.results;
+  };
+
   const startImport = async (options: ImportOptions) => {
     setIsImporting(true);
+    setIsPaused(false);
+    pauseRef.current = false;
+    cancelRef.current = false;
     setResults(null);
     
-    const startTime = new Date();
-    let pollInterval: NodeJS.Timeout | null = null;
+    const startTime = Date.now();
 
     try {
-      // Step 1: Get total count first
+      // Step 1: Get total count
       setProgress({
         status: 'counting',
         totalContacts: 0,
+        processedContacts: 0,
+        currentBatch: 0,
+        totalBatches: 0,
         patientsCreated: 0,
         leadsCreated: 0,
         conversationsCreated: 0,
@@ -167,7 +172,12 @@ export function useNicoChatImport() {
         message: 'Contando contatos no NicoChat...'
       });
 
-      const totalContacts = await fetchTotalCount({ agentId: options.agentId, workspaceId: options.workspaceId, channel: options.channel, status: options.status });
+      const totalContacts = await fetchTotalCount({ 
+        agentId: options.agentId, 
+        workspaceId: options.workspaceId, 
+        channel: options.channel, 
+        status: options.status 
+      });
       
       if (totalContacts === 0) {
         setProgress(prev => ({
@@ -178,70 +188,118 @@ export function useNicoChatImport() {
         return null;
       }
 
-      // Step 2: Start import and poll for progress
-      setProgress(prev => ({
-        ...prev,
-        status: 'importing',
-        totalContacts,
-        message: `Importando ${totalContacts} contatos...`
-      }));
-
-      // Start polling for progress
-      pollInterval = setInterval(async () => {
-        const progressData = await pollProgress(startTime);
-        if (progressData) {
-          const estimatedProcessed = progressData.patientsCreated + progressData.leadsCreated;
-          const progressPercent = Math.min(
-            Math.round((estimatedProcessed / (totalContacts * 2)) * 100),
-            99
-          );
-
-          setProgress(prev => ({
-            ...prev,
-            ...progressData,
-            progressPercent,
-            message: `Processando... ${progressData.patientsCreated} pacientes, ${progressData.leadsCreated} leads`
-          }));
-        }
-      }, 1500);
-
-      const { data: { session } } = await supabase.auth.getSession();
+      const totalBatches = Math.ceil(totalContacts / BATCH_SIZE);
       
-      if (!session) {
-        throw new Error('Você precisa estar autenticado');
-      }
+      // Accumulated results
+      const accumulatedResults: ImportResults = {
+        patients: { created: 0, updated: 0, errors: 0, skipped: 0 },
+        leads: { created: 0, updated: 0, errors: 0, skipped: 0 },
+        conversations: { created: 0, updated: 0, errors: 0 },
+        messages: { created: 0, errors: 0 },
+        totalContacts,
+        processedContacts: 0,
+        skippedNoPhone: 0
+      };
 
-      const { data, error } = await supabase.functions.invoke('nicochat-import', {
-        body: {
-          action: 'import',
-          options
+      // Step 2: Process batches
+      let currentBatch = 0;
+      let offset = 0;
+      let hasMore = true;
+
+      while (hasMore && !cancelRef.current) {
+        // Check for pause
+        while (pauseRef.current && !cancelRef.current) {
+          setProgress(prev => ({ ...prev, status: 'paused', message: 'Importação pausada' }));
+          await new Promise(resolve => setTimeout(resolve, 500));
         }
-      });
 
-      // Clear polling interval
-      if (pollInterval) {
-        clearInterval(pollInterval);
+        if (cancelRef.current) {
+          break;
+        }
+
+        currentBatch++;
+        const batchStart = offset + 1;
+        const batchEnd = Math.min(offset + BATCH_SIZE, totalContacts);
+
+        setProgress(prev => ({
+          ...prev,
+          status: 'importing',
+          totalContacts,
+          currentBatch,
+          totalBatches,
+          progressPercent: Math.round((currentBatch / totalBatches) * 100),
+          message: `Lote ${currentBatch}/${totalBatches} (${batchStart}-${batchEnd} de ${totalContacts})`
+        }));
+
+        // Import batch
+        const batchResults = await importBatch(options, offset);
+        
+        // Accumulate results
+        accumulatedResults.patients.created += batchResults.patients.created;
+        accumulatedResults.patients.updated += batchResults.patients.updated;
+        accumulatedResults.patients.errors += batchResults.patients.errors;
+        accumulatedResults.patients.skipped += batchResults.patients.skipped;
+        
+        accumulatedResults.leads.created += batchResults.leads.created;
+        accumulatedResults.leads.updated += batchResults.leads.updated;
+        accumulatedResults.leads.errors += batchResults.leads.errors;
+        accumulatedResults.leads.skipped += batchResults.leads.skipped;
+        
+        accumulatedResults.conversations.created += batchResults.conversations.created;
+        accumulatedResults.conversations.updated += batchResults.conversations.updated;
+        accumulatedResults.conversations.errors += batchResults.conversations.errors;
+        
+        accumulatedResults.messages.created += batchResults.messages.created;
+        accumulatedResults.messages.errors += batchResults.messages.errors;
+        
+        accumulatedResults.processedContacts += batchResults.processedContacts;
+        accumulatedResults.skippedNoPhone += batchResults.skippedNoPhone;
+
+        // Update progress with accumulated results
+        setProgress(prev => ({
+          ...prev,
+          processedContacts: accumulatedResults.processedContacts,
+          patientsCreated: accumulatedResults.patients.created,
+          leadsCreated: accumulatedResults.leads.created,
+          conversationsCreated: accumulatedResults.conversations.created,
+          messagesCreated: accumulatedResults.messages.created,
+        }));
+
+        hasMore = batchResults.hasMore;
+        offset += BATCH_SIZE;
+
+        // Small delay between batches to avoid overwhelming the API
+        if (hasMore) {
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
       }
 
-      if (error) {
-        throw new Error(error.message || 'Erro ao importar');
+      const duration = Date.now() - startTime;
+      accumulatedResults.duration = duration;
+
+      if (cancelRef.current) {
+        setProgress(prev => ({
+          ...prev,
+          status: 'completed',
+          message: `Importação cancelada após ${accumulatedResults.processedContacts} contatos`
+        }));
+      } else {
+        setProgress({
+          status: 'completed',
+          totalContacts,
+          processedContacts: accumulatedResults.processedContacts,
+          currentBatch: totalBatches,
+          totalBatches,
+          patientsCreated: accumulatedResults.patients.created,
+          leadsCreated: accumulatedResults.leads.created,
+          conversationsCreated: accumulatedResults.conversations.created,
+          messagesCreated: accumulatedResults.messages.created,
+          progressPercent: 100,
+          message: 'Importação concluída!'
+        });
       }
 
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
-      setResults(data.results);
-      setProgress({
-        status: 'completed',
-        totalContacts: data.results.totalContacts,
-        patientsCreated: data.results.patients.created,
-        leadsCreated: data.results.leads.created,
-        conversationsCreated: data.results.conversations.created,
-        messagesCreated: data.results.messages.created,
-        progressPercent: 100,
-        message: 'Importação concluída!'
-      });
+      setResults(accumulatedResults);
 
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ['marketing-leads'] });
@@ -249,21 +307,15 @@ export function useNicoChatImport() {
       queryClient.invalidateQueries({ queryKey: ['patients'] });
       queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
 
-      const duration = data.results.duration 
-        ? Math.round(data.results.duration / 1000) 
-        : Math.round((Date.now() - startTime.getTime()) / 1000);
+      const durationSeconds = Math.round(duration / 1000);
 
       toast({
-        title: 'Importação concluída!',
-        description: `${data.results.patients.created} pacientes, ${data.results.leads.created} leads e ${data.results.messages.created} mensagens em ${duration}s`,
+        title: cancelRef.current ? 'Importação cancelada' : 'Importação concluída!',
+        description: `${accumulatedResults.patients.created} pacientes, ${accumulatedResults.leads.created} leads em ${durationSeconds}s`,
       });
 
-      return data.results;
+      return accumulatedResults;
     } catch (error) {
-      if (pollInterval) {
-        clearInterval(pollInterval);
-      }
-
       const message = error instanceof Error ? error.message : 'Erro desconhecido';
       setProgress(prev => ({
         ...prev,
@@ -278,13 +330,32 @@ export function useNicoChatImport() {
       throw error;
     } finally {
       setIsImporting(false);
+      setIsPaused(false);
     }
   };
+
+  const pauseImport = useCallback(() => {
+    pauseRef.current = true;
+    setIsPaused(true);
+  }, []);
+
+  const resumeImport = useCallback(() => {
+    pauseRef.current = false;
+    setIsPaused(false);
+  }, []);
+
+  const cancelImport = useCallback(() => {
+    cancelRef.current = true;
+    pauseRef.current = false;
+  }, []);
 
   const resetState = () => {
     setProgress({
       status: 'idle',
       totalContacts: 0,
+      processedContacts: 0,
+      currentBatch: 0,
+      totalBatches: 0,
       patientsCreated: 0,
       leadsCreated: 0,
       conversationsCreated: 0,
@@ -293,13 +364,19 @@ export function useNicoChatImport() {
       message: ''
     });
     setResults(null);
+    pauseRef.current = false;
+    cancelRef.current = false;
   };
 
   return {
     isImporting,
+    isPaused,
     progress,
     results,
     startImport,
+    pauseImport,
+    resumeImport,
+    cancelImport,
     resetState,
     fetchTotalCount,
     discoverEndpoints

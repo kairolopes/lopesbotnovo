@@ -25,7 +25,10 @@ import {
   Clock,
   Settings2,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Pause,
+  Play,
+  Square
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -36,15 +39,27 @@ interface NicoChatImportDialogProps {
 
 export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialogProps) {
   const [updateExisting, setUpdateExisting] = useState(false);
-  const [importMessages, setImportMessages] = useState(true);
-  const [showAdvanced, setShowAdvanced] = useState(true); // Start expanded to show API key info
-  const [agentId, setAgentId] = useState(''); // Deixar vazio para usar /team-bot-users
+  const [importMessages, setImportMessages] = useState(false); // Desabilitado por padrão
+  const [showAdvanced, setShowAdvanced] = useState(true);
+  const [agentId, setAgentId] = useState('');
   const [workspaceId, setWorkspaceId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<any[] | null>(null);
-  const { isImporting, progress, results, startImport, resetState, discoverEndpoints } = useNicoChatImport();
+  
+  const { 
+    isImporting, 
+    isPaused,
+    progress, 
+    results, 
+    startImport, 
+    pauseImport,
+    resumeImport,
+    cancelImport,
+    resetState, 
+    discoverEndpoints 
+  } = useNicoChatImport();
 
   const handleImport = async () => {
     try {
@@ -80,7 +95,19 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   };
 
   const renderProgress = () => {
-    const { status, totalContacts, patientsCreated, leadsCreated, conversationsCreated, messagesCreated, progressPercent, message } = progress;
+    const { 
+      status, 
+      totalContacts, 
+      processedContacts,
+      currentBatch,
+      totalBatches,
+      patientsCreated, 
+      leadsCreated, 
+      conversationsCreated, 
+      messagesCreated, 
+      progressPercent, 
+      message 
+    } = progress;
 
     if (status === 'idle') return null;
 
@@ -93,15 +120,37 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
             <span className="font-medium">{progressPercent}%</span>
           </div>
           <Progress value={progressPercent} className="h-2" />
-          {totalContacts > 0 && status === 'importing' && (
-            <p className="text-xs text-muted-foreground text-center">
-              {totalContacts} contatos para processar
-            </p>
+          {totalContacts > 0 && (status === 'importing' || status === 'paused') && (
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Lote {currentBatch}/{totalBatches}</span>
+              <span>{processedContacts}/{totalContacts} contatos</span>
+            </div>
           )}
         </div>
 
+        {/* Control buttons during import */}
+        {(status === 'importing' || status === 'paused') && (
+          <div className="flex gap-2 justify-center">
+            {isPaused ? (
+              <Button variant="outline" size="sm" onClick={resumeImport}>
+                <Play className="h-4 w-4 mr-1" />
+                Continuar
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={pauseImport}>
+                <Pause className="h-4 w-4 mr-1" />
+                Pausar
+              </Button>
+            )}
+            <Button variant="destructive" size="sm" onClick={cancelImport}>
+              <Square className="h-4 w-4 mr-1" />
+              Cancelar
+            </Button>
+          </div>
+        )}
+
         {/* Real-time stats */}
-        {(status === 'importing' || status === 'completed') && (
+        {(status === 'importing' || status === 'paused' || status === 'completed') && (
           <div className="grid grid-cols-2 gap-3">
             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
               <Users className="h-4 w-4 text-primary" />
@@ -142,6 +191,13 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
           <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400">
             <CheckCircle className="h-5 w-5" />
             <span>Importação concluída com sucesso!</span>
+          </div>
+        )}
+
+        {status === 'paused' && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400">
+            <Pause className="h-5 w-5" />
+            <span>Importação pausada</span>
           </div>
         )}
 
@@ -256,18 +312,6 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
             <div className="space-y-4 py-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  id="importMessages"
-                  checked={importMessages}
-                  onCheckedChange={(checked) => setImportMessages(checked === true)}
-                  disabled={isImporting}
-                />
-                <Label htmlFor="importMessages" className="cursor-pointer">
-                  Importar histórico de mensagens
-                </Label>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <Checkbox
                   id="updateExisting"
                   checked={updateExisting}
                   onCheckedChange={(checked) => setUpdateExisting(checked === true)}
@@ -276,6 +320,17 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                 <Label htmlFor="updateExisting" className="cursor-pointer">
                   Atualizar contatos existentes
                 </Label>
+              </div>
+
+              {/* Info about batch processing */}
+              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-2">
+                <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
+                  ℹ️ Importação em Lotes
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  A importação processa <strong>50 contatos por lote</strong> para evitar timeouts.
+                  Você pode pausar ou cancelar a qualquer momento.
+                </p>
               </div>
 
               {/* Advanced filters */}
@@ -291,26 +346,15 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-3 pt-3">
                   {/* Endpoint Info */}
-                  <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-2">
-                    <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
-                      ℹ️ Importação do Workspace Completo
-                    </p>
+                  <div className="p-3 rounded-lg bg-muted/50 space-y-2">
                     <p className="text-xs text-muted-foreground">
-                      Por padrão, a importação busca <strong>todos os contatos do workspace</strong> 
-                      usando o endpoint <code className="bg-muted px-1 rounded">/team-bot-users</code>.
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Se você preencher o <strong>Agent ID</strong> abaixo, a importação usará 
-                      <code className="bg-muted px-1 rounded">/subscribers</code> que retorna apenas 
-                      contatos de um bot específico.
+                      Por padrão, a importação busca <strong>todos os contatos do workspace</strong>.
+                      Preencha os filtros abaixo para limitar a importação.
                     </p>
                   </div>
                   
                   {/* Botão de descoberta */}
                   <div className="p-3 rounded-lg border border-dashed space-y-3">
-                    <p className="text-xs text-muted-foreground">
-                      Descubra quantos contatos estão disponíveis em cada endpoint:
-                    </p>
                     <Button 
                       variant="outline" 
                       size="sm" 
@@ -339,40 +383,20 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                             <span className="font-medium">{result.endpoint}:</span>{' '}
                             {result.status ? (
                               <span className={result.status === 200 ? 'text-green-600' : 'text-amber-600'}>
-                                Status {result.status}
+                                Status {result.status} {result.total ? `(${result.total} contatos)` : ''}
                               </span>
                             ) : (
                               <span className="text-destructive">{result.error}</span>
                             )}
                           </div>
                         ))}
-                        <p className="mt-2 text-muted-foreground italic">
-                          Verifique os logs do backend para ver detalhes dos dados retornados.
-                        </p>
                       </div>
                     )}
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="workspaceId" className="text-sm font-medium">
-                      Workspace ID / Bot ID
-                    </Label>
-                    <Input
-                      id="workspaceId"
-                      placeholder="Ex: ws_123456"
-                      value={workspaceId}
-                      onChange={(e) => setWorkspaceId(e.target.value)}
-                      disabled={isImporting}
-                      className="font-mono"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      ID do workspace ou bot no NicoChat (se disponível)
-                    </p>
-                  </div>
-                  
-                  <div className="space-y-2">
                     <Label htmlFor="agentId" className="text-sm font-medium">
-                      Agent ID / Grupo de Agentes
+                      Agent ID (opcional)
                     </Label>
                     <Input
                       id="agentId"
@@ -383,20 +407,31 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                       className="font-mono"
                     />
                     <p className="text-xs text-muted-foreground">
-                      ID do grupo de agentes no NicoChat. Veja em: Painel → Grupos de Agentes
+                      Se preenchido, usa /subscribers em vez de /team-bot-users
                     </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="workspaceId" className="text-sm">Workspace ID</Label>
+                    <Input
+                      id="workspaceId"
+                      placeholder="Ex: ws_123456"
+                      value={workspaceId}
+                      onChange={(e) => setWorkspaceId(e.target.value)}
+                      disabled={isImporting}
+                      className="font-mono"
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="channel" className="text-sm">Canal</Label>
                     <Input
                       id="channel"
-                      placeholder="Ex: waapi, whatsapp, messenger"
+                      placeholder="Ex: waapi, whatsapp"
                       value={channel}
                       onChange={(e) => setChannel(e.target.value)}
                       disabled={isImporting}
                     />
-                    <p className="text-xs text-muted-foreground">Filtrar por canal específico</p>
                   </div>
                   
                   <div className="space-y-2">
@@ -408,9 +443,6 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                       onChange={(e) => setStatus(e.target.value)}
                       disabled={isImporting}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Valores válidos: <code className="bg-muted px-1 rounded">open</code>, <code className="bg-muted px-1 rounded">paused</code>
-                    </p>
                   </div>
                 </CollapsibleContent>
               </Collapsible>
@@ -429,31 +461,16 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
         )}
 
         {showProgress && renderProgress()}
-
+        
         {showResults && (
           <>
             {renderResults(results)}
             <DialogFooter className="mt-4">
-              <Button onClick={handleClose}>Fechar</Button>
+              <Button onClick={handleClose}>
+                Fechar
+              </Button>
             </DialogFooter>
           </>
-        )}
-
-        {showProgress && !showResults && progress.status !== 'error' && (
-          <DialogFooter>
-            <Button variant="outline" onClick={handleClose} disabled={isImporting}>
-              {isImporting ? 'Aguarde...' : 'Fechar'}
-            </Button>
-          </DialogFooter>
-        )}
-
-        {progress.status === 'error' && (
-          <DialogFooter>
-            <Button variant="outline" onClick={resetState}>
-              Tentar Novamente
-            </Button>
-            <Button onClick={handleClose}>Fechar</Button>
-          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
