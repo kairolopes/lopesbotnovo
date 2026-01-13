@@ -17,6 +17,7 @@ import {
   DollarSign,
   Activity,
   Download,
+  MessagesSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +39,7 @@ import {
 import { MarketingKanbanBoard } from '@/components/marketing/MarketingKanbanBoard';
 import { MarketingCardDetailDialog } from '@/components/marketing/MarketingCardDetailDialog';
 import { NicoChatImportDialog } from '@/components/marketing/NicoChatImportDialog';
+import { ConversationAnalysisTab } from '@/components/marketing/ConversationAnalysisTab';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -203,7 +205,7 @@ export default function Marketing() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full sm:w-auto grid-cols-3 sm:inline-grid">
+        <TabsList className="grid w-full sm:w-auto grid-cols-4 sm:inline-grid">
           <TabsTrigger value="overview" className="gap-2">
             <BarChart3 className="w-4 h-4" />
             <span className="hidden sm:inline">Visão Geral</span>
@@ -212,9 +214,13 @@ export default function Marketing() {
             <Target className="w-4 h-4" />
             <span className="hidden sm:inline">Pipeline</span>
           </TabsTrigger>
+          <TabsTrigger value="conversas" className="gap-2">
+            <MessagesSquare className="w-4 h-4" />
+            <span className="hidden sm:inline">Análise Conversas</span>
+          </TabsTrigger>
           <TabsTrigger value="insights" className="gap-2">
             <Sparkles className="w-4 h-4" />
-            <span className="hidden sm:inline">Insights ANGELL</span>
+            <span className="hidden sm:inline">Insights</span>
           </TabsTrigger>
         </TabsList>
 
@@ -307,6 +313,11 @@ export default function Marketing() {
           open={isDetailOpen}
           onOpenChange={setIsDetailOpen}
         />
+
+        {/* Conversation Analysis Tab */}
+        <TabsContent value="conversas" className="mt-6">
+          <ConversationAnalysisTab />
+        </TabsContent>
 
         {/* Insights Tab */}
         <TabsContent value="insights" className="mt-6 space-y-6">

@@ -20,3 +20,9 @@ verify_jwt = false
 
 [functions.check-response-timeout]
 verify_jwt = false
+
+[functions.nicochat-import]
+verify_jwt = false
+
+[functions.angell-conversation-analysis]
+verify_jwt = false
