@@ -29,15 +29,24 @@ interface NicoChatSubscriber {
 // Interface para mensagens do NicoChat
 interface NicoChatMessage {
   mid: string              // ID único da mensagem
-  type: string             // text, image, video, audio, document, location, sticker, etc
+  type: string             // "agent" (outgoing) ou "in" (incoming) - usado para direção
+  msg_type?: string        // text, image, video, audio, document - tipo real da mensagem
   content?: string         // Conteúdo textual
-  message?: string         // Conteúdo alternativo (alguns tipos usam message)
-  media_url?: string       // URL da mídia
-  file_url?: string        // URL alternativa para arquivos
-  direction: string        // incoming ou outgoing
+  message?: string         // Conteúdo alternativo
+  payload?: {              // Objeto payload com dados da mensagem
+    type?: string          // Tipo de mídia
+    url?: string           // URL da mídia
+    text?: string          // Texto da mensagem
+    caption?: string       // Legenda de mídia
+  }
+  media_url?: string       // URL da mídia (fallback)
+  file_url?: string        // URL alternativa (fallback)
+  direction?: string       // incoming ou outgoing (fallback antigo)
   sender?: string          // bot, user, agent
-  created_at: string       // Timestamp para ordenação
-  timestamp?: number       // Timestamp alternativo (unix)
+  sender_id?: string       // ID do sender
+  created_at?: string      // Timestamp ISO
+  ts?: number              // Timestamp unix
+  timestamp?: number       // Timestamp alternativo
 }
 
 interface NicoChatApiResponse {
@@ -439,25 +448,33 @@ async function processMessages(
     const batch = newMessages.slice(i, i + BATCH_SIZE)
     
     const messagesToInsert = batch.map(msg => {
-      // Extrair conteúdo da mensagem
-      const content = msg.content || msg.message || '[Mídia]'
+      // Extrair conteúdo da mensagem (priorizar payload.text para texto)
+      const content = msg.payload?.text || msg.content || msg.message || 
+        (msg.payload?.url ? '[Mídia]' : '[Mensagem sem conteúdo]')
       
-      // Extrair URL de mídia
-      const mediaUrl = msg.media_url || msg.file_url || null
+      // Extrair URL de mídia do payload OU campos diretos
+      const mediaUrl = msg.payload?.url || msg.media_url || msg.file_url || null
       
-      // Mapear tipo de mensagem
-      const messageType = MESSAGE_TYPE_MAP[msg.type?.toLowerCase()] || 'text'
+      // Mapear tipo de mensagem USANDO msg_type (não type!)
+      const rawType = msg.msg_type || msg.payload?.type || 'text'
+      const messageType = MESSAGE_TYPE_MAP[rawType.toLowerCase()] || 'text'
       
-      // Determinar direção
-      const direction = msg.direction === 'outgoing' ? 'outbound' : 'inbound'
+      // Determinar direção baseado em type ("agent" = outgoing, "in" = incoming)
+      const direction = (msg.type === 'agent' || msg.direction === 'outgoing') 
+        ? 'outbound' 
+        : 'inbound'
       
       // Determinar se é resposta de IA
-      const isAiResponse = msg.sender === 'bot'
+      const isAiResponse = msg.sender === 'bot' || msg.sender_id === 'bot'
       
-      // Determinar timestamp
-      const createdAt = msg.created_at 
-        ? new Date(msg.created_at).toISOString() 
-        : (msg.timestamp ? new Date(msg.timestamp * 1000).toISOString() : new Date().toISOString())
+      // Determinar timestamp (priorizar ts unix)
+      const createdAt = msg.ts 
+        ? new Date(msg.ts * 1000).toISOString()
+        : (msg.created_at 
+            ? new Date(msg.created_at).toISOString() 
+            : (msg.timestamp 
+                ? new Date(msg.timestamp * 1000).toISOString() 
+                : new Date().toISOString()))
       
       return {
         conversation_id: conversationId,
