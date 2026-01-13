@@ -45,7 +45,7 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [workspaceId, setWorkspaceId] = useState('');
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
-  const [flowId, setFlowId] = useState(''); // Flow ID para filtrar mensagens
+  const [flowId, setFlowId] = useState('224683'); // Flow ID da Angell como padrão
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<any[] | null>(null);
   
