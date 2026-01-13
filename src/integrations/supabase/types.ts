@@ -1223,6 +1223,81 @@ export type Database = {
         }
         Relationships: []
       }
+      tracking_links: {
+        Row: {
+          clicks: number | null
+          code: string
+          conversions: number | null
+          created_at: string | null
+          created_by: string | null
+          default_message: string | null
+          id: string
+          is_active: boolean | null
+          leads_generated: number | null
+          name: string
+          procedure_id: string | null
+          source: string
+          updated_at: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          whatsapp_number: string
+        }
+        Insert: {
+          clicks?: number | null
+          code: string
+          conversions?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          default_message?: string | null
+          id?: string
+          is_active?: boolean | null
+          leads_generated?: number | null
+          name: string
+          procedure_id?: string | null
+          source: string
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          whatsapp_number: string
+        }
+        Update: {
+          clicks?: number | null
+          code?: string
+          conversions?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          default_message?: string | null
+          id?: string
+          is_active?: boolean | null
+          leads_generated?: number | null
+          name?: string
+          procedure_id?: string | null
+          source?: string
+          updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          whatsapp_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tracking_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tracking_links_procedure_id_fkey"
+            columns: ["procedure_id"]
+            isOneToOne: false
+            referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -1255,12 +1330,14 @@ export type Database = {
           internal_notes: string | null
           kanban_card_id: string | null
           last_message_at: string | null
+          lead_source: string | null
           patient_id: string | null
           phone: string
           profile_name: string | null
           profile_photo_url: string | null
           status: Database["public"]["Enums"]["conversation_status"] | null
           tags: string[] | null
+          tracking_link_id: string | null
           unread_count: number | null
           updated_at: string | null
         }
@@ -1274,12 +1351,14 @@ export type Database = {
           internal_notes?: string | null
           kanban_card_id?: string | null
           last_message_at?: string | null
+          lead_source?: string | null
           patient_id?: string | null
           phone: string
           profile_name?: string | null
           profile_photo_url?: string | null
           status?: Database["public"]["Enums"]["conversation_status"] | null
           tags?: string[] | null
+          tracking_link_id?: string | null
           unread_count?: number | null
           updated_at?: string | null
         }
@@ -1293,12 +1372,14 @@ export type Database = {
           internal_notes?: string | null
           kanban_card_id?: string | null
           last_message_at?: string | null
+          lead_source?: string | null
           patient_id?: string | null
           phone?: string
           profile_name?: string | null
           profile_photo_url?: string | null
           status?: Database["public"]["Enums"]["conversation_status"] | null
           tags?: string[] | null
+          tracking_link_id?: string | null
           unread_count?: number | null
           updated_at?: string | null
         }
@@ -1322,6 +1403,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_conversations_tracking_link_id_fkey"
+            columns: ["tracking_link_id"]
+            isOneToOne: false
+            referencedRelation: "tracking_links"
             referencedColumns: ["id"]
           },
         ]
