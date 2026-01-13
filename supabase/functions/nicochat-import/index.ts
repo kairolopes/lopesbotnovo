@@ -633,6 +633,18 @@ Deno.serve(async (req) => {
           continue
         }
         
+        // Extrair Flow ID do subscriber (formato: f{flowId}u{uniqueId})
+        const subscriberFlowId = subscriberId.match(/^f(\d+)u/)?.[1]
+        
+        // Se flowId foi especificado, validar ANTES de criar qualquer registro
+        if (flowId && subscriberFlowId && subscriberFlowId !== flowId) {
+          console.log(`${progress} [SKIP ALL] Flow ${subscriberFlowId} != ${flowId} - contato ignorado completamente`)
+          results.skippedNoPhone++ // Contador reutilizado para contatos ignorados
+          continue
+        }
+        
+        console.log(`${progress} [PROCESS] Contato do Flow ${subscriberFlowId || 'desconhecido'} (${subscriberId})`)
+        
         const externalId = `nicochat_${subscriberId}`
         
         // Extrair telefone corretamente
