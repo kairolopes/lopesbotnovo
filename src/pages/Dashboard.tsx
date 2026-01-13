@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { useDashboardKPIs, useRecentLeads, useTodayAppointments, useFunnelData, useQuickStats } from '@/hooks/useDashboard';
 import { useAuth } from '@/hooks/useAuth';
 import { AnimatedKPICard } from '@/components/dashboard/AnimatedKPICard';
+import { TrendCharts } from '@/components/dashboard/TrendCharts';
 import { useAnimatedCounter } from '@/hooks/useAnimatedCounter';
 
 const containerVariants = {
@@ -231,6 +232,9 @@ export default function Dashboard() {
           />
         ))}
       </div>
+
+      {/* Trend Charts */}
+      <TrendCharts />
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
