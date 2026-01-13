@@ -142,21 +142,30 @@ function formatMessageTime(dateString: string | null): string {
 }
 
 // Component for rendering different message types (text, image, audio, video, document)
-function MessageContent({ message }: { message: { content: string; media_url?: string | null; message_type?: string | null } }) {
+function MessageContent({ 
+  message, 
+  onImageClick 
+}: { 
+  message: { content: string; media_url?: string | null; message_type?: string | null };
+  onImageClick?: (url: string) => void;
+}) {
   const { content, media_url, message_type } = message;
   
   // Render image
   if (message_type === 'image' && media_url) {
     return (
       <div className="space-y-2">
-        <a href={media_url} target="_blank" rel="noopener noreferrer">
+        <button 
+          onClick={() => onImageClick?.(media_url)}
+          className="block focus:outline-none focus:ring-2 focus:ring-primary rounded-lg"
+        >
           <img 
             src={media_url} 
             alt="Imagem" 
             className="rounded-lg max-w-full max-h-64 object-cover cursor-pointer hover:opacity-90 transition-opacity"
             loading="lazy"
           />
-        </a>
+        </button>
         {content && content !== '[Mídia]' && content !== '[Mensagem sem conteúdo]' && (
           <p className="text-sm leading-relaxed whitespace-pre-line">{content}</p>
         )}
@@ -240,12 +249,17 @@ function MessageContent({ message }: { message: { content: string; media_url?: s
   if (message_type === 'sticker' && media_url) {
     return (
       <div className="space-y-2">
-        <img 
-          src={media_url} 
-          alt="Sticker" 
-          className="max-w-[150px] max-h-[150px] object-contain"
-          loading="lazy"
-        />
+        <button 
+          onClick={() => onImageClick?.(media_url)}
+          className="block focus:outline-none focus:ring-2 focus:ring-primary rounded-lg"
+        >
+          <img 
+            src={media_url} 
+            alt="Sticker" 
+            className="max-w-[150px] max-h-[150px] object-contain cursor-pointer hover:opacity-90 transition-opacity"
+            loading="lazy"
+          />
+        </button>
       </div>
     );
   }
@@ -270,6 +284,7 @@ export default function WhatsAppInbox() {
   const [patientPanelOpen, setPatientPanelOpen] = useState(false);
   const [statusSelectorOpen, setStatusSelectorOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [fullscreenImageUrl, setFullscreenImageUrl] = useState<string | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -766,7 +781,7 @@ export default function WhatsAppInbox() {
                                 <span className="text-xs font-medium text-success">ANGELL IA</span>
                               </div>
                             )}
-                            <MessageContent message={msg} />
+                            <MessageContent message={msg} onImageClick={setFullscreenImageUrl} />
                             <div className={cn(
                               "flex items-center gap-1 mt-1.5",
                               msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
@@ -1054,6 +1069,41 @@ export default function WhatsAppInbox() {
             }
           }}
         />
+
+        {/* Fullscreen Image Dialog */}
+        <Dialog open={!!fullscreenImageUrl} onOpenChange={() => setFullscreenImageUrl(null)}>
+          <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-black/95 border-none">
+            <div className="relative w-full h-full flex items-center justify-center p-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20 h-10 w-10"
+                onClick={() => setFullscreenImageUrl(null)}
+              >
+                <span className="sr-only">Fechar</span>
+                ✕
+              </Button>
+              {fullscreenImageUrl && (
+                <img 
+                  src={fullscreenImageUrl} 
+                  alt="Imagem em tela cheia" 
+                  className="max-w-full max-h-[90vh] object-contain rounded-lg"
+                />
+              )}
+              <a
+                href={fullscreenImageUrl || ''}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute bottom-4 right-4 z-10"
+              >
+                <Button variant="secondary" size="sm" className="gap-2">
+                  <Download className="w-4 h-4" />
+                  Abrir original
+                </Button>
+              </a>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </TooltipProvider>
   );
