@@ -20,6 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { AnimatedKPICard } from '@/components/dashboard/AnimatedKPICard';
 import { TrendCharts } from '@/components/dashboard/TrendCharts';
 import { useAnimatedCounter } from '@/hooks/useAnimatedCounter';
+import { useDashboardNotifications } from '@/hooks/useDashboardNotifications';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -107,6 +108,9 @@ export default function Dashboard() {
   const { data: todayAppointments, isLoading: appointmentsLoading } = useTodayAppointments();
   const { data: funnelData, isLoading: funnelLoading } = useFunnelData();
   const { data: quickStats, isLoading: statsLoading } = useQuickStats();
+  
+  // Enable real-time notifications
+  useDashboardNotifications();
 
   const userName = user?.user_metadata?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Usuário';
 
