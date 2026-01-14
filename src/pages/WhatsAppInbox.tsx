@@ -184,6 +184,42 @@ function formatMessageTime(dateString: string | null): string {
   return format(new Date(dateString), 'HH:mm', { locale: ptBR });
 }
 
+function formatDateSeparator(dateString: string): string {
+  const date = new Date(dateString);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  // Compare only dates (without time)
+  const isToday = date.toDateString() === today.toDateString();
+  const isYesterday = date.toDateString() === yesterday.toDateString();
+  
+  if (isToday) return 'Hoje';
+  if (isYesterday) return 'Ontem';
+  
+  // If within last 7 days, show day name
+  const diffDays = Math.floor((today.getTime() - date.getTime()) / 86400000);
+  if (diffDays < 7) {
+    return format(date, 'EEEE', { locale: ptBR });
+  }
+  
+  // Otherwise show full date
+  return format(date, "d 'de' MMMM 'de' yyyy", { locale: ptBR });
+}
+
+function shouldShowDateSeparator(
+  currentMsg: { created_at: string | null },
+  previousMsg: { created_at: string | null } | null
+): boolean {
+  if (!currentMsg.created_at) return false;
+  if (!previousMsg || !previousMsg.created_at) return true; // First message always shows
+  
+  const currentDate = new Date(currentMsg.created_at).toDateString();
+  const previousDate = new Date(previousMsg.created_at).toDateString();
+  
+  return currentDate !== previousDate;
+}
+
 // Component for rendering different message types (text, image, audio, video, document)
 function MessageContent({ 
   message, 
@@ -1165,101 +1201,123 @@ export default function WhatsAppInbox() {
                       <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                     </div>
                   ) : messages && messages.length > 0 ? (
-                    messages.map((msg) => {
+                    messages.map((msg, index) => {
+                      const previousMsg = index > 0 ? messages[index - 1] : null;
+                      const showDateSeparator = shouldShowDateSeparator(msg, previousMsg);
                       // System message - different style
                       if ((msg as any).is_system_message) {
                         return (
-                          <motion.div
-                            key={msg.id}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.2 }}
-                            className="flex justify-center"
-                          >
-                            <div className="flex items-center gap-2 px-4 py-2 bg-secondary/80 rounded-full border border-border/50">
-                              <Info className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">
-                                {msg.content}
-                              </span>
-                              <span className="text-[10px] text-muted-foreground/60">
-                                {formatMessageTime(msg.created_at)}
-                              </span>
-                            </div>
-                          </motion.div>
+                          <div key={msg.id}>
+                            {showDateSeparator && msg.created_at && (
+                              <div className="flex justify-center my-4">
+                                <div className="px-4 py-1.5 bg-secondary rounded-full shadow-sm border border-border/30">
+                                  <span className="text-xs font-medium text-muted-foreground capitalize">
+                                    {formatDateSeparator(msg.created_at)}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.95 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: 0.2 }}
+                              className="flex justify-center"
+                            >
+                              <div className="flex items-center gap-2 px-4 py-2 bg-secondary/80 rounded-full border border-border/50">
+                                <Info className="w-3.5 h-3.5 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">
+                                  {msg.content}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground/60">
+                                  {formatMessageTime(msg.created_at)}
+                                </span>
+                              </div>
+                            </motion.div>
+                          </div>
                         );
                       }
 
                       return (
-                        <motion.div
-                          key={msg.id}
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className={cn(
-                            "flex",
-                            msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
+                        <div key={msg.id}>
+                          {showDateSeparator && msg.created_at && (
+                            <div className="flex justify-center my-4">
+                              <div className="px-4 py-1.5 bg-secondary rounded-full shadow-sm border border-border/30">
+                                <span className="text-xs font-medium text-muted-foreground capitalize">
+                                  {formatDateSeparator(msg.created_at)}
+                                </span>
+                              </div>
+                            </div>
                           )}
-                        >
-                          <div
+                          <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2 }}
                             className={cn(
-                              "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
-                              msg.direction === 'outbound'
-                                ? 'whatsapp-bubble-sent'
-                                : 'whatsapp-bubble-received'
+                              "flex",
+                              msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
                             )}
                           >
-                            {/* Sender identification for outbound messages */}
-                            {msg.direction === 'outbound' && !msg.is_ai_response && msg.sender && (
-                              <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-border/30">
-                                <div className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
-                                  <User className="w-2.5 h-2.5 text-primary" />
-                                </div>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="text-xs font-medium text-primary truncate max-w-[150px]">
-                                      {msg.sender.full_name}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>{msg.sender.full_name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                      {roleLabels[msg.sender.role] || msg.sender.role}
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            )}
-                            
-                            {msg.is_ai_response && (
-                              <div className="flex items-center gap-1.5 mb-1.5">
-                                <Bot className="w-3 h-3 text-success" />
-                                <span className="text-xs font-medium text-success">ANGELL IA</span>
-                              </div>
-                            )}
-                            <MessageContent message={msg} onImageClick={setFullscreenImageUrl} />
-                            <div className={cn(
-                              "flex items-center gap-1 mt-1.5",
-                              msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
-                            )}>
-                              <span className="text-[11px] text-muted-foreground">
-                                {formatMessageTime(msg.created_at)}
-                              </span>
-                              {msg.direction === 'outbound' && (
-                                msg.status === 'read' ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-info" />
-                                ) : msg.status === 'sent' || msg.status === 'delivered' ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
-                                ) : msg.status === 'pending' ? (
-                                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                                ) : msg.status === 'failed' ? (
-                                  <span className="text-destructive text-xs">!</span>
-                                ) : (
-                                  <Check className="w-3.5 h-3.5 text-muted-foreground" />
-                                )
+                            <div
+                              className={cn(
+                                "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
+                                msg.direction === 'outbound'
+                                  ? 'whatsapp-bubble-sent'
+                                  : 'whatsapp-bubble-received'
                               )}
+                            >
+                              {/* Sender identification for outbound messages */}
+                              {msg.direction === 'outbound' && !msg.is_ai_response && msg.sender && (
+                                <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-border/30">
+                                  <div className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
+                                    <User className="w-2.5 h-2.5 text-primary" />
+                                  </div>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <span className="text-xs font-medium text-primary truncate max-w-[150px]">
+                                        {msg.sender.full_name}
+                                      </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>{msg.sender.full_name}</p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {roleLabels[msg.sender.role] || msg.sender.role}
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>
+                              )}
+                              
+                              {msg.is_ai_response && (
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <Bot className="w-3 h-3 text-success" />
+                                  <span className="text-xs font-medium text-success">ANGELL IA</span>
+                                </div>
+                              )}
+                              <MessageContent message={msg} onImageClick={setFullscreenImageUrl} />
+                              <div className={cn(
+                                "flex items-center gap-1 mt-1.5",
+                                msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
+                              )}>
+                                <span className="text-[11px] text-muted-foreground">
+                                  {formatMessageTime(msg.created_at)}
+                                </span>
+                                {msg.direction === 'outbound' && (
+                                  msg.status === 'read' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-info" />
+                                  ) : msg.status === 'sent' || msg.status === 'delivered' ? (
+                                    <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
+                                  ) : msg.status === 'pending' ? (
+                                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                                  ) : msg.status === 'failed' ? (
+                                    <span className="text-destructive text-xs">!</span>
+                                  ) : (
+                                    <Check className="w-3.5 h-3.5 text-muted-foreground" />
+                                  )
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </motion.div>
+                          </motion.div>
+                        </div>
                       );
                     })
                   ) : (
