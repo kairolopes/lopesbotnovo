@@ -11,6 +11,8 @@ export interface ImportOptions {
   channel?: string;
   status?: string;
   flowId?: string; // Flow ID para filtrar importação de mensagens (ex: "198387")
+  batchSize?: number; // Quantidade de contatos por lote (padrão: 30)
+  autoPauseAfterBatch?: boolean; // Pausar automaticamente após cada lote para verificação
 }
 
 export interface BatchResults {
@@ -38,7 +40,7 @@ export interface ImportResults {
 }
 
 export interface ImportProgress {
-  status: 'idle' | 'counting' | 'importing' | 'completed' | 'error' | 'paused';
+  status: 'idle' | 'counting' | 'importing' | 'completed' | 'error' | 'paused' | 'awaiting_approval';
   totalContacts: number;
   processedContacts: number;
   currentBatch: number;
@@ -49,6 +51,10 @@ export interface ImportProgress {
   messagesCreated: number;
   progressPercent: number;
   message: string;
+  // Controle de lotes com verificação
+  batchesCompleted: number; // Quantos lotes de N contatos foram finalizados
+  contactsInCurrentBatch: number; // Contatos processados no lote atual
+  batchSize: number; // Tamanho configurado do lote
 }
 
 // A API NicoChat retorna sempre 10 contatos por página, ignorando per_page
@@ -57,8 +63,10 @@ const API_PAGE_SIZE = 10;
 export function useNicoChatImport() {
   const [isImporting, setIsImporting] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isAwaitingApproval, setIsAwaitingApproval] = useState(false);
   const pauseRef = useRef(false);
   const cancelRef = useRef(false);
+  const awaitingApprovalRef = useRef(false);
   
   const [progress, setProgress] = useState<ImportProgress>({
     status: 'idle',
@@ -71,7 +79,10 @@ export function useNicoChatImport() {
     conversationsCreated: 0,
     messagesCreated: 0,
     progressPercent: 0,
-    message: ''
+    message: '',
+    batchesCompleted: 0,
+    contactsInCurrentBatch: 0,
+    batchSize: 30
   });
   const [results, setResults] = useState<ImportResults | null>(null);
   const { toast } = useToast();
@@ -149,10 +160,15 @@ export function useNicoChatImport() {
   };
 
   const startImport = async (options: ImportOptions) => {
+    const batchSize = options.batchSize || 30;
+    const autoPause = options.autoPauseAfterBatch !== false; // Padrão: true
+    
     setIsImporting(true);
     setIsPaused(false);
+    setIsAwaitingApproval(false);
     pauseRef.current = false;
     cancelRef.current = false;
+    awaitingApprovalRef.current = false;
     setResults(null);
     
     const startTime = Date.now();
@@ -170,7 +186,10 @@ export function useNicoChatImport() {
         conversationsCreated: 0,
         messagesCreated: 0,
         progressPercent: 0,
-        message: 'Contando contatos no NicoChat...'
+        message: 'Contando contatos no NicoChat...',
+        batchesCompleted: 0,
+        contactsInCurrentBatch: 0,
+        batchSize
       });
 
       const totalContacts = await fetchTotalCount({ 
@@ -205,11 +224,21 @@ export function useNicoChatImport() {
       // Step 2: Process pages (API returns 10 per page)
       let currentPage = 1;
       let hasMore = true;
+      let contactsInCurrentBatch = 0;
+      let batchesCompleted = 0;
 
       while (hasMore && !cancelRef.current) {
-        // Check for pause
-        while (pauseRef.current && !cancelRef.current) {
-          setProgress(prev => ({ ...prev, status: 'paused', message: 'Importação pausada' }));
+        // Check for pause (manual or auto)
+        while ((pauseRef.current || awaitingApprovalRef.current) && !cancelRef.current) {
+          if (awaitingApprovalRef.current) {
+            setProgress(prev => ({ 
+              ...prev, 
+              status: 'awaiting_approval', 
+              message: `Lote ${batchesCompleted} concluído. Verifique as conversas antes de continuar.`
+            }));
+          } else {
+            setProgress(prev => ({ ...prev, status: 'paused', message: 'Importação pausada' }));
+          }
           await new Promise(resolve => setTimeout(resolve, 500));
         }
 
@@ -226,8 +255,10 @@ export function useNicoChatImport() {
           totalContacts,
           currentBatch: currentPage,
           totalBatches,
-          progressPercent: Math.round((currentPage / totalBatches) * 100),
-          message: `Página ${currentPage}/${totalBatches} (${startIndex}-${endIndex} de ${totalContacts})`
+          progressPercent: Math.round((accumulatedResults.processedContacts / totalContacts) * 100),
+          message: `Página ${currentPage}/${totalBatches} (${startIndex}-${endIndex} de ${totalContacts})`,
+          contactsInCurrentBatch,
+          batchesCompleted
         }));
 
         // Import batch
@@ -253,6 +284,9 @@ export function useNicoChatImport() {
         
         accumulatedResults.processedContacts += batchResults.processedContacts;
         accumulatedResults.skippedNoPhone += batchResults.skippedNoPhone;
+        
+        // Track contacts in current batch
+        contactsInCurrentBatch += batchResults.processedContacts;
 
         // Update progress with accumulated results
         setProgress(prev => ({
@@ -262,13 +296,51 @@ export function useNicoChatImport() {
           leadsCreated: accumulatedResults.leads.created,
           conversationsCreated: accumulatedResults.conversations.created,
           messagesCreated: accumulatedResults.messages.created,
+          contactsInCurrentBatch,
+          batchesCompleted
         }));
 
         hasMore = batchResults.hasMore;
         currentPage++;
 
+        // Check if we completed a batch of N contacts (auto-pause for verification)
+        if (autoPause && contactsInCurrentBatch >= batchSize && hasMore) {
+          batchesCompleted++;
+          
+          // Calculate how many more batches remain
+          const remainingContacts = totalContacts - accumulatedResults.processedContacts;
+          const remainingBatches = Math.ceil(remainingContacts / batchSize);
+          
+          setProgress(prev => ({
+            ...prev,
+            status: 'awaiting_approval',
+            batchesCompleted,
+            contactsInCurrentBatch,
+            message: `Lote ${batchesCompleted} concluído (${contactsInCurrentBatch} contatos). ${remainingBatches} lotes restantes.`
+          }));
+          
+          // Set flag to await approval
+          awaitingApprovalRef.current = true;
+          setIsAwaitingApproval(true);
+          
+          // Play notification sound
+          try {
+            const audio = new Audio('/notification.mp3');
+            audio.volume = 0.5;
+            audio.play().catch(() => {}); // Ignore if audio fails
+          } catch {}
+          
+          // Wait for user approval
+          while (awaitingApprovalRef.current && !cancelRef.current) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+          
+          // Reset batch counter for next batch
+          contactsInCurrentBatch = 0;
+        }
+
         // Small delay between pages to avoid overwhelming the API
-        if (hasMore) {
+        if (hasMore && !awaitingApprovalRef.current) {
           await new Promise(resolve => setTimeout(resolve, 300));
         }
       }
@@ -283,7 +355,8 @@ export function useNicoChatImport() {
           message: `Importação cancelada após ${accumulatedResults.processedContacts} contatos`
         }));
       } else {
-        setProgress({
+        setProgress(prev => ({
+          ...prev,
           status: 'completed',
           totalContacts,
           processedContacts: accumulatedResults.processedContacts,
@@ -295,7 +368,7 @@ export function useNicoChatImport() {
           messagesCreated: accumulatedResults.messages.created,
           progressPercent: 100,
           message: 'Importação concluída!'
-        });
+        }));
       }
 
       setResults(accumulatedResults);
@@ -342,6 +415,11 @@ export function useNicoChatImport() {
     pauseRef.current = false;
     setIsPaused(false);
   }, []);
+  
+  const approveAndContinue = useCallback(() => {
+    awaitingApprovalRef.current = false;
+    setIsAwaitingApproval(false);
+  }, []);
 
   const cancelImport = useCallback(() => {
     cancelRef.current = true;
@@ -360,22 +438,29 @@ export function useNicoChatImport() {
       conversationsCreated: 0,
       messagesCreated: 0,
       progressPercent: 0,
-      message: ''
+      message: '',
+      batchesCompleted: 0,
+      contactsInCurrentBatch: 0,
+      batchSize: 30
     });
     setResults(null);
     pauseRef.current = false;
     cancelRef.current = false;
+    awaitingApprovalRef.current = false;
+    setIsAwaitingApproval(false);
   };
 
   return {
     isImporting,
     isPaused,
+    isAwaitingApproval,
     progress,
     results,
     startImport,
     pauseImport,
     resumeImport,
     cancelImport,
+    approveAndContinue,
     resetState,
     fetchTotalCount,
     discoverEndpoints
