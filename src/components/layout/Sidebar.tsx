@@ -1,6 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { useUnreadConversationsCount } from '@/hooks/useUnreadConversationsCount';
 import {
   LayoutDashboard,
   MessageCircle,
@@ -22,6 +23,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface SidebarProps {
   open: boolean;
@@ -31,7 +33,7 @@ interface SidebarProps {
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
-  { icon: MessageCircle, label: 'WhatsApp', path: '/whatsapp', badge: 12 },
+  { icon: MessageCircle, label: 'WhatsApp', path: '/whatsapp' },
   { icon: Users, label: 'Pacientes', path: '/pacientes' },
   { icon: Calendar, label: 'Agenda', path: '/agenda' },
   { icon: Columns3, label: 'Kanban', path: '/kanban' },
@@ -50,6 +52,7 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { unreadCount } = useUnreadConversationsCount();
 
   const handleSignOut = async () => {
     await signOut();
@@ -137,18 +140,24 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
                   {item.label}
                 </span>
                 
-                {item.badge && (
-                  <span className="bg-accent text-accent-foreground text-xs font-bold px-2.5 py-1 rounded-full min-w-[28px] text-center">
-                    {item.badge}
-                  </span>
-                )}
-                
-                {!item.badge && (
-                  <ChevronRight className={cn(
-                    "w-4 h-4 opacity-0 group-hover:opacity-50 transition-opacity",
-                    isActive && "opacity-50"
-                  )} />
-                )}
+                <AnimatePresence mode="wait">
+                  {item.path === '/whatsapp' && unreadCount > 0 ? (
+                    <motion.span
+                      key={unreadCount}
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.5, opacity: 0 }}
+                      className="bg-accent text-accent-foreground text-xs font-bold px-2.5 py-1 rounded-full min-w-[28px] text-center"
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </motion.span>
+                  ) : (
+                    <ChevronRight className={cn(
+                      "w-4 h-4 opacity-0 group-hover:opacity-50 transition-opacity",
+                      isActive && "opacity-50"
+                    )} />
+                  )}
+                </AnimatePresence>
               </NavLink>
             );
           })}
