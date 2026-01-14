@@ -28,9 +28,12 @@ import {
   ChevronUp,
   Pause,
   Play,
-  Square
+  Square,
+  ExternalLink,
+  AlertCircle
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface NicoChatImportDialogProps {
   open: boolean;
@@ -49,15 +52,21 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryResults, setDiscoveryResults] = useState<any[] | null>(null);
   
+  // Novas configurações de lote
+  const [batchSize, setBatchSize] = useState(30);
+  const [autoPauseAfterBatch, setAutoPauseAfterBatch] = useState(true);
+  
   const { 
     isImporting, 
     isPaused,
+    isAwaitingApproval,
     progress, 
     results, 
     startImport, 
     pauseImport,
     resumeImport,
     cancelImport,
+    approveAndContinue,
     resetState, 
     discoverEndpoints 
   } = useNicoChatImport();
@@ -71,11 +80,18 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
         workspaceId: workspaceId.trim() || undefined,
         channel: channel.trim() || undefined,
         status: status.trim() || undefined,
-        flowId: flowId.trim() || undefined
+        flowId: flowId.trim() || undefined,
+        batchSize,
+        autoPauseAfterBatch
       });
     } catch {
       // Error is handled in the hook
     }
+  };
+
+  const handleViewConversations = () => {
+    // Abrir WhatsApp Inbox em nova aba
+    window.open('/whatsapp', '_blank');
   };
 
   const handleDiscover = async () => {
@@ -108,29 +124,84 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
       conversationsCreated, 
       messagesCreated, 
       progressPercent, 
-      message 
+      message,
+      batchesCompleted,
+      contactsInCurrentBatch,
+      batchSize: configuredBatchSize
     } = progress;
 
     if (status === 'idle') return null;
 
+    const remainingContacts = totalContacts - processedContacts;
+    const remainingBatches = Math.ceil(remainingContacts / configuredBatchSize);
+
     return (
       <div className="space-y-4 py-4">
-        {/* Progress bar */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">{message}</span>
-            <span className="font-medium">{progressPercent}%</span>
-          </div>
-          <Progress value={progressPercent} className="h-2" />
-          {totalContacts > 0 && (status === 'importing' || status === 'paused') && (
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Página {currentBatch}/{totalBatches}</span>
-              <span>{processedContacts}/{totalContacts} contatos</span>
+        {/* Batch info when awaiting approval */}
+        {status === 'awaiting_approval' && (
+          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-3">
+            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <AlertCircle className="h-5 w-5" />
+              <span className="font-semibold">Lote {batchesCompleted} Concluído!</span>
             </div>
-          )}
-        </div>
+            
+            <div className="text-sm text-muted-foreground space-y-1">
+              <p>✅ <strong>{contactsInCurrentBatch}</strong> contatos importados neste lote</p>
+              <p>📊 <strong>{processedContacts}</strong> de <strong>{totalContacts}</strong> contatos processados</p>
+              <p>📦 <strong>{remainingBatches}</strong> lotes restantes</p>
+            </div>
+            
+            <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+              Verifique no WhatsApp Inbox se as conversas estão corretas antes de continuar.
+            </p>
+            
+            <div className="flex flex-col gap-2">
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={handleViewConversations}
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Ver Conversas Importadas
+              </Button>
+              
+              <div className="flex gap-2">
+                <Button 
+                  className="flex-1" 
+                  onClick={approveAndContinue}
+                >
+                  <Play className="h-4 w-4 mr-2" />
+                  Continuar Próximo Lote
+                </Button>
+                <Button 
+                  variant="destructive" 
+                  onClick={cancelImport}
+                >
+                  <Square className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
-        {/* Control buttons during import */}
+        {/* Progress bar */}
+        {status !== 'awaiting_approval' && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">{message}</span>
+              <span className="font-medium">{progressPercent}%</span>
+            </div>
+            <Progress value={progressPercent} className="h-2" />
+            {totalContacts > 0 && (status === 'importing' || status === 'paused') && (
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Página {currentBatch}/{totalBatches}</span>
+                <span>{processedContacts}/{totalContacts} contatos</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Control buttons during import (not when awaiting approval) */}
         {(status === 'importing' || status === 'paused') && (
           <div className="flex gap-2 justify-center">
             {isPaused ? (
@@ -366,6 +437,51 @@ export function NicoChatImportDialog({ open, onOpenChange }: NicoChatImportDialo
                   </div>
                 </div>
               )}
+
+              {/* Batch control settings */}
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                <p className="text-sm font-medium text-primary flex items-center gap-2">
+                  <Settings2 className="h-4 w-4" />
+                  Configurações de Lote
+                </p>
+                
+                <div className="space-y-2">
+                  <Label className="text-sm">Contatos por lote</Label>
+                  <Select 
+                    value={batchSize.toString()} 
+                    onValueChange={(value) => setBatchSize(parseInt(value))}
+                    disabled={isImporting}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 contatos</SelectItem>
+                      <SelectItem value="20">20 contatos</SelectItem>
+                      <SelectItem value="30">30 contatos (recomendado)</SelectItem>
+                      <SelectItem value="50">50 contatos</SelectItem>
+                      <SelectItem value="100">100 contatos</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="autoPause"
+                    checked={autoPauseAfterBatch}
+                    onCheckedChange={(checked) => setAutoPauseAfterBatch(checked === true)}
+                    disabled={isImporting}
+                  />
+                  <Label htmlFor="autoPause" className="cursor-pointer text-sm">
+                    Pausar automaticamente após cada lote para verificação
+                  </Label>
+                </div>
+                
+                <p className="text-xs text-muted-foreground">
+                  A cada {batchSize} contatos importados, a importação pausa para você verificar
+                  se as conversas e mídias estão corretas antes de continuar.
+                </p>
+              </div>
 
               {/* Info about batch processing */}
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-2">
