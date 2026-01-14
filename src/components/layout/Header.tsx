@@ -10,9 +10,11 @@ import {
   DollarSign,
   X,
   Sparkles,
+  Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +24,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { useHeaderNotifications } from '@/hooks/useHeaderNotifications';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -34,16 +38,22 @@ const quickActions = [
   { icon: DollarSign, label: 'Lançamento', description: 'Registrar receita', color: 'bg-warning/10 text-warning' },
 ];
 
-const notifications = [
-  { id: 1, title: 'Nova mensagem', description: 'Maria Silva enviou uma mensagem', time: '2 min', unread: true },
-  { id: 2, title: 'Consulta confirmada', description: 'João Santos confirmou para amanhã', time: '15 min', unread: true },
-  { id: 3, title: 'Exame pendente', description: 'Resultados de Ana Costa chegaram', time: '1h', unread: false },
-  { id: 4, title: 'Pagamento recebido', description: 'R$ 5.000 - Lipoescultura', time: '2h', unread: false },
-];
-
 export function Header({ onToggleSidebar }: HeaderProps) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const unreadCount = notifications.filter(n => n.unread).length;
+  const { notifications, unreadCount, markAllAsRead, markAsRead } = useHeaderNotifications();
+
+  const getNotificationIcon = (type: string) => {
+    switch (type) {
+      case 'lead':
+        return '🎉';
+      case 'appointment_confirmed':
+        return '✅';
+      case 'appointment_new':
+        return '📅';
+      default:
+        return '🔔';
+    }
+  };
 
   return (
     <header className="h-16 lg:h-[72px] border-b border-border/40 bg-card/60 backdrop-blur-xl sticky top-0 z-30">
@@ -142,42 +152,107 @@ export function Header({ onToggleSidebar }: HeaderProps) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="relative h-10 w-10 lg:h-11 lg:w-11 rounded-xl">
                 <Bell className="w-5 h-5 text-muted-foreground" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-accent text-accent-foreground text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm animate-pulse">
-                    {unreadCount}
-                  </span>
-                )}
+                <AnimatePresence>
+                  {unreadCount > 0 && (
+                    <motion.div
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                      className="absolute -top-1 -right-1"
+                    >
+                      <Badge 
+                        variant="destructive" 
+                        className="h-5 min-w-5 px-1.5 text-[10px] font-bold rounded-full flex items-center justify-center shadow-lg"
+                      >
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </Badge>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80 p-2 rounded-xl">
               <DropdownMenuLabel className="flex items-center justify-between px-2 pb-2">
-                <span className="text-sm font-semibold">Notificações</span>
-                <Button variant="ghost" size="sm" className="h-auto p-0 text-xs text-primary hover:text-primary-light font-medium">
-                  Marcar como lidas
-                </Button>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold">Notificações</span>
+                  {unreadCount > 0 && (
+                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                      {unreadCount} nova{unreadCount > 1 ? 's' : ''}
+                    </Badge>
+                  )}
+                </div>
+                {unreadCount > 0 && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      markAllAsRead();
+                    }}
+                    className="h-auto p-1 text-xs text-primary hover:text-primary/80 font-medium gap-1"
+                  >
+                    <Check className="w-3 h-3" />
+                    Marcar lidas
+                  </Button>
+                )}
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1" />
               <div className="max-h-80 overflow-y-auto">
-                {notifications.map((notification) => (
-                  <DropdownMenuItem
-                    key={notification.id}
-                    className={cn(
-                      "flex flex-col items-start gap-1 p-3 cursor-pointer rounded-lg my-0.5",
-                      notification.unread && "bg-primary/5"
-                    )}
-                  >
-                    <div className="flex items-center justify-between w-full gap-2">
-                      <span className="font-medium text-sm">{notification.title}</span>
-                      <span className="text-xs text-muted-foreground flex-shrink-0">{notification.time}</span>
-                    </div>
-                    <span className="text-xs text-muted-foreground line-clamp-1">{notification.description}</span>
-                  </DropdownMenuItem>
-                ))}
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Bell className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">Nenhuma notificação</p>
+                    <p className="text-xs text-muted-foreground/60 mt-1">
+                      Novas notificações aparecerão aqui
+                    </p>
+                  </div>
+                ) : (
+                  <AnimatePresence initial={false}>
+                    {notifications.map((notification, index) => (
+                      <motion.div
+                        key={notification.id}
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: -20 }}
+                        transition={{ delay: index * 0.05 }}
+                      >
+                        <DropdownMenuItem
+                          onClick={() => markAsRead(notification.id)}
+                          className={cn(
+                            "flex flex-col items-start gap-1.5 p-3 cursor-pointer rounded-lg my-0.5 transition-colors",
+                            notification.unread && "bg-primary/5 hover:bg-primary/10"
+                          )}
+                        >
+                          <div className="flex items-center justify-between w-full gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-base">{getNotificationIcon(notification.type)}</span>
+                              <span className="font-medium text-sm">{notification.title.replace(/^[^\s]+\s/, '')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <span className="text-xs text-muted-foreground">{notification.time}</span>
+                              {notification.unread && (
+                                <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-xs text-muted-foreground line-clamp-2 pl-6">
+                            {notification.description}
+                          </span>
+                        </DropdownMenuItem>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                )}
               </div>
-              <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem className="justify-center text-sm text-primary cursor-pointer font-medium p-2 rounded-lg">
-                Ver todas as notificações
-              </DropdownMenuItem>
+              {notifications.length > 0 && (
+                <>
+                  <DropdownMenuSeparator className="my-1" />
+                  <DropdownMenuItem className="justify-center text-sm text-primary cursor-pointer font-medium p-2 rounded-lg">
+                    Ver todas as notificações
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
