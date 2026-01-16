@@ -6,6 +6,7 @@ import type { Tables } from '@/integrations/supabase/types';
 export type Profile = Tables<'profiles'> & {
   professional_title?: string | null;
   whatsapp_signature?: string | null;
+  roles?: string[];
 };
 
 export function useUserProfile() {
@@ -25,16 +26,23 @@ export function useUserProfile() {
 
       if (profileError) throw profileError;
 
-      // Fetch actual role from user_roles table
-      const { data: roleData } = await supabase
+      // Fetch ALL roles from user_roles table
+      const { data: rolesData } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', user.id)
-        .single();
+        .eq('user_id', user.id);
+
+      // Get all roles as array
+      const roles: string[] = rolesData?.map(r => r.role) || ['leitura'];
+      
+      // Determine primary role by priority (most privileged first)
+      const priorityOrder: string[] = ['master', 'admin', 'medico', 'secretaria', 'enfermagem', 'financeiro', 'marketing', 'leitura'];
+      const primaryRole = priorityOrder.find(r => roles.includes(r)) || 'leitura';
 
       return {
         ...profileData,
-        role: roleData?.role || 'leitura',
+        role: primaryRole,
+        roles: roles,
       } as Profile;
     },
     enabled: !!user?.id,
