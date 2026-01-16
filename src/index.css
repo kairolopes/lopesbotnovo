@@ -13,33 +13,33 @@
   :root {
     /* Core - Clean White & Soft Gray */
     --background: 210 40% 98%;
-    --foreground: 224 71% 4%;
+    --foreground: 215 50% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 224 71% 4%;
+    --card-foreground: 215 50% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71% 4%;
+    --popover-foreground: 215 50% 10%;
 
-    /* Primary - Medical Teal */
-    --primary: 173 58% 39%;
+    /* Primary - Dr. Alexandre Blue */
+    --primary: 205 70% 45%;
     --primary-foreground: 0 0% 100%;
-    --primary-light: 173 50% 48%;
-    --primary-dark: 173 65% 28%;
+    --primary-light: 200 65% 55%;
+    --primary-dark: 210 75% 30%;
 
-    /* Secondary - Soft Lavender */
-    --secondary: 240 20% 97%;
-    --secondary-foreground: 224 71% 4%;
+    /* Secondary - Soft Blue Gray */
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 215 50% 10%;
 
-    /* Accent - Warm Coral */
-    --accent: 12 76% 61%;
+    /* Accent - Cyan/Light Blue */
+    --accent: 195 80% 50%;
     --accent-foreground: 0 0% 100%;
-    --accent-light: 12 80% 70%;
-    --accent-muted: 12 30% 95%;
+    --accent-light: 195 75% 60%;
+    --accent-muted: 195 30% 95%;
 
     /* Muted */
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 210 14% 96%;
+    --muted-foreground: 210 9% 46%;
 
     /* Semantic Colors */
     --destructive: 0 84% 60%;
@@ -53,30 +53,30 @@
     --warning-foreground: 0 0% 100%;
     --warning-light: 45 93% 95%;
 
-    --info: 199 89% 48%;
+    --info: 200 89% 48%;
     --info-foreground: 0 0% 100%;
-    --info-light: 199 89% 95%;
+    --info-light: 200 89% 95%;
 
     /* Borders */
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 173 58% 39%;
+    --border: 210 13% 91%;
+    --input: 210 13% 91%;
+    --ring: 205 70% 45%;
 
     --radius: 0.625rem;
 
-    /* Sidebar - Deep Slate */
-    --sidebar-background: 222 47% 11%;
+    /* Sidebar - Deep Blue Dr. Alexandre */
+    --sidebar-background: 215 50% 8%;
     --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 173 58% 50%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 222 30% 18%;
+    --sidebar-primary: 195 80% 50%;
+    --sidebar-primary-foreground: 215 50% 8%;
+    --sidebar-accent: 215 40% 15%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 30% 20%;
-    --sidebar-ring: 173 58% 50%;
+    --sidebar-border: 215 40% 18%;
+    --sidebar-ring: 195 80% 50%;
 
     /* Auth Hero - Deep Blue */
-    --auth-bg-start: 222 47% 8%;
-    --auth-bg-end: 222 47% 14%;
+    --auth-bg-start: 215 50% 6%;
+    --auth-bg-end: 215 45% 12%;
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.03);
@@ -85,41 +85,41 @@
   }
 
   .dark {
-    --background: 224 71% 4%;
+    --background: 215 50% 4%;
     --foreground: 210 40% 98%;
 
-    --card: 224 71% 7%;
+    --card: 215 50% 7%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 224 71% 6%;
+    --popover: 215 50% 6%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 173 58% 50%;
-    --primary-foreground: 224 71% 4%;
+    --primary: 205 70% 50%;
+    --primary-foreground: 215 50% 4%;
 
     --secondary: 215 28% 17%;
     --secondary-foreground: 210 40% 98%;
 
-    --accent: 12 76% 61%;
+    --accent: 195 80% 55%;
     --accent-foreground: 0 0% 100%;
 
     --muted: 215 28% 17%;
-    --muted-foreground: 217 10% 64%;
+    --muted-foreground: 210 10% 64%;
 
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 215 28% 17%;
     --input: 215 28% 17%;
-    --ring: 173 58% 50%;
+    --ring: 205 70% 50%;
 
-    --sidebar-background: 224 71% 3%;
+    --sidebar-background: 215 50% 3%;
     --sidebar-foreground: 210 40% 90%;
-    --sidebar-primary: 173 58% 50%;
-    --sidebar-primary-foreground: 224 71% 4%;
-    --sidebar-accent: 224 50% 12%;
+    --sidebar-primary: 195 80% 50%;
+    --sidebar-primary-foreground: 215 50% 4%;
+    --sidebar-accent: 215 50% 12%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 224 50% 12%;
+    --sidebar-border: 215 50% 12%;
   }
 }
 
