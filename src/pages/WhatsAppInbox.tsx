@@ -832,6 +832,19 @@ export default function WhatsAppInbox() {
                   const isUrgent = interactionStatus === 'sem_resposta';
                   const isSelected = selectedConversationIds.has(conv.id);
                   
+                  // Calculate time waiting for response
+                  const getWaitingTime = () => {
+                    if (!isUrgent || !conv.last_message_at) return null;
+                    const lastMsgTime = new Date(conv.last_message_at).getTime();
+                    const now = Date.now();
+                    const diffHours = Math.floor((now - lastMsgTime) / (1000 * 60 * 60));
+                    if (diffHours < 1) return 'Agora';
+                    if (diffHours < 24) return `${diffHours}h sem resposta`;
+                    const diffDays = Math.floor(diffHours / 24);
+                    return `${diffDays}d sem resposta`;
+                  };
+                  const waitingTime = getWaitingTime();
+                  
                   return (
                   <motion.div
                     key={conv.id}
@@ -843,10 +856,14 @@ export default function WhatsAppInbox() {
                         : isSelected
                           ? "bg-primary/10 border border-primary/30"
                           : isUrgent
-                            ? "hover:bg-destructive/10 border-2 border-destructive/40 bg-destructive/5"
+                            ? "hover:bg-destructive/10 border-2 border-destructive/50 bg-destructive/5 shadow-[0_0_0_1px_hsl(var(--destructive)/0.2)]"
                             : "hover:bg-secondary/80 border border-transparent"
                     )}
                   >
+                    {/* Urgent indicator pulse */}
+                    {isUrgent && selectedConversation?.id !== conv.id && (
+                      <div className="absolute -left-0.5 top-1/2 -translate-y-1/2 w-1.5 h-8 rounded-full bg-destructive animate-pulse" />
+                    )}
                     {/* Checkbox for selection mode */}
                     {isSelectionModeAvailable && selectedConversationIds.size > 0 && (
                       <div 
@@ -881,11 +898,22 @@ export default function WhatsAppInbox() {
                             <img 
                               src={conv.profile_photo_url} 
                               alt={conv.profile_name || ''} 
-                              className="w-11 h-11 rounded-full object-cover"
+                              className={cn(
+                                "w-11 h-11 rounded-full object-cover",
+                                isUrgent && selectedConversation?.id !== conv.id && "ring-2 ring-destructive ring-offset-1 ring-offset-card"
+                              )}
                             />
                           ) : (
-                            <div className="w-11 h-11 rounded-full bg-gradient-accent flex items-center justify-center shadow-sm">
-                              <span className="text-sm font-semibold text-primary">
+                            <div className={cn(
+                              "w-11 h-11 rounded-full flex items-center justify-center shadow-sm",
+                              isUrgent && selectedConversation?.id !== conv.id 
+                                ? "bg-destructive/20 ring-2 ring-destructive ring-offset-1 ring-offset-card" 
+                                : "bg-gradient-accent"
+                            )}>
+                              <span className={cn(
+                                "text-sm font-semibold",
+                                isUrgent && selectedConversation?.id !== conv.id ? "text-destructive" : "text-primary"
+                              )}>
                                 {getInitials(conv.profile_name || conv.patient?.full_name)}
                               </span>
                             </div>
@@ -898,7 +926,10 @@ export default function WhatsAppInbox() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-0.5">
-                            <span className="font-medium text-sm text-foreground truncate">
+                            <span className={cn(
+                              "font-medium text-sm truncate",
+                              isUrgent && selectedConversation?.id !== conv.id ? "text-destructive" : "text-foreground"
+                            )}>
                               {conv.profile_name || conv.patient?.full_name || conv.phone}
                             </span>
                             <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
@@ -930,6 +961,15 @@ export default function WhatsAppInbox() {
                           </p>
                           <div className="flex items-center justify-between mt-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
+                              {/* Urgent waiting badge */}
+                              {isUrgent && waitingTime && selectedConversation?.id !== conv.id && (
+                                <Badge 
+                                  variant="destructive" 
+                                  className="text-xs font-medium gap-1 py-0 animate-pulse"
+                                >
+                                  ⏳ {waitingTime}
+                                </Badge>
+                              )}
                               {/* Origin Badge */}
                               {(conv.tracking_link?.source || conv.lead_source) && (
                                 <Badge 
