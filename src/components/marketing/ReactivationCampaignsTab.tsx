@@ -10,12 +10,16 @@ import {
   Play,
   Pause,
   CheckCircle,
+  Brain,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCampaigns, type Campaign } from '@/hooks/useReactivationCampaigns';
+import { useLeadIntelligenceStats, useAnalyzeLeads } from '@/hooks/useLeadIntelligence';
 import { CampaignCreatorDialog } from './CampaignCreatorDialog';
 import { CampaignDetailPanel } from './CampaignDetailPanel';
 import { cn } from '@/lib/utils';
@@ -27,6 +31,10 @@ export function ReactivationCampaignsTab() {
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
 
   const { data: campaigns, isLoading } = useCampaigns();
+  const { data: stats, isLoading: isLoadingStats } = useLeadIntelligenceStats();
+  const analyzeLeads = useAnalyzeLeads();
+
+  const hasNoLeads = stats?.total === 0;
 
   const getStatusConfig = (status: string) => {
     const config: Record<string, { label: string; icon: typeof Play; color: string }> = {
@@ -68,11 +76,37 @@ export function ReactivationCampaignsTab() {
             Mensagens personalizadas geradas pela IA ANGELL
           </p>
         </div>
-        <Button onClick={() => setShowCreator(true)} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Nova Campanha
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => analyzeLeads.mutate({ limit: 200 })}
+            disabled={analyzeLeads.isPending}
+            className="gap-2"
+          >
+            {analyzeLeads.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Brain className="w-4 h-4" />
+            )}
+            Analisar Leads
+          </Button>
+          <Button onClick={() => setShowCreator(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Nova Campanha
+          </Button>
+        </div>
       </div>
+
+      {/* Alert if no leads analyzed */}
+      {hasNoLeads && !isLoadingStats && (
+        <Alert className="border-warning/50 bg-warning/10">
+          <AlertTriangle className="h-4 w-4 text-warning" />
+          <AlertDescription>
+            <strong>Nenhum lead analisado!</strong> Clique em "Analisar Leads" para processar 
+            as conversas do WhatsApp e identificar leads para reativação.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

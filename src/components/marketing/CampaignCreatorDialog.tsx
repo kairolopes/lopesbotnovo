@@ -6,9 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Loader2, Sparkles, X, AlertTriangle, Brain } from 'lucide-react';
 import { useCreateCampaign, useMatchingLeads } from '@/hooks/useReactivationCampaigns';
-import { getFunnelStageLabel, getObjectionLabel } from '@/hooks/useLeadIntelligence';
+import { getFunnelStageLabel, getObjectionLabel, useLeadIntelligenceStats, useAnalyzeLeads } from '@/hooks/useLeadIntelligence';
 
 interface CampaignCreatorDialogProps {
   open: boolean;
@@ -48,6 +49,10 @@ export function CampaignCreatorDialog({
   const [daysRange, setDaysRange] = useState([0, 60]);
 
   const createCampaign = useCreateCampaign();
+  const { data: stats } = useLeadIntelligenceStats();
+  const analyzeLeads = useAnalyzeLeads();
+
+  const hasNoLeads = stats?.total === 0;
 
   const filters = {
     targetFunnelStages: selectedStages.length > 0 ? selectedStages : undefined,
@@ -115,6 +120,32 @@ export function CampaignCreatorDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Alert if no leads analyzed */}
+          {hasNoLeads && (
+            <Alert className="border-warning/50 bg-warning/10">
+              <AlertTriangle className="h-4 w-4 text-warning" />
+              <AlertDescription className="flex items-center justify-between">
+                <span className="text-sm">
+                  Nenhum lead foi analisado ainda. Execute a análise primeiro.
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => analyzeLeads.mutate({ limit: 200 })}
+                  disabled={analyzeLeads.isPending}
+                  className="ml-4 gap-2"
+                >
+                  {analyzeLeads.isPending ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Brain className="w-3 h-3" />
+                  )}
+                  Analisar Agora
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Basic Info */}
           <div className="space-y-4">
             <div>
