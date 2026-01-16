@@ -786,7 +786,7 @@ export default function WhatsAppInbox() {
 
   return (
     <TooltipProvider>
-      <div className="h-[calc(100vh-7rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
+      <div className="h-[calc(100dvh-4rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
         {/* Conversations List */}
         <div className={cn(
           "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
@@ -831,7 +831,7 @@ export default function WhatsAppInbox() {
 
           {/* Conversation List */}
           <ScrollArea className="flex-1">
-            <div className="p-2 space-y-1">
+            <div className="p-2 space-y-1 pb-4">
               {isLoadingConversations ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
@@ -1387,7 +1387,7 @@ export default function WhatsAppInbox() {
               </ScrollArea>
 
               {/* Message Input */}
-              <div className="p-3 sm:p-4 border-t border-border/60 bg-card">
+              <div className="p-3 sm:p-4 border-t border-border/60 bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {/* File Preview */}
                 {selectedFile && (
                   <div className="max-w-3xl mx-auto mb-3">

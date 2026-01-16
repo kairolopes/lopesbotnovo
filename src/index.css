@@ -130,6 +130,15 @@
 
   html {
     @apply scroll-smooth antialiased;
+    /* Safe area support for mobile devices with notch */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* Dynamic viewport height support */
+  @supports (height: 100dvh) {
+    .h-screen-safe {
+      height: 100dvh;
+    }
   }
 
   body {

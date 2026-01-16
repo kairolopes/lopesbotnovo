@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
+  const location = useLocation();
+  const isWhatsAppRoute = location.pathname === '/whatsapp';
 
   useEffect(() => {
     if (isMobile) {
@@ -43,8 +46,14 @@ export function AppLayout() {
         <Header onToggleSidebar={toggleSidebar} />
 
         <main className="flex-1 overflow-auto">
-          <div className="container-padding py-6 lg:py-8">
-            <div className="max-w-7xl mx-auto animate-in">
+          <div className={cn(
+            "container-padding",
+            isWhatsAppRoute ? "p-2 sm:px-4 lg:px-6 py-2 lg:py-4" : "py-6 lg:py-8"
+          )}>
+            <div className={cn(
+              "mx-auto animate-in",
+              isWhatsAppRoute ? "max-w-full h-full" : "max-w-7xl"
+            )}>
               <Outlet />
             </div>
           </div>
