@@ -1282,6 +1282,129 @@ export type Database = {
         }
         Relationships: []
       }
+      reactivation_campaigns: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          max_days_inactive: number | null
+          max_score: number | null
+          message_template: string | null
+          min_days_inactive: number | null
+          min_score: number | null
+          name: string
+          status: string
+          target_funnel_stages: string[] | null
+          target_objection_types: string[] | null
+          target_procedure_interests: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          max_days_inactive?: number | null
+          max_score?: number | null
+          message_template?: string | null
+          min_days_inactive?: number | null
+          min_score?: number | null
+          name: string
+          status?: string
+          target_funnel_stages?: string[] | null
+          target_objection_types?: string[] | null
+          target_procedure_interests?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          max_days_inactive?: number | null
+          max_score?: number | null
+          message_template?: string | null
+          min_days_inactive?: number | null
+          min_score?: number | null
+          name?: string
+          status?: string
+          target_funnel_stages?: string[] | null
+          target_objection_types?: string[] | null
+          target_procedure_interests?: string[] | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactivation_campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reactivation_messages: {
+        Row: {
+          campaign_id: string
+          conversation_id: string
+          created_at: string
+          error_message: string | null
+          generated_message: string
+          id: string
+          lead_analysis_id: string
+          response_received_at: string | null
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          campaign_id: string
+          conversation_id: string
+          created_at?: string
+          error_message?: string | null
+          generated_message: string
+          id?: string
+          lead_analysis_id: string
+          response_received_at?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          campaign_id?: string
+          conversation_id?: string
+          created_at?: string
+          error_message?: string | null
+          generated_message?: string
+          id?: string
+          lead_analysis_id?: string
+          response_received_at?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactivation_messages_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "reactivation_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reactivation_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reactivation_messages_lead_analysis_id_fkey"
+            columns: ["lead_analysis_id"]
+            isOneToOne: false
+            referencedRelation: "lead_analysis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tracking_links: {
         Row: {
           clicks: number | null
