@@ -46,7 +46,7 @@ export function CampaignCreatorDialog({
   const [selectedStages, setSelectedStages] = useState<string[]>([]);
   const [selectedObjections, setSelectedObjections] = useState<string[]>([]);
   const [scoreRange, setScoreRange] = useState([0, 100]);
-  const [daysRange, setDaysRange] = useState([0, 60]);
+  const [daysRange, setDaysRange] = useState([0, 120]);
 
   const createCampaign = useCreateCampaign();
   const { data: stats } = useLeadIntelligenceStats();
@@ -106,11 +106,21 @@ export function CampaignCreatorDialog({
     setSelectedStages([]);
     setSelectedObjections([]);
     setScoreRange([0, 100]);
-    setDaysRange([0, 60]);
+    setDaysRange([0, 120]);
   };
 
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      resetForm();
+    }
+    onOpenChange(newOpen);
+  };
+
+  const hasFiltersApplied = selectedStages.length > 0 || selectedObjections.length > 0 || 
+    scoreRange[0] > 0 || scoreRange[1] < 100 || daysRange[0] > 0 || daysRange[1] < 120;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -267,13 +277,22 @@ export function CampaignCreatorDialog({
           <div className="p-4 bg-muted/50 rounded-lg">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Leads que serão impactados:</span>
-              {isLoadingLeads ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Badge variant="secondary" className="text-lg">
-                  {matchingLeads?.length || 0} leads
-                </Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {isLoadingLeads ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Badge variant="secondary" className="text-lg">
+                      {matchingLeads?.length || 0} de {stats?.total || 0} leads
+                    </Badge>
+                    {hasFiltersApplied && (
+                      <Button variant="ghost" size="sm" onClick={resetForm} className="h-7 text-xs">
+                        Limpar filtros
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
