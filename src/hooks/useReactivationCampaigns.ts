@@ -3,14 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface CampaignFilters {
-  targetFunnelStages?: string[];
-  targetObjectionTypes?: string[];
-  targetProcedureInterests?: string[];
+  stages?: string[];
+  objections?: string[];
   minScore?: number;
   maxScore?: number;
   minDaysInactive?: number;
   maxDaysInactive?: number;
   onlyWaitingResponse?: boolean;
+  scenarioId?: string;
 }
 
 interface CampaignData {
@@ -18,6 +18,8 @@ interface CampaignData {
   description?: string;
   messageTemplate?: string;
   createdBy?: string;
+  filters?: CampaignFilters;
+  // Legacy fields kept for compatibility
   targetFunnelStages?: string[];
   targetObjectionTypes?: string[];
   targetProcedureInterests?: string[];
@@ -130,10 +132,12 @@ export function useCampaignMessages(campaignId: string | null) {
   });
 }
 
-export function useMatchingLeads(filters: CampaignFilters) {
+export function useMatchingLeads(filters?: CampaignFilters) {
   return useQuery({
     queryKey: ['matching-leads', filters],
     queryFn: async () => {
+      if (!filters) return [];
+      
       const response = await supabase.functions.invoke('angell-reactivation-campaign', {
         body: {
           action: 'get_matching_leads',
@@ -144,7 +148,7 @@ export function useMatchingLeads(filters: CampaignFilters) {
       if (response.error) throw response.error;
       return response.data.leads || [];
     },
-    enabled: Object.values(filters).some(v => v !== undefined && (Array.isArray(v) ? v.length > 0 : true)),
+    enabled: !!filters && Object.values(filters).some(v => v !== undefined && (Array.isArray(v) ? v.length > 0 : true)),
   });
 }
 

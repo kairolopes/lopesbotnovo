@@ -75,7 +75,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action = "analyze_all", conversationId, limit = 200, clearPrevious = false } = await req.json().catch(() => ({}));
+    const { action = "analyze_all", conversationId, limit = 200, clearPrevious = false, scenarioId } = await req.json().catch(() => ({}));
 
     if (action === "get_stats") {
       // Return aggregated stats from lead_analysis table
@@ -143,22 +143,66 @@ serve(async (req) => {
       }
     }
 
-    const { data: conversations, error: convError } = await supabase
-      .from("whatsapp_conversations")
-      .select(`
-        id, phone, profile_name, status, last_message_at, created_at,
-        whatsapp_messages!inner (content, direction, created_at)
-      `)
-      .order("last_message_at", { ascending: false })
-      .limit(limit);
+    // Get conversations - filter by scenario if provided
+    let conversationsToAnalyze: any[] = [];
+    
+    if (scenarioId) {
+      // Fetch all conversations with messages to filter by scenario
+      const { data: allConversations, error: convError } = await supabase
+        .from("whatsapp_conversations")
+        .select(`
+          id, phone, profile_name, status, last_message_at, created_at,
+          whatsapp_messages (content, direction, created_at)
+        `)
+        .order("last_message_at", { ascending: false });
 
-    if (convError) throw convError;
+      if (convError) throw convError;
+
+      // Filter by scenario
+      conversationsToAnalyze = (allConversations || []).filter((conv: any) => {
+        const messages = conv.whatsapp_messages || [];
+        const inboundCount = messages.filter((m: any) => m.direction === 'inbound').length;
+        const outboundCount = messages.filter((m: any) => m.direction === 'outbound').length;
+        
+        // Sort to get last message direction
+        const sorted = [...messages].sort((a: any, b: any) => 
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+        const lastDirection = sorted.length > 0 ? sorted[sorted.length - 1]?.direction : null;
+        
+        switch (scenarioId) {
+          case 'sem_retorno_clinica':
+            return inboundCount > 0 && outboundCount === 0;
+          case 'clinica_parou':
+            return inboundCount > 0 && outboundCount > 0 && lastDirection === 'inbound';
+          case 'paciente_nunca_respondeu':
+            return outboundCount > 0 && inboundCount === 0;
+          case 'paciente_esfriou':
+            return inboundCount > 0 && outboundCount > 0 && lastDirection === 'outbound';
+          default:
+            return true;
+        }
+      }).slice(0, limit);
+    } else {
+      // Original behavior - get recent conversations
+      const { data: conversations, error: convError } = await supabase
+        .from("whatsapp_conversations")
+        .select(`
+          id, phone, profile_name, status, last_message_at, created_at,
+          whatsapp_messages!inner (content, direction, created_at)
+        `)
+        .order("last_message_at", { ascending: false })
+        .limit(limit);
+
+      if (convError) throw convError;
+      conversationsToAnalyze = conversations || [];
+    }
 
     const results = [];
     let processed = 0;
     let errors = 0;
 
-    for (const conv of conversations || []) {
+    for (const conv of conversationsToAnalyze) {
       try {
         const messages = (conv.whatsapp_messages || [])
           .sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())

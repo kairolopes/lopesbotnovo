@@ -73,18 +73,20 @@ serve(async (req) => {
 
     if (action === "create_campaign") {
       // Create a new campaign
+      const filters = campaignData.filters || {};
+      
       const { data: campaign, error } = await supabase
         .from("reactivation_campaigns")
         .insert({
           name: campaignData.name,
           description: campaignData.description,
-          target_funnel_stages: campaignData.targetFunnelStages || [],
-          target_objection_types: campaignData.targetObjectionTypes || [],
+          target_funnel_stages: filters.stages || campaignData.targetFunnelStages || [],
+          target_objection_types: filters.objections || campaignData.targetObjectionTypes || [],
           target_procedure_interests: campaignData.targetProcedureInterests || [],
-          min_score: campaignData.minScore || 0,
-          max_score: campaignData.maxScore || 100,
-          min_days_inactive: campaignData.minDaysInactive || 0,
-          max_days_inactive: campaignData.maxDaysInactive || 365,
+          min_score: filters.minScore ?? campaignData.minScore ?? 0,
+          max_score: filters.maxScore ?? campaignData.maxScore ?? 100,
+          min_days_inactive: filters.minDaysInactive ?? campaignData.minDaysInactive ?? 0,
+          max_days_inactive: filters.maxDaysInactive ?? campaignData.maxDaysInactive ?? 365,
           message_template: campaignData.messageTemplate,
           created_by: campaignData.createdBy,
           status: "rascunho",
@@ -101,6 +103,49 @@ serve(async (req) => {
 
     if (action === "get_matching_leads") {
       // Get leads matching campaign filters
+      // First, get the base conversations based on scenario
+      const scenarioId = campaignData?.scenarioId;
+      
+      // Build a subquery to filter conversations by scenario
+      let conversationIds: string[] = [];
+      
+      if (scenarioId) {
+        // Fetch conversations with their message patterns
+        const { data: conversations } = await supabase
+          .from("whatsapp_conversations")
+          .select(`
+            id,
+            whatsapp_messages (direction, created_at)
+          `);
+        
+        conversationIds = (conversations || [])
+          .filter((conv: any) => {
+            const messages = conv.whatsapp_messages || [];
+            const inboundCount = messages.filter((m: any) => m.direction === 'inbound').length;
+            const outboundCount = messages.filter((m: any) => m.direction === 'outbound').length;
+            
+            // Sort to get last message direction
+            const sorted = [...messages].sort((a: any, b: any) => 
+              new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+            );
+            const lastDirection = sorted.length > 0 ? sorted[sorted.length - 1]?.direction : null;
+            
+            switch (scenarioId) {
+              case 'sem_retorno_clinica':
+                return inboundCount > 0 && outboundCount === 0;
+              case 'clinica_parou':
+                return inboundCount > 0 && outboundCount > 0 && lastDirection === 'inbound';
+              case 'paciente_nunca_respondeu':
+                return outboundCount > 0 && inboundCount === 0;
+              case 'paciente_esfriou':
+                return inboundCount > 0 && outboundCount > 0 && lastDirection === 'outbound';
+              default:
+                return true;
+            }
+          })
+          .map((conv: any) => conv.id);
+      }
+      
       let query = supabase
         .from("lead_analysis")
         .select(`
@@ -114,9 +159,25 @@ serve(async (req) => {
         `)
         .order("reactivation_score", { ascending: false });
 
-      // Apply filters from campaign
+      // Filter by scenario conversation IDs
+      if (scenarioId && conversationIds.length > 0) {
+        query = query.in("conversation_id", conversationIds);
+      } else if (scenarioId && conversationIds.length === 0) {
+        // No conversations match the scenario
+        return new Response(JSON.stringify({ leads: [] }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Apply additional filters
+      if (campaignData?.stages?.length > 0) {
+        query = query.in("funnel_stage", campaignData.stages);
+      }
       if (campaignData?.targetFunnelStages?.length > 0) {
         query = query.in("funnel_stage", campaignData.targetFunnelStages);
+      }
+      if (campaignData?.objections?.length > 0) {
+        query = query.in("objection_type", campaignData.objections);
       }
       if (campaignData?.targetObjectionTypes?.length > 0) {
         query = query.in("objection_type", campaignData.targetObjectionTypes);
@@ -138,7 +199,7 @@ serve(async (req) => {
         query = query.eq("last_message_direction", "inbound");
       }
 
-      const { data: leads, error } = await query.limit(100);
+      const { data: leads, error } = await query.limit(200);
 
       if (error) throw error;
 
