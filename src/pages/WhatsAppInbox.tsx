@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { useDeviceType } from '@/hooks/useDeviceType';
 import {
   Search,
   Phone,
@@ -408,6 +409,7 @@ export default function WhatsAppInbox() {
   const { messages, isLoading: isLoadingMessages } = useWhatsAppMessages(selectedConversation?.id || null);
   const { data: flows, isLoading: isLoadingFlows } = useWhatsAppFlows();
   const { profile: currentUser } = useUserProfile();
+  const deviceType = useDeviceType();
   
   const sendMessage = useSendMessage();
   const toggleAI = useToggleAI();
@@ -415,6 +417,29 @@ export default function WhatsAppInbox() {
   const executeFlow = useExecuteFlow();
   
   const activeFlows = flows?.filter(f => f.is_active) || [];
+  
+  // Swipe handling for mobile/tablet
+  const isTouchDevice = deviceType === 'mobile' || deviceType === 'tablet-portrait';
+  const swipeThreshold = 100; // Minimum distance to trigger swipe
+  
+  const handleSwipe = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (!isTouchDevice) return;
+    
+    const { offset, velocity } = info;
+    const swipeDistance = Math.abs(offset.x);
+    const isQuickSwipe = Math.abs(velocity.x) > 500;
+    
+    // Only trigger if swipe distance is significant or velocity is high
+    if (swipeDistance > swipeThreshold || isQuickSwipe) {
+      if (offset.x > 0 && !showConversations) {
+        // Swipe right: show conversations list
+        setShowConversations(true);
+      } else if (offset.x < 0 && showConversations && selectedConversation) {
+        // Swipe left: show chat (only if a conversation is selected)
+        setShowConversations(false);
+      }
+    }
+  };
 
   // Clear all filters
   const clearFilters = () => {
@@ -790,13 +815,34 @@ export default function WhatsAppInbox() {
 
   return (
     <TooltipProvider>
-      <div className="h-[calc(100dvh-5rem)] lg:h-[calc(100vh-9rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
+      <motion.div 
+        className="h-[calc(100dvh-5rem)] lg:h-[calc(100vh-9rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm relative"
+        drag={isTouchDevice ? "x" : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.1}
+        onDragEnd={handleSwipe}
+        dragDirectionLock
+      >
+        {/* Swipe indicator - shows when swiping */}
+        {isTouchDevice && (
+          <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-primary/50 via-primary to-primary/50 opacity-0 pointer-events-none z-50 transition-opacity" />
+        )}
+        
         {/* Conversations List */}
-        <div className={cn(
-          "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
-          "w-full lg:w-80 xl:w-96",
-          !showConversations && "hidden lg:flex"
-        )}>
+        <AnimatePresence mode="wait">
+          {(showConversations || deviceType === 'desktop' || deviceType === 'tablet-landscape') && (
+            <motion.div
+              key="conversations"
+              initial={isTouchDevice ? { x: -20, opacity: 0 } : false}
+              animate={{ x: 0, opacity: 1 }}
+              exit={isTouchDevice ? { x: -20, opacity: 0 } : undefined}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className={cn(
+                "border-r border-border/60 flex flex-col bg-card",
+                "w-full lg:w-80 xl:w-96",
+                !showConversations && "hidden lg:flex"
+              )}
+            >
           {/* Search and Filters */}
           <div className="p-3 sm:p-4 border-b border-border/60 space-y-3 max-h-[200px] overflow-y-auto scrollbar-thin">
             <div className="relative">
@@ -1024,18 +1070,27 @@ export default function WhatsAppInbox() {
               )}
             </div>
           </ScrollArea>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Chat Area */}
-        <div 
-          className={cn(
-            "flex-1 flex flex-col relative",
-            showConversations && "hidden lg:flex"
-          )}
-          onDragEnter={handleDragEnter}
-          onDragLeave={handleDragLeave}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
+        <AnimatePresence mode="wait">
+          {(!showConversations || deviceType === 'desktop' || deviceType === 'tablet-landscape') && (
+            <motion.div
+              key="chat"
+              initial={isTouchDevice ? { x: 20, opacity: 0 } : false}
+              animate={{ x: 0, opacity: 1 }}
+              exit={isTouchDevice ? { x: 20, opacity: 0 } : undefined}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className={cn(
+                "flex-1 flex flex-col relative",
+                showConversations && "hidden lg:flex"
+              )}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
         >
           {/* Drag overlay */}
           {isDragging && (
@@ -1584,7 +1639,9 @@ export default function WhatsAppInbox() {
               <p className="text-sm">Escolha uma conversa na lista para começar</p>
             </div>
           )}
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Flow Selector Dialog */}
         <Dialog open={flowSelectorOpen} onOpenChange={setFlowSelectorOpen}>
@@ -1785,7 +1842,7 @@ export default function WhatsAppInbox() {
             </div>
           </DialogContent>
         </Dialog>
-      </div>
+      </motion.div>
     </TooltipProvider>
   );
 }
