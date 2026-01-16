@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Loader2, Sparkles, X, Clock } from 'lucide-react';
 import { useCreateCampaign, useMatchingLeads } from '@/hooks/useReactivationCampaigns';
 import { getFunnelStageLabel, getObjectionLabel, useLeadIntelligenceStats, useAnalyzeLeads } from '@/hooks/useLeadIntelligence';
 
@@ -46,6 +47,7 @@ export function CampaignCreatorDialog({
   const [selectedObjections, setSelectedObjections] = useState<string[]>([]);
   const [scoreRange, setScoreRange] = useState([0, 100]);
   const [daysRange, setDaysRange] = useState([0, 120]);
+  const [onlyWaitingResponse, setOnlyWaitingResponse] = useState(false);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisComplete, setAnalysisComplete] = useState(false);
@@ -79,6 +81,7 @@ export function CampaignCreatorDialog({
     maxScore: scoreRange[1],
     minDaysInactive: daysRange[0],
     maxDaysInactive: daysRange[1],
+    onlyWaitingResponse,
   };
 
   const { data: matchingLeads, isLoading: isLoadingLeads } = useMatchingLeads(filters);
@@ -125,6 +128,7 @@ export function CampaignCreatorDialog({
     setSelectedObjections([]);
     setScoreRange([0, 100]);
     setDaysRange([0, 120]);
+    setOnlyWaitingResponse(false);
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -136,7 +140,7 @@ export function CampaignCreatorDialog({
   };
 
   const hasFiltersApplied = selectedStages.length > 0 || selectedObjections.length > 0 || 
-    scoreRange[0] > 0 || scoreRange[1] < 100 || daysRange[0] > 0 || daysRange[1] < 120;
+    scoreRange[0] > 0 || scoreRange[1] < 100 || daysRange[0] > 0 || daysRange[1] < 120 || onlyWaitingResponse;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -260,6 +264,25 @@ export function CampaignCreatorDialog({
               step={1}
               className="py-4"
             />
+          </div>
+
+          {/* Waiting Response Filter */}
+          <div className="flex items-start space-x-3 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+            <Checkbox
+              id="waitingResponse"
+              checked={onlyWaitingResponse}
+              onCheckedChange={(checked) => setOnlyWaitingResponse(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="flex-1">
+              <Label htmlFor="waitingResponse" className="cursor-pointer flex items-center gap-2 font-medium">
+                <Clock className="w-4 h-4 text-amber-600" />
+                Apenas leads aguardando resposta
+              </Label>
+              <p className="text-xs text-muted-foreground mt-1">
+                Conversas onde o paciente enviou a última mensagem e está aguardando retorno da clínica
+              </p>
+            </div>
           </div>
 
           {/* Message Template */}

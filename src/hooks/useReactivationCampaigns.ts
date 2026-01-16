@@ -10,6 +10,7 @@ interface CampaignFilters {
   maxScore?: number;
   minDaysInactive?: number;
   maxDaysInactive?: number;
+  onlyWaitingResponse?: boolean;
 }
 
 interface CampaignData {
