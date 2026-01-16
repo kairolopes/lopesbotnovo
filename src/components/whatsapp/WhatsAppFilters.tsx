@@ -237,8 +237,8 @@ export function WhatsAppFilters({
           className={cn(
             "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'aguardando_cliente' 
-              ? "bg-warning hover:bg-warning/90 text-warning-foreground" 
-              : "border-warning/30 text-warning-foreground hover:bg-warning/10"
+              ? "bg-amber-500 hover:bg-amber-600 text-white" 
+              : "border-amber-400 text-amber-600 hover:bg-amber-50 bg-amber-50/50"
           )}
           onClick={() => onInteractionFilterChange(
             interactionFilter === 'aguardando_cliente' ? 'all' : 'aguardando_cliente'
@@ -252,8 +252,8 @@ export function WhatsAppFilters({
               className={cn(
                 "h-4 px-1 text-[10px] ml-0.5",
                 interactionFilter === 'aguardando_cliente' 
-                  ? "bg-warning-foreground/20 text-warning-foreground" 
-                  : "bg-warning/20 text-warning-foreground"
+                  ? "bg-white/20 text-white" 
+                  : "bg-amber-500/20 text-amber-600"
               )}
             >
               {counts.aguardando_cliente}
