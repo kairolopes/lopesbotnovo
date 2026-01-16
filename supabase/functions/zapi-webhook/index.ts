@@ -236,21 +236,73 @@ serve(async (req) => {
       }
     }
 
-    // Try to link to patient by phone
-    if (!conversation.patient_id) {
-      const { data: patient } = await supabase
-        .from('patients')
-        .select('id')
-        .eq('phone', normalizedPhone)
-        .single();
+    // Auto-capture patient data from WhatsApp
+    let patientId = conversation.patient_id;
+    
+    // Search for existing patient by phone
+    const { data: existingPatient } = await supabase
+      .from('patients')
+      .select('id, full_name, profile_photo_url')
+      .eq('phone', normalizedPhone)
+      .single();
 
-      if (patient) {
-        await supabase
-          .from('whatsapp_conversations')
-          .update({ patient_id: patient.id })
-          .eq('id', conversation.id);
-        console.log('Linked conversation to patient:', patient.id);
+    if (existingPatient) {
+      // Patient exists - update missing data from WhatsApp
+      const updates: Record<string, string> = {};
+      
+      // Update photo if patient doesn't have one and WhatsApp has
+      if (!existingPatient.profile_photo_url && profilePhoto) {
+        updates.profile_photo_url = profilePhoto;
       }
+      
+      // Update name if it's a generic placeholder and WhatsApp has a name
+      if (senderName && (
+        existingPatient.full_name?.startsWith('WhatsApp ') ||
+        existingPatient.full_name?.startsWith('Novo ') ||
+        existingPatient.full_name?.startsWith('Lead ')
+      )) {
+        updates.full_name = senderName;
+      }
+      
+      if (Object.keys(updates).length > 0) {
+        await supabase
+          .from('patients')
+          .update(updates)
+          .eq('id', existingPatient.id);
+        console.log('Patient updated with WhatsApp data:', updates);
+      }
+      
+      patientId = existingPatient.id;
+      
+    } else {
+      // Patient doesn't exist - create automatically from WhatsApp data
+      const { data: newPatient, error: patientError } = await supabase
+        .from('patients')
+        .insert({
+          full_name: senderName || `WhatsApp ${normalizedPhone.slice(-4)}`,
+          phone: normalizedPhone,
+          profile_photo_url: profilePhoto,
+          status: 'lead',
+          origin: leadSource || 'whatsapp',
+        })
+        .select()
+        .single();
+      
+      if (newPatient) {
+        patientId = newPatient.id;
+        console.log('Auto-created patient from WhatsApp:', newPatient.id, 'Name:', newPatient.full_name);
+      } else if (patientError) {
+        console.error('Error creating patient:', patientError);
+      }
+    }
+
+    // Link patient to conversation if not already linked
+    if (patientId && !conversation.patient_id) {
+      await supabase
+        .from('whatsapp_conversations')
+        .update({ patient_id: patientId })
+        .eq('id', conversation.id);
+      console.log('Linked conversation to patient:', patientId);
     }
 
     // Save the message

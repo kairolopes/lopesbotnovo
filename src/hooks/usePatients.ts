@@ -17,6 +17,7 @@ export function usePatients(status?: PatientStatus | 'all') {
         .from('patients')
         .select(`
           *,
+          profile_photo_url,
           procedure_interest:procedures(name),
           assigned_user:profiles!patients_assigned_to_fkey(full_name)
         `)
@@ -41,6 +42,7 @@ export function usePatient(id: string) {
         .from('patients')
         .select(`
           *,
+          profile_photo_url,
           procedure_interest:procedures(name),
           assigned_user:profiles!patients_assigned_to_fkey(full_name),
           appointments(*),
