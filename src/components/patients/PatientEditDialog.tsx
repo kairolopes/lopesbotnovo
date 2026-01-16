@@ -202,11 +202,29 @@ export function PatientEditDialog({ open, onOpenChange, patientId }: PatientEdit
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Editar Paciente</DialogTitle>
-          <DialogDescription>
-            Atualize os dados do paciente
-          </DialogDescription>
+        <DialogHeader className="flex flex-row items-center gap-4">
+          {(patient as any)?.profile_photo_url ? (
+            <img 
+              src={(patient as any).profile_photo_url} 
+              alt={patient?.full_name || 'Paciente'}
+              className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center flex-shrink-0">
+              <span className="text-xl font-bold text-primary">
+                {patient?.full_name ? patient.full_name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase() : '?'}
+              </span>
+            </div>
+          )}
+          <div>
+            <DialogTitle>Editar Paciente</DialogTitle>
+            <DialogDescription>
+              Atualize os dados do paciente
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
         {loadingPatient ? (

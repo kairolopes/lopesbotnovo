@@ -258,7 +258,18 @@ export default function Pacientes() {
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                            {(patient as any).profile_photo_url ? (
+                              <img 
+                                src={(patient as any).profile_photo_url} 
+                                alt={patient.full_name}
+                                className="w-11 h-11 rounded-xl object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                }}
+                              />
+                            ) : null}
+                            <div className={`w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ${(patient as any).profile_photo_url ? 'hidden' : ''}`}>
                               <span className="text-sm font-bold text-primary">
                                 {getInitials(patient.full_name)}
                               </span>

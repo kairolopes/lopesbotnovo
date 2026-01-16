@@ -1107,6 +1107,7 @@ export type Database = {
           origin: string | null
           phone: string
           procedure_interest_id: string | null
+          profile_photo_url: string | null
           responsible_name: string | null
           responsible_phone: string | null
           status: Database["public"]["Enums"]["patient_status"] | null
@@ -1132,6 +1133,7 @@ export type Database = {
           origin?: string | null
           phone: string
           procedure_interest_id?: string | null
+          profile_photo_url?: string | null
           responsible_name?: string | null
           responsible_phone?: string | null
           status?: Database["public"]["Enums"]["patient_status"] | null
@@ -1157,6 +1159,7 @@ export type Database = {
           origin?: string | null
           phone?: string
           procedure_interest_id?: string | null
+          profile_photo_url?: string | null
           responsible_name?: string | null
           responsible_phone?: string | null
           status?: Database["public"]["Enums"]["patient_status"] | null
