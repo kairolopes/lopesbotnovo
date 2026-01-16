@@ -200,12 +200,12 @@ export function WhatsAppFilters({
   return (
     <div className="flex flex-col gap-2">
       {/* Quick Filter Buttons */}
-      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:gap-1.5 sm:overflow-x-auto scrollbar-hidden pb-1">
+      <div className="flex flex-wrap gap-1.5 pb-1">
         <Button
           variant={interactionFilter === 'sem_resposta' ? 'default' : 'outline'}
           size="sm"
           className={cn(
-            "h-7 text-xs gap-1.5 flex-shrink-0 whitespace-nowrap",
+            "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'sem_resposta' 
               ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground" 
               : "border-destructive/30 text-destructive hover:bg-destructive/10"
@@ -235,7 +235,7 @@ export function WhatsAppFilters({
           variant={interactionFilter === 'aguardando_cliente' ? 'default' : 'outline'}
           size="sm"
           className={cn(
-            "h-7 text-xs gap-1.5 flex-shrink-0 whitespace-nowrap",
+            "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'aguardando_cliente' 
               ? "bg-warning hover:bg-warning/90 text-warning-foreground" 
               : "border-warning/30 text-warning-foreground hover:bg-warning/10"
@@ -265,7 +265,7 @@ export function WhatsAppFilters({
           variant={interactionFilter === 'em_conversa' ? 'default' : 'outline'}
           size="sm"
           className={cn(
-            "h-7 text-xs gap-1.5 flex-shrink-0 whitespace-nowrap",
+            "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'em_conversa' 
               ? "bg-success hover:bg-success/90 text-success-foreground" 
               : "border-success/30 text-success hover:bg-success/10"
@@ -295,7 +295,7 @@ export function WhatsAppFilters({
           variant={interactionFilter === 'sem_mensagens' ? 'default' : 'outline'}
           size="sm"
           className={cn(
-            "h-7 text-xs gap-1.5 flex-shrink-0 whitespace-nowrap",
+            "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'sem_mensagens' 
               ? "bg-muted hover:bg-muted/90 text-muted-foreground" 
               : "border-muted-foreground/30 text-muted-foreground hover:bg-muted/50"
@@ -328,7 +328,7 @@ export function WhatsAppFilters({
               variant="outline"
               size="sm"
               className={cn(
-                "h-7 text-xs gap-1.5 flex-shrink-0",
+                "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
                 (statusFilter.length > 0 || sourceFilter.length > 0 || timeFilter !== 'all') 
                   && "border-primary text-primary"
               )}
@@ -391,7 +391,7 @@ export function WhatsAppFilters({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs gap-1 flex-shrink-0 text-muted-foreground hover:text-foreground"
+            className="h-8 sm:h-7 text-[11px] sm:text-xs gap-1 px-2 sm:px-3 flex-shrink-0 text-muted-foreground hover:text-foreground"
             onClick={onClearFilters}
           >
             <X className="w-3 h-3" />

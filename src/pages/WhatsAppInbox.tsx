@@ -786,7 +786,7 @@ export default function WhatsAppInbox() {
 
   return (
     <TooltipProvider>
-      <div className="h-[calc(100dvh-4rem)] sm:h-[calc(100vh-8rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
+      <div className="h-[calc(100dvh-5rem)] sm:h-[calc(100vh-9rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
         {/* Conversations List */}
         <div className={cn(
           "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
@@ -794,7 +794,7 @@ export default function WhatsAppInbox() {
           !showConversations && "hidden sm:flex"
         )}>
           {/* Search and Filters */}
-          <div className="p-3 sm:p-4 border-b border-border/60 space-y-3">
+          <div className="p-3 sm:p-4 border-b border-border/60 space-y-3 max-h-[200px] overflow-y-auto scrollbar-thin">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
