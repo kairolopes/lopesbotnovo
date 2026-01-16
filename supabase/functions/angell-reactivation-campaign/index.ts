@@ -106,6 +106,7 @@ serve(async (req) => {
         .select(`
           id, conversation_id, funnel_stage, procedure_interest, objection_type,
           reactivation_score, days_inactive, suggested_action, analysis_summary,
+          last_message_direction,
           conversation:whatsapp_conversations!inner (
             profile_name, phone,
             patient:patients (full_name, email)
@@ -131,6 +132,10 @@ serve(async (req) => {
       }
       if (campaignData?.maxDaysInactive !== undefined) {
         query = query.lte("days_inactive", campaignData.maxDaysInactive);
+      }
+      // Filter for leads waiting for clinic response
+      if (campaignData?.onlyWaitingResponse) {
+        query = query.eq("last_message_direction", "inbound");
       }
 
       const { data: leads, error } = await query.limit(100);
