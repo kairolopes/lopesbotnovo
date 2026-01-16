@@ -1250,7 +1250,7 @@ export default function WhatsAppInbox() {
 
               {/* Messages */}
               <ScrollArea className="flex-1 p-3 sm:p-4 bg-secondary/20">
-                <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto">
+                <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto pb-6">
                   {isLoadingMessages ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
