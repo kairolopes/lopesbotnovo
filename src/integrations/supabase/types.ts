@@ -624,6 +624,100 @@ export type Database = {
           },
         ]
       }
+      kanban_card_notes: {
+        Row: {
+          card_id: string
+          color: string | null
+          content: string
+          created_at: string | null
+          id: string
+          is_pinned: boolean | null
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          color?: string | null
+          content: string
+          created_at?: string | null
+          id?: string
+          is_pinned?: boolean | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          color?: string | null
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_pinned?: boolean | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_card_notes_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_card_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kanban_card_transfers: {
+        Row: {
+          card_id: string
+          created_at: string | null
+          from_user_id: string | null
+          id: string
+          message: string | null
+          to_user_id: string
+        }
+        Insert: {
+          card_id: string
+          created_at?: string | null
+          from_user_id?: string | null
+          id?: string
+          message?: string | null
+          to_user_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string | null
+          from_user_id?: string | null
+          id?: string
+          message?: string | null
+          to_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kanban_card_transfers_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "kanban_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_card_transfers_from_user_id_fkey"
+            columns: ["from_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_card_transfers_to_user_id_fkey"
+            columns: ["to_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kanban_cards: {
         Row: {
           archived: boolean
@@ -639,6 +733,9 @@ export type Database = {
           position: number
           priority: string | null
           procedure_id: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
           title: string
           updated_at: string | null
         }
@@ -656,6 +753,9 @@ export type Database = {
           position: number
           priority?: string | null
           procedure_id?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
           title: string
           updated_at?: string | null
         }
@@ -673,6 +773,9 @@ export type Database = {
           position?: number
           priority?: string | null
           procedure_id?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
           title?: string
           updated_at?: string | null
         }
@@ -703,6 +806,13 @@ export type Database = {
             columns: ["procedure_id"]
             isOneToOne: false
             referencedRelation: "procedures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kanban_cards_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

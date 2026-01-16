@@ -116,7 +116,7 @@ export function useProfiles() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, avatar_url')
+        .select('id, full_name, avatar_url, professional_title, active')
         .eq('active', true)
         .order('full_name');
 

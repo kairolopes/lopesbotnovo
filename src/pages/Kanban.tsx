@@ -3,6 +3,7 @@ import {
   Plus,
   Loader2,
   Archive,
+  Settings2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useKanbanColumns, useKanbanStats, useArchivedCards, KanbanColumnWithCards } from '@/hooks/useKanban';
@@ -14,6 +15,7 @@ import { OnlineUsersIndicator } from '@/components/kanban/OnlineUsersIndicator';
 import { KanbanFiltersComponent, KanbanFilters, filterCards } from '@/components/kanban/KanbanFilters';
 import { ArchivedCardsPanel } from '@/components/kanban/ArchivedCardsPanel';
 import { AutomationsPanel } from '@/components/kanban/AutomationsPanel';
+import { ColumnManagerPanel } from '@/components/kanban/ColumnManagerPanel';
 
 function formatCurrency(value: number): string {
   return `R$ ${value.toLocaleString('pt-BR')}`;
@@ -31,6 +33,7 @@ const initialFilters: KanbanFilters = {
 
 export default function Kanban() {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isColumnManagerOpen, setIsColumnManagerOpen] = useState(false);
   const [filters, setFilters] = useState<KanbanFilters>(initialFilters);
   const { data: columns, isLoading } = useKanbanColumns();
   const { data: stats } = useKanbanStats();
@@ -83,14 +86,22 @@ export default function Kanban() {
             Pipeline de atendimento e vendas
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <OnlineUsersIndicator users={onlineUsers} currentUserId={currentUserId} />
+          <Button 
+            variant="outline" 
+            size="icon"
+            onClick={() => setIsColumnManagerOpen(true)}
+            title="Gerenciar Colunas"
+          >
+            <Settings2 className="w-4 h-4" />
+          </Button>
           <AutomationsPanel />
           <ArchivedCardsPanel
             trigger={
               <Button variant="outline" className="gap-2">
                 <Archive className="w-4 h-4" />
-                Arquivados
+                <span className="hidden sm:inline">Arquivados</span>
                 {(archivedCards?.length || 0) > 0 && (
                   <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-muted">
                     {archivedCards?.length}
@@ -104,7 +115,7 @@ export default function Kanban() {
             onClick={() => setIsFormOpen(true)}
           >
             <Plus className="w-4 h-4" />
-            Novo Card
+            <span className="hidden sm:inline">Novo Card</span>
           </Button>
         </div>
       </div>
@@ -142,6 +153,12 @@ export default function Kanban() {
       <KanbanCardFormDialog 
         open={isFormOpen} 
         onOpenChange={setIsFormOpen} 
+      />
+
+      {/* Column Manager */}
+      <ColumnManagerPanel
+        open={isColumnManagerOpen}
+        onOpenChange={setIsColumnManagerOpen}
       />
     </div>
   );
