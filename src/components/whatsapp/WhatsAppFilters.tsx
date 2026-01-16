@@ -200,7 +200,7 @@ export function WhatsAppFilters({
   return (
     <div className="flex flex-col gap-2">
       {/* Quick Filter Buttons */}
-      <div className="flex gap-1.5 overflow-x-auto scrollbar-hidden pb-1">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:gap-1.5 sm:overflow-x-auto scrollbar-hidden pb-1">
         <Button
           variant={interactionFilter === 'sem_resposta' ? 'default' : 'outline'}
           size="sm"
