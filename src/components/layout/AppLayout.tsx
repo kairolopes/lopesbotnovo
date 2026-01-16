@@ -47,8 +47,7 @@ export function AppLayout() {
 
         <main className="flex-1 overflow-auto">
           <div className={cn(
-            "container-padding",
-            isWhatsAppRoute ? "p-2 sm:px-4 lg:px-6 py-2 lg:py-4" : "py-6 lg:py-8"
+            isWhatsAppRoute ? "px-2 sm:px-4 lg:px-6 py-2 lg:py-4" : "container-padding py-6 lg:py-8"
           )}>
             <div className={cn(
               "mx-auto animate-in",
