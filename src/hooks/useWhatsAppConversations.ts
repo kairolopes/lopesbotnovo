@@ -12,8 +12,17 @@ export type Conversation = Tables<'whatsapp_conversations'> & {
   assigned_user?: { full_name: string; id: string; role: string; avatar_url: string | null } | null;
   last_message?: { content: string; direction: string; message_type: string } | null;
   tracking_link?: { id: string; name: string; source: string; code: string } | null;
+  lead_analysis?: {
+    funnel_stage: string;
+    procedure_interest: string | null;
+    objection_type: string | null;
+    reactivation_score: number | null;
+    suggested_action: string | null;
+  } | null;
   inbound_count?: number;
   outbound_count?: number;
+  urgency_level?: string;
+  hours_without_response?: number;
 };
 
 export type Message = Tables<'whatsapp_messages'> & {
@@ -33,6 +42,7 @@ export function useWhatsAppConversations() {
           patient:patients(id, full_name),
           assigned_user:profiles!whatsapp_conversations_assigned_to_fkey(id, full_name, role, avatar_url),
           tracking_link:tracking_links(id, name, source, code),
+          lead_analysis:lead_analysis(funnel_stage, procedure_interest, objection_type, reactivation_score, suggested_action),
           messages:whatsapp_messages(direction, content, message_type, created_at)
         `)
         .order('last_message_at', { ascending: false, nullsFirst: false });
@@ -53,8 +63,14 @@ export function useWhatsAppConversations() {
         );
         const lastMsg = sortedMessages[0] || null;
         
+        // Extract lead_analysis (it comes as an array with one item due to the one-to-one relationship)
+        const leadAnalysisData = (conv as any).lead_analysis;
+        const leadAnalysis = Array.isArray(leadAnalysisData) 
+          ? leadAnalysisData[0] || null 
+          : leadAnalysisData || null;
+        
         // Remove messages array from result and add processed fields
-        const { messages: _, ...convWithoutMessages } = conv as any;
+        const { messages: _, lead_analysis: __, ...convWithoutMessages } = conv as any;
         
         return {
           ...convWithoutMessages,
@@ -63,6 +79,7 @@ export function useWhatsAppConversations() {
             direction: lastMsg.direction,
             message_type: lastMsg.message_type,
           } : null,
+          lead_analysis: leadAnalysis,
           inbound_count,
           outbound_count,
         } as Conversation;
