@@ -75,7 +75,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action = "analyze_all", conversationId, limit = 50 } = await req.json().catch(() => ({}));
+    const { action = "analyze_all", conversationId, limit = 200 } = await req.json().catch(() => ({}));
 
     if (action === "get_stats") {
       // Return aggregated stats from lead_analysis table
@@ -151,9 +151,7 @@ serve(async (req) => {
           .sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
           .slice(-20); // Last 20 messages
 
-        if (messages.length < 2) {
-          continue; // Skip conversations with very few messages
-        }
+        // Include all conversations, even with 1 message (first contact leads)
 
         const result = await analyzeConversationWithMessages(
           supabase, 
