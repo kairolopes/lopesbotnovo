@@ -17,13 +17,13 @@ import {
   LogOut,
   Workflow,
   X,
-  HeartPulse,
   ChevronRight,
   TrendingUp,
   Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
+import drAlexandreLogo from '@/assets/dr-alexandre-logo.png';
 
 interface SidebarProps {
   open: boolean;
@@ -85,15 +85,19 @@ export function Sidebar({ open, onClose, isMobile }: SidebarProps) {
       {/* Logo */}
       <div className="h-20 flex items-center justify-between px-6 border-b border-sidebar-border/30">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-primary-light flex items-center justify-center shadow-lg glow-primary">
-            <HeartPulse className="w-6 h-6 text-white" />
+          <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-sm p-1.5 shadow-lg shadow-primary/20">
+            <img 
+              src={drAlexandreLogo} 
+              alt="Dr. Alexandre Engell" 
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <span className="font-display font-bold text-xl text-sidebar-foreground tracking-tight">
               ANGELL
             </span>
             <p className="text-[10px] text-sidebar-foreground/50 uppercase tracking-widest">
-              Medical System
+              Cirurgia Plástica
             </p>
           </div>
         </div>

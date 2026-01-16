@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Mail, Lock, User, Eye, EyeOff, Loader2, Users, Headphones, Zap, Shield } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2, Users, Headphones, Zap, Shield } from 'lucide-react';
 import { z } from 'zod';
+import drAlexandreLogo from '@/assets/dr-alexandre-logo.png';
 
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -176,8 +177,8 @@ export default function Auth() {
       <div className="absolute inset-0 bg-auth-pattern opacity-30" />
       
       {/* Gradient Orbs */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[120px] -translate-y-1/2" />
-      <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/15 rounded-full blur-[100px] translate-y-1/2" />
+      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/30 rounded-full blur-[120px] -translate-y-1/2" />
+      <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/20 rounded-full blur-[100px] translate-y-1/2" />
 
       {/* Content */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-12">
@@ -190,13 +191,13 @@ export default function Auth() {
           {/* Logo & Badge */}
           <motion.div variants={itemVariants} className="text-center mb-8">
             <div className="inline-flex items-center gap-2 bg-primary/20 backdrop-blur-sm border border-primary/30 rounded-full px-4 py-2 mb-6">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-primary">Sistema de Gestão Clínica</span>
+              <span className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse" />
+              <span className="text-sm font-medium text-primary">Dr. Alexandre Engell • Cirurgia Plástica</span>
             </div>
             
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center shadow-lg shadow-primary/30">
-                <Sparkles className="w-7 h-7 text-white" />
+            <div className="flex items-center justify-center gap-4 mb-4">
+              <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-sm p-2 shadow-lg shadow-primary/30">
+                <img src={drAlexandreLogo} alt="Dr. Alexandre Engell" className="w-full h-full object-contain" />
               </div>
               <span className="font-display font-bold text-4xl text-white tracking-tight">
                 ANGELL
