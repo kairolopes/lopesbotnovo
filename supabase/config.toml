@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.angell-lead-intelligence]
 verify_jwt = false
+
+[functions.angell-reactivation-campaign]
+verify_jwt = false

@@ -43,6 +43,7 @@ import { NicoChatImportDialog } from '@/components/marketing/NicoChatImportDialo
 import { ConversationAnalysisTab } from '@/components/marketing/ConversationAnalysisTab';
 import { TrackingLinksPanel } from '@/components/marketing/TrackingLinksPanel';
 import { LeadIntelligenceTab } from '@/components/marketing/LeadIntelligenceTab';
+import { ReactivationCampaignsTab } from '@/components/marketing/ReactivationCampaignsTab';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -208,7 +209,7 @@ export default function Marketing() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full sm:w-auto grid-cols-6 sm:inline-grid">
+        <TabsList className="grid w-full sm:w-auto grid-cols-7 sm:inline-grid">
           <TabsTrigger value="overview" className="gap-2">
             <BarChart3 className="w-4 h-4" />
             <span className="hidden sm:inline">Visão Geral</span>
@@ -220,6 +221,10 @@ export default function Marketing() {
           <TabsTrigger value="intelligence" className="gap-2">
             <Brain className="w-4 h-4" />
             <span className="hidden sm:inline">Inteligência</span>
+          </TabsTrigger>
+          <TabsTrigger value="campaigns" className="gap-2">
+            <MessageSquare className="w-4 h-4" />
+            <span className="hidden sm:inline">Campanhas</span>
           </TabsTrigger>
           <TabsTrigger value="tracking" className="gap-2">
             <Link className="w-4 h-4" />
@@ -320,6 +325,11 @@ export default function Marketing() {
         {/* Lead Intelligence Tab */}
         <TabsContent value="intelligence" className="mt-6">
           <LeadIntelligenceTab />
+        </TabsContent>
+
+        {/* Reactivation Campaigns Tab */}
+        <TabsContent value="campaigns" className="mt-6">
+          <ReactivationCampaignsTab />
         </TabsContent>
 
         {/* Card Detail Dialog */}
