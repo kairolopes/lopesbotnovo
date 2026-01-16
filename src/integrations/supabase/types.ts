@@ -1507,10 +1507,12 @@ export type Database = {
           assigned_to: string | null
           created_at: string | null
           external_id: string | null
+          hours_without_response: number | null
           id: string
           instructions: string | null
           internal_notes: string | null
           kanban_card_id: string | null
+          last_human_response_at: string | null
           last_message_at: string | null
           lead_source: string | null
           patient_id: string | null
@@ -1522,16 +1524,19 @@ export type Database = {
           tracking_link_id: string | null
           unread_count: number | null
           updated_at: string | null
+          urgency_level: string | null
         }
         Insert: {
           ai_enabled?: boolean | null
           assigned_to?: string | null
           created_at?: string | null
           external_id?: string | null
+          hours_without_response?: number | null
           id?: string
           instructions?: string | null
           internal_notes?: string | null
           kanban_card_id?: string | null
+          last_human_response_at?: string | null
           last_message_at?: string | null
           lead_source?: string | null
           patient_id?: string | null
@@ -1543,16 +1548,19 @@ export type Database = {
           tracking_link_id?: string | null
           unread_count?: number | null
           updated_at?: string | null
+          urgency_level?: string | null
         }
         Update: {
           ai_enabled?: boolean | null
           assigned_to?: string | null
           created_at?: string | null
           external_id?: string | null
+          hours_without_response?: number | null
           id?: string
           instructions?: string | null
           internal_notes?: string | null
           kanban_card_id?: string | null
+          last_human_response_at?: string | null
           last_message_at?: string | null
           lead_source?: string | null
           patient_id?: string | null
@@ -1564,6 +1572,7 @@ export type Database = {
           tracking_link_id?: string | null
           unread_count?: number | null
           updated_at?: string | null
+          urgency_level?: string | null
         }
         Relationships: [
           {

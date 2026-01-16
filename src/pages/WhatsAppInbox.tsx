@@ -75,6 +75,7 @@ import {
   filterConversations, 
   getInteractionStatus,
   type InteractionFilter, 
+  type UrgencyFilter,
   type TimeFilter 
 } from '@/components/whatsapp/WhatsAppFilters';
 import { BulkActionsPanel, useConversationSelection } from '@/components/whatsapp/BulkActionsPanel';
@@ -377,6 +378,7 @@ export default function WhatsAppInbox() {
   
   // Filter states
   const [interactionFilter, setInteractionFilter] = useState<InteractionFilter>('all');
+  const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState<string[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
@@ -417,6 +419,7 @@ export default function WhatsAppInbox() {
   // Clear all filters
   const clearFilters = () => {
     setInteractionFilter('all');
+    setUrgencyFilter('all');
     setStatusFilter([]);
     setSourceFilter([]);
     setTimeFilter('all');
@@ -446,6 +449,7 @@ export default function WhatsAppInbox() {
     conversations,
     searchQuery,
     interactionFilter,
+    urgencyFilter,
     statusFilter,
     sourceFilter,
     timeFilter
@@ -807,10 +811,12 @@ export default function WhatsAppInbox() {
             <WhatsAppFilters
               conversations={conversations}
               interactionFilter={interactionFilter}
+              urgencyFilter={urgencyFilter}
               statusFilter={statusFilter}
               sourceFilter={sourceFilter}
               timeFilter={timeFilter}
               onInteractionFilterChange={setInteractionFilter}
+              onUrgencyFilterChange={setUrgencyFilter}
               onStatusFilterChange={setStatusFilter}
               onSourceFilterChange={setSourceFilter}
               onTimeFilterChange={setTimeFilter}

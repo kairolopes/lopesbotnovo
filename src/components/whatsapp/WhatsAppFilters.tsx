@@ -24,15 +24,18 @@ import { cn } from '@/lib/utils';
 import type { Conversation } from '@/hooks/useWhatsAppConversations';
 
 export type InteractionFilter = 'all' | 'sem_resposta' | 'aguardando_cliente' | 'em_conversa' | 'sem_mensagens';
+export type UrgencyFilter = 'all' | 'critical' | 'high' | 'warning' | 'normal' | 'stale';
 export type TimeFilter = 'all' | '24h' | '7d' | '30d' | 'older';
 
 interface WhatsAppFiltersProps {
   conversations: Conversation[] | undefined;
   interactionFilter: InteractionFilter;
+  urgencyFilter: UrgencyFilter;
   statusFilter: string[];
   sourceFilter: string[];
   timeFilter: TimeFilter;
   onInteractionFilterChange: (filter: InteractionFilter) => void;
+  onUrgencyFilterChange: (filter: UrgencyFilter) => void;
   onStatusFilterChange: (statuses: string[]) => void;
   onSourceFilterChange: (sources: string[]) => void;
   onTimeFilterChange: (filter: TimeFilter) => void;
@@ -53,6 +56,15 @@ const interactionIcons: Record<InteractionFilter, React.ReactNode> = {
   'aguardando_cliente': <Send className="w-3.5 h-3.5" />,
   'em_conversa': <MessageCircle className="w-3.5 h-3.5" />,
   'sem_mensagens': <MessageSquareOff className="w-3.5 h-3.5" />,
+};
+
+const urgencyLabels: Record<UrgencyFilter, string> = {
+  'all': 'Todas',
+  'critical': '🔴 Crítico (24h+)',
+  'high': '🟠 Urgente (3h+)',
+  'warning': '🟡 Atenção (1h+)',
+  'normal': '🟢 Normal',
+  'stale': '⚪ Esfriando',
 };
 
 const statusLabels: Record<string, string> = {
@@ -105,10 +117,26 @@ export function getConversationCounts(conversations: Conversation[] | undefined)
   }, { all: 0, sem_resposta: 0, aguardando_cliente: 0, em_conversa: 0, sem_mensagens: 0 });
 }
 
+export function getUrgencyCounts(conversations: Conversation[] | undefined) {
+  if (!conversations) return { all: 0, critical: 0, high: 0, warning: 0, normal: 0, stale: 0 };
+  
+  return conversations.reduce((acc, conv) => {
+    const urgency = (conv.urgency_level || 'normal') as UrgencyFilter;
+    acc.all++;
+    if (acc[urgency] !== undefined) {
+      acc[urgency]++;
+    } else {
+      acc.normal++;
+    }
+    return acc;
+  }, { all: 0, critical: 0, high: 0, warning: 0, normal: 0, stale: 0 });
+}
+
 export function filterConversations(
   conversations: Conversation[] | undefined,
   searchQuery: string,
   interactionFilter: InteractionFilter,
+  urgencyFilter: UrgencyFilter,
   statusFilter: string[],
   sourceFilter: string[],
   timeFilter: TimeFilter
@@ -124,6 +152,10 @@ export function filterConversations(
     // Interaction filter
     const matchesInteraction = interactionFilter === 'all' || 
       getInteractionStatus(conv) === interactionFilter;
+    
+    // Urgency filter
+    const matchesUrgency = urgencyFilter === 'all' || 
+      (conv.urgency_level || 'normal') === urgencyFilter;
     
     // Status filter
     const matchesStatus = statusFilter.length === 0 || 
@@ -159,24 +191,28 @@ export function filterConversations(
       }
     }
     
-    return matchesSearch && matchesInteraction && matchesStatus && matchesSource && matchesTime;
+    return matchesSearch && matchesInteraction && matchesUrgency && matchesStatus && matchesSource && matchesTime;
   });
 }
 
 export function WhatsAppFilters({
   conversations,
   interactionFilter,
+  urgencyFilter,
   statusFilter,
   sourceFilter,
   timeFilter,
   onInteractionFilterChange,
+  onUrgencyFilterChange,
   onStatusFilterChange,
   onSourceFilterChange,
   onTimeFilterChange,
   onClearFilters,
 }: WhatsAppFiltersProps) {
   const counts = getConversationCounts(conversations);
+  const urgencyCounts = getUrgencyCounts(conversations);
   const hasActiveFilters = interactionFilter !== 'all' || 
+    urgencyFilter !== 'all' ||
     statusFilter.length > 0 || 
     sourceFilter.length > 0 || 
     timeFilter !== 'all';
@@ -329,21 +365,38 @@ export function WhatsAppFilters({
               size="sm"
               className={cn(
                 "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
-                (statusFilter.length > 0 || sourceFilter.length > 0 || timeFilter !== 'all') 
+                (urgencyFilter !== 'all' || statusFilter.length > 0 || sourceFilter.length > 0 || timeFilter !== 'all') 
                   && "border-primary text-primary"
               )}
             >
               <Filter className="w-3 h-3" />
               Filtros
-              {(statusFilter.length + sourceFilter.length + (timeFilter !== 'all' ? 1 : 0)) > 0 && (
+              {((urgencyFilter !== 'all' ? 1 : 0) + statusFilter.length + sourceFilter.length + (timeFilter !== 'all' ? 1 : 0)) > 0 && (
                 <Badge variant="secondary" className="h-4 px-1 text-[10px] ml-0.5 bg-primary/20 text-primary">
-                  {statusFilter.length + sourceFilter.length + (timeFilter !== 'all' ? 1 : 0)}
+                  {(urgencyFilter !== 'all' ? 1 : 0) + statusFilter.length + sourceFilter.length + (timeFilter !== 'all' ? 1 : 0)}
                 </Badge>
               )}
               <ChevronDown className="w-3 h-3 ml-0.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuLabel className="text-xs">🚨 Urgência (tempo sem resposta)</DropdownMenuLabel>
+            {(Object.keys(urgencyLabels) as UrgencyFilter[]).filter(k => k !== 'all').map((key) => (
+              <DropdownMenuCheckboxItem
+                key={key}
+                checked={urgencyFilter === key}
+                onCheckedChange={() => onUrgencyFilterChange(urgencyFilter === key ? 'all' : key)}
+                className="text-xs"
+              >
+                {urgencyLabels[key]}
+                {urgencyCounts[key] > 0 && (
+                  <span className="ml-auto text-muted-foreground">({urgencyCounts[key]})</span>
+                )}
+              </DropdownMenuCheckboxItem>
+            ))}
+            
+            <DropdownMenuSeparator />
+            
             <DropdownMenuLabel className="text-xs">Status do Lead</DropdownMenuLabel>
             {Object.entries(statusLabels).map(([key, label]) => (
               <DropdownMenuCheckboxItem
@@ -410,6 +463,16 @@ export function WhatsAppFilters({
               onClick={() => onInteractionFilterChange('all')}
             >
               {interactionLabels[interactionFilter]}
+              <X className="w-2.5 h-2.5" />
+            </Badge>
+          )}
+          {urgencyFilter !== 'all' && (
+            <Badge 
+              variant="secondary" 
+              className="text-xs gap-1 cursor-pointer hover:bg-secondary/80"
+              onClick={() => onUrgencyFilterChange('all')}
+            >
+              {urgencyLabels[urgencyFilter]}
               <X className="w-2.5 h-2.5" />
             </Badge>
           )}

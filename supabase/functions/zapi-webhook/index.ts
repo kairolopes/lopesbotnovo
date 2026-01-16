@@ -317,136 +317,22 @@ serve(async (req) => {
       }
     }
 
-    // If AI is enabled for this conversation, generate and send response
-    if (conversation.ai_enabled) {
-      console.log('AI enabled, generating response...');
-      
-      // Get recent conversation history for context
-      const { data: recentMessages } = await supabase
-        .from('whatsapp_messages')
-        .select('content, direction, created_at')
-        .eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      // Build messages array for AI
-      const aiMessages = recentMessages
-        ?.reverse()
-        .map(m => ({
-          role: m.direction === 'inbound' ? 'user' : 'assistant',
-          content: m.content,
-        })) || [];
-
-      // Get patient data if linked
-      let patientData: { full_name?: string; email?: string; birth_date?: string; procedure_name?: string } | null = null;
-      if (conversation.patient_id) {
-        const { data: patient } = await supabase
-          .from('patients')
-          .select('full_name, email, birth_date, procedure_interest_id')
-          .eq('id', conversation.patient_id)
-          .single();
-        
-        if (patient) {
-          patientData = { 
-            full_name: patient.full_name,
-            email: patient.email,
-            birth_date: patient.birth_date,
-          };
-          
-          // Get procedure name separately
-          if (patient.procedure_interest_id) {
-            const { data: procedure } = await supabase
-              .from('procedures')
-              .select('name')
-              .eq('id', patient.procedure_interest_id)
-              .single();
-            
-            if (procedure) {
-              patientData.procedure_name = procedure.name;
-            }
-          }
-        }
-      }
-
-      // Build rich conversation context
-      const conversationContext = {
-        patientName: patientData?.full_name || senderName || null,
-        patientEmail: patientData?.email || null,
-        patientBirthDate: patientData?.birth_date || null,
-        procedureInterest: patientData?.procedure_name || null,
-        status: conversation.status,
-      };
-
-      // Call ANGELL AI
-      const angellUrl = `${SUPABASE_URL}/functions/v1/angell-chat`;
-      try {
-        const aiResponse = await fetch(angellUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          },
-          body: JSON.stringify({
-            messages: aiMessages,
-            conversationContext: conversationContext,
-            conversationId: conversation.id,
-            phone: normalizedPhone,
-          }),
-        });
-
-        if (aiResponse.ok) {
-          const aiData = await aiResponse.json();
-          const aiMessage = aiData.response || aiData.choices?.[0]?.message?.content;
-
-          if (aiMessage) {
-            // Save AI response to database
-            const { data: aiMsgRecord } = await supabase
-              .from('whatsapp_messages')
-              .insert({
-                conversation_id: conversation.id,
-                content: aiMessage,
-                direction: 'outbound',
-                message_type: 'text',
-                is_ai_response: true,
-                status: 'pending',
-              })
-              .select()
-              .single();
-
-            // Send via Z-API
-            const sendUrl = `${SUPABASE_URL}/functions/v1/zapi-send-message`;
-            const sendResponse = await fetch(sendUrl, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-              },
-              body: JSON.stringify({
-                phone: normalizedPhone,
-                type: 'text',
-                content: aiMessage,
-              }),
-            });
-
-            if (sendResponse.ok) {
-              const sendResult = await sendResponse.json();
-              // Update message status
-              await supabase
-                .from('whatsapp_messages')
-                .update({ 
-                  status: 'sent',
-                  wa_message_id: sendResult.messageId,
-                })
-                .eq('id', aiMsgRecord.id);
-              
-              console.log('AI response sent successfully');
-            }
-          }
-        }
-      } catch (aiError) {
-        console.error('Error with AI response:', aiError);
-      }
-    }
+    // Trigger background lead intelligence analysis (non-blocking)
+    // This replaces automatic AI responses - ANGELL now observes instead of responding
+    console.log('Triggering background lead analysis...');
+    
+    const intelligenceUrl = `${SUPABASE_URL}/functions/v1/angell-lead-intelligence`;
+    fetch(intelligenceUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+      body: JSON.stringify({
+        action: 'analyze_single',
+        conversationId: conversation.id,
+      }),
+    }).catch(err => console.error('Background lead analysis error:', err));
 
     return new Response(
       JSON.stringify({ success: true, conversationId: conversation.id, messageId: savedMessage.id }),
