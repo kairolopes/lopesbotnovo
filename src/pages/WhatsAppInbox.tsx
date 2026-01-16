@@ -790,12 +790,12 @@ export default function WhatsAppInbox() {
 
   return (
     <TooltipProvider>
-      <div className="h-[calc(100dvh-5rem)] sm:h-[calc(100vh-9rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
+      <div className="h-[calc(100dvh-5rem)] lg:h-[calc(100vh-9rem)] flex rounded-xl overflow-hidden border border-border/60 bg-card shadow-sm">
         {/* Conversations List */}
         <div className={cn(
           "border-r border-border/60 flex flex-col bg-card transition-all duration-300",
-          "w-full sm:w-80 lg:w-96",
-          !showConversations && "hidden sm:flex"
+          "w-full lg:w-80 xl:w-96",
+          !showConversations && "hidden lg:flex"
         )}>
           {/* Search and Filters */}
           <div className="p-3 sm:p-4 border-b border-border/60 space-y-3 max-h-[200px] overflow-y-auto scrollbar-thin">
@@ -1030,7 +1030,7 @@ export default function WhatsAppInbox() {
         <div 
           className={cn(
             "flex-1 flex flex-col relative",
-            showConversations && "hidden sm:flex"
+            showConversations && "hidden lg:flex"
           )}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -1056,12 +1056,12 @@ export default function WhatsAppInbox() {
               <div className="px-3 sm:px-4 py-3 border-b border-border/60 flex flex-col gap-2 bg-card">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    {/* Back button for mobile */}
+                    {/* Back button for mobile and tablet portrait */}
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setShowConversations(true)}
-                      className="sm:hidden h-9 w-9 text-muted-foreground"
+                      className="lg:hidden h-9 w-9 text-muted-foreground"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </Button>

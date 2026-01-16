@@ -3,19 +3,25 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useDeviceType } from '@/hooks/useDeviceType';
 import { cn } from '@/lib/utils';
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
+  const deviceType = useDeviceType();
   const location = useLocation();
   const isWhatsAppRoute = location.pathname === '/whatsapp';
+  
+  // Treat tablet portrait on WhatsApp route as mobile (collapse sidebar)
+  const isTabletPortrait = deviceType === 'tablet-portrait';
+  const shouldCollapseSidebar = isMobile || (isWhatsAppRoute && isTabletPortrait);
 
   useEffect(() => {
-    if (isMobile) {
+    if (shouldCollapseSidebar) {
       setSidebarOpen(false);
     }
-  }, [isMobile]);
+  }, [shouldCollapseSidebar]);
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
   const closeSidebar = () => setSidebarOpen(false);
@@ -23,7 +29,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-secondary/20">
       {/* Mobile Overlay */}
-      {sidebarOpen && isMobile && (
+      {sidebarOpen && shouldCollapseSidebar && (
         <div 
           className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity"
           onClick={closeSidebar}
@@ -35,13 +41,13 @@ export function AppLayout() {
       <Sidebar 
         open={sidebarOpen}
         onClose={closeSidebar}
-        isMobile={isMobile}
+        isMobile={shouldCollapseSidebar}
       />
 
       {/* Main Content */}
       <div className={`
         min-h-screen flex flex-col transition-all duration-300
-        ${isMobile ? 'ml-0' : 'ml-72'}
+        ${shouldCollapseSidebar ? 'ml-0' : 'ml-72'}
       `}>
         <Header onToggleSidebar={toggleSidebar} />
 
