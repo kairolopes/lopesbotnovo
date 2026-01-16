@@ -164,16 +164,25 @@ export function useLeadIntelligenceStats() {
   });
 }
 
+export interface ScenarioFilters {
+  scenarioId?: string;
+}
+
 export function useAnalyzeLeads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (options?: { limit?: number; clearPrevious?: boolean }) => {
+    mutationFn: async (options?: { 
+      limit?: number; 
+      clearPrevious?: boolean;
+      scenarioId?: string;
+    }) => {
       const { data, error } = await supabase.functions.invoke('angell-lead-intelligence', {
         body: { 
           action: 'analyze_all',
-          limit: options?.limit || 50,
+          limit: options?.limit || 200,
           clearPrevious: options?.clearPrevious || false,
+          scenarioId: options?.scenarioId,
         },
       });
 
@@ -183,6 +192,7 @@ export function useAnalyzeLeads() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['lead-analysis'] });
       queryClient.invalidateQueries({ queryKey: ['lead-intelligence-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['matching-leads'] });
       toast.success(`Análise concluída: ${data.processed} conversas analisadas`);
     },
     onError: (error) => {
