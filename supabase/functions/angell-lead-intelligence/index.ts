@@ -75,7 +75,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action = "analyze_all", conversationId, limit = 200 } = await req.json().catch(() => ({}));
+    const { action = "analyze_all", conversationId, limit = 200, clearPrevious = false } = await req.json().catch(() => ({}));
 
     if (action === "get_stats") {
       // Return aggregated stats from lead_analysis table
@@ -130,6 +130,19 @@ serve(async (req) => {
     }
 
     // Default: analyze_all - analyze multiple conversations
+    
+    // Clear previous analyses if requested
+    if (clearPrevious) {
+      const { error: deleteError } = await supabase
+        .from("lead_analysis")
+        .delete()
+        .neq("id", "00000000-0000-0000-0000-000000000000"); // Delete all rows
+      
+      if (deleteError) {
+        console.error("Error clearing previous analyses:", deleteError);
+      }
+    }
+
     const { data: conversations, error: convError } = await supabase
       .from("whatsapp_conversations")
       .select(`

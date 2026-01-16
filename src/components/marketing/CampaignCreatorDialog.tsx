@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,8 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Sparkles, X, AlertTriangle, Brain } from 'lucide-react';
+import { Loader2, Sparkles, X } from 'lucide-react';
 import { useCreateCampaign, useMatchingLeads } from '@/hooks/useReactivationCampaigns';
 import { getFunnelStageLabel, getObjectionLabel, useLeadIntelligenceStats, useAnalyzeLeads } from '@/hooks/useLeadIntelligence';
 
@@ -48,11 +47,30 @@ export function CampaignCreatorDialog({
   const [scoreRange, setScoreRange] = useState([0, 100]);
   const [daysRange, setDaysRange] = useState([0, 120]);
 
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisComplete, setAnalysisComplete] = useState(false);
+
   const createCampaign = useCreateCampaign();
-  const { data: stats } = useLeadIntelligenceStats();
+  const { data: stats, refetch: refetchStats } = useLeadIntelligenceStats();
   const analyzeLeads = useAnalyzeLeads();
 
-  const hasNoLeads = stats?.total === 0;
+  // Trigger fresh analysis when dialog opens
+  useEffect(() => {
+    if (open && !isAnalyzing && !analysisComplete) {
+      setIsAnalyzing(true);
+      analyzeLeads.mutateAsync({ limit: 200, clearPrevious: true })
+        .then(() => {
+          setAnalysisComplete(true);
+          refetchStats();
+        })
+        .catch((error) => {
+          console.error('Error analyzing leads:', error);
+        })
+        .finally(() => {
+          setIsAnalyzing(false);
+        });
+    }
+  }, [open]);
 
   const filters = {
     targetFunnelStages: selectedStages.length > 0 ? selectedStages : undefined,
@@ -112,6 +130,7 @@ export function CampaignCreatorDialog({
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       resetForm();
+      setAnalysisComplete(false);
     }
     onOpenChange(newOpen);
   };
@@ -129,33 +148,18 @@ export function CampaignCreatorDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          {/* Alert if no leads analyzed */}
-          {hasNoLeads && (
-            <Alert className="border-warning/50 bg-warning/10">
-              <AlertTriangle className="h-4 w-4 text-warning" />
-              <AlertDescription className="flex items-center justify-between">
-                <span className="text-sm">
-                  Nenhum lead foi analisado ainda. Execute a análise primeiro.
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => analyzeLeads.mutate({ limit: 200 })}
-                  disabled={analyzeLeads.isPending}
-                  className="ml-4 gap-2"
-                >
-                  {analyzeLeads.isPending ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Brain className="w-3 h-3" />
-                  )}
-                  Analisar Agora
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
+        {isAnalyzing ? (
+          <div className="flex flex-col items-center justify-center py-16 space-y-4">
+            <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            <div className="text-center">
+              <p className="font-medium">Analisando conversas...</p>
+              <p className="text-sm text-muted-foreground">
+                Isso pode levar alguns segundos
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6 py-4">
           {/* Basic Info */}
           <div className="space-y-4">
             <div>
@@ -314,7 +318,8 @@ export function CampaignCreatorDialog({
               Criar Campanha
             </Button>
           </div>
-        </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

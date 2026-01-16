@@ -168,11 +168,12 @@ export function useAnalyzeLeads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (options?: { limit?: number }) => {
+    mutationFn: async (options?: { limit?: number; clearPrevious?: boolean }) => {
       const { data, error } = await supabase.functions.invoke('angell-lead-intelligence', {
         body: { 
           action: 'analyze_all',
           limit: options?.limit || 50,
+          clearPrevious: options?.clearPrevious || false,
         },
       });
 
