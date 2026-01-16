@@ -766,6 +766,65 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_analysis: {
+        Row: {
+          analysis_summary: string | null
+          conversation_id: string
+          created_at: string
+          days_inactive: number | null
+          funnel_stage: string
+          id: string
+          last_analyzed_at: string
+          last_message_direction: string | null
+          message_count: number | null
+          objection_type: string | null
+          procedure_interest: string | null
+          reactivation_score: number | null
+          suggested_action: string | null
+          updated_at: string
+        }
+        Insert: {
+          analysis_summary?: string | null
+          conversation_id: string
+          created_at?: string
+          days_inactive?: number | null
+          funnel_stage?: string
+          id?: string
+          last_analyzed_at?: string
+          last_message_direction?: string | null
+          message_count?: number | null
+          objection_type?: string | null
+          procedure_interest?: string | null
+          reactivation_score?: number | null
+          suggested_action?: string | null
+          updated_at?: string
+        }
+        Update: {
+          analysis_summary?: string | null
+          conversation_id?: string
+          created_at?: string
+          days_inactive?: number | null
+          funnel_stage?: string
+          id?: string
+          last_analyzed_at?: string
+          last_message_direction?: string | null
+          message_count?: number | null
+          objection_type?: string | null
+          procedure_interest?: string | null
+          reactivation_score?: number | null
+          suggested_action?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_analysis_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: true
+            referencedRelation: "whatsapp_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_cards: {
         Row: {
           archived: boolean | null

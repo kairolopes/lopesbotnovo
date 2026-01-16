@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.angell-conversation-chat]
 verify_jwt = false
+
+[functions.angell-lead-intelligence]
+verify_jwt = false

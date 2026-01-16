@@ -42,6 +42,7 @@ import { MarketingCardDetailDialog } from '@/components/marketing/MarketingCardD
 import { NicoChatImportDialog } from '@/components/marketing/NicoChatImportDialog';
 import { ConversationAnalysisTab } from '@/components/marketing/ConversationAnalysisTab';
 import { TrackingLinksPanel } from '@/components/marketing/TrackingLinksPanel';
+import { LeadIntelligenceTab } from '@/components/marketing/LeadIntelligenceTab';
 import { cn } from '@/lib/utils';
 
 const sourceColors: Record<string, string> = {
@@ -207,7 +208,7 @@ export default function Marketing() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full sm:w-auto grid-cols-5 sm:inline-grid">
+        <TabsList className="grid w-full sm:w-auto grid-cols-6 sm:inline-grid">
           <TabsTrigger value="overview" className="gap-2">
             <BarChart3 className="w-4 h-4" />
             <span className="hidden sm:inline">Visão Geral</span>
@@ -215,6 +216,10 @@ export default function Marketing() {
           <TabsTrigger value="kanban" className="gap-2">
             <Target className="w-4 h-4" />
             <span className="hidden sm:inline">Pipeline</span>
+          </TabsTrigger>
+          <TabsTrigger value="intelligence" className="gap-2">
+            <Brain className="w-4 h-4" />
+            <span className="hidden sm:inline">Inteligência</span>
           </TabsTrigger>
           <TabsTrigger value="tracking" className="gap-2">
             <Link className="w-4 h-4" />
@@ -310,6 +315,11 @@ export default function Marketing() {
               Nenhuma coluna configurada
             </div>
           )}
+        </TabsContent>
+
+        {/* Lead Intelligence Tab */}
+        <TabsContent value="intelligence" className="mt-6">
+          <LeadIntelligenceTab />
         </TabsContent>
 
         {/* Card Detail Dialog */}
