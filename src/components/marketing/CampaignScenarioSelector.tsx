@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { 
   AlertCircle, 
   Clock, 
   UserX, 
   Thermometer,
   MessageCircle,
-  ArrowRight
+  ArrowRight,
+  ExternalLink
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -70,10 +73,12 @@ interface ScenarioCounts {
 }
 
 interface CampaignScenarioSelectorProps {
-  onSelectScenario: (scenario: CampaignScenario) => void;
+  onSelectScenario?: (scenario: CampaignScenario) => void;
+  mode?: 'select' | 'view'; // 'select' for campaign creation, 'view' for browsing
 }
 
-export function CampaignScenarioSelector({ onSelectScenario }: CampaignScenarioSelectorProps) {
+export function CampaignScenarioSelector({ onSelectScenario, mode = 'select' }: CampaignScenarioSelectorProps) {
+  const navigate = useNavigate();
   const [counts, setCounts] = useState<ScenarioCounts | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -139,14 +144,35 @@ export function CampaignScenarioSelector({ onSelectScenario }: CampaignScenarioS
     return counts[scenarioId as keyof ScenarioCounts] || 0;
   };
 
+  const handleCardClick = (scenario: CampaignScenario) => {
+    if (mode === 'select' && onSelectScenario) {
+      onSelectScenario(scenario);
+    }
+  };
+
+  const handleViewConversations = (e: React.MouseEvent, scenarioId: string) => {
+    e.stopPropagation();
+    // Map scenario to WhatsApp filter
+    const filterMap: Record<string, string> = {
+      'sem_retorno_clinica': 'sem_resposta',
+      'clinica_parou': 'sem_resposta',
+      'paciente_nunca_respondeu': 'aguardando_cliente',
+      'paciente_esfriou': 'aguardando_cliente',
+    };
+    const filter = filterMap[scenarioId] || 'sem_resposta';
+    navigate(`/whatsapp?interactionFilter=${filter}`);
+  };
+
   return (
     <div className="space-y-4">
-      <div className="text-center space-y-2">
-        <h3 className="text-lg font-semibold">Selecione o tipo de situação</h3>
-        <p className="text-sm text-muted-foreground">
-          Escolha qual cenário de leads você deseja abordar nesta campanha
-        </p>
-      </div>
+      {mode === 'select' && (
+        <div className="text-center space-y-2">
+          <h3 className="text-lg font-semibold">Selecione o tipo de situação</h3>
+          <p className="text-sm text-muted-foreground">
+            Escolha qual cenário de leads você deseja abordar nesta campanha
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {CAMPAIGN_SCENARIOS.map((scenario) => {
@@ -157,11 +183,11 @@ export function CampaignScenarioSelector({ onSelectScenario }: CampaignScenarioS
             <Card
               key={scenario.id}
               className={cn(
-                "cursor-pointer transition-all duration-200 border-2",
+                "transition-all duration-200 border-2",
                 scenario.borderClass,
-                "hover:shadow-md hover:scale-[1.02]"
+                mode === 'select' && "cursor-pointer hover:shadow-md hover:scale-[1.02]"
               )}
-              onClick={() => onSelectScenario(scenario)}
+              onClick={() => handleCardClick(scenario)}
             >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
@@ -183,9 +209,26 @@ export function CampaignScenarioSelector({ onSelectScenario }: CampaignScenarioS
                 <CardDescription className="text-sm">
                   {scenario.description}
                 </CardDescription>
-                <div className="flex items-center justify-end mt-3 text-xs text-muted-foreground">
-                  <span>Selecionar</span>
-                  <ArrowRight className="h-3 w-3 ml-1" />
+                <div className="flex items-center justify-between mt-3">
+                  {mode === 'view' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1 text-xs"
+                      onClick={(e) => handleViewConversations(e, scenario.id)}
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Ver conversas
+                    </Button>
+                  ) : (
+                    <div />
+                  )}
+                  {mode === 'select' && (
+                    <div className="flex items-center text-xs text-muted-foreground">
+                      <span>Selecionar</span>
+                      <ArrowRight className="h-3 w-3 ml-1" />
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

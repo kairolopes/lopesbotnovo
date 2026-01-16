@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -371,11 +372,25 @@ export default function WhatsAppInbox() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   
+  // URL params for pre-filtering
+  const [searchParams, setSearchParams] = useSearchParams();
+  
   // Filter states
   const [interactionFilter, setInteractionFilter] = useState<InteractionFilter>('all');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState<string[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
+  
+  // Apply filter from URL on mount
+  useEffect(() => {
+    const urlFilter = searchParams.get('interactionFilter') as InteractionFilter | null;
+    if (urlFilter && ['sem_resposta', 'aguardando_cliente', 'em_conversa', 'sem_mensagens'].includes(urlFilter)) {
+      setInteractionFilter(urlFilter);
+      // Clear the URL param after applying
+      searchParams.delete('interactionFilter');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   
   // Selection state for bulk actions
   const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(new Set());

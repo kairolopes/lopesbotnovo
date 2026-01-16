@@ -12,16 +12,19 @@ import {
   CheckCircle,
   Brain,
   AlertTriangle,
+  Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
 import { useCampaigns, type Campaign } from '@/hooks/useReactivationCampaigns';
 import { useLeadIntelligenceStats, useAnalyzeLeads } from '@/hooks/useLeadIntelligence';
 import { CampaignCreatorDialog } from './CampaignCreatorDialog';
 import { CampaignDetailPanel } from './CampaignDetailPanel';
+import { CampaignScenarioSelector } from './CampaignScenarioSelector';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -108,7 +111,23 @@ export function ReactivationCampaignsTab() {
         </Alert>
       )}
 
-      {/* Stats */}
+      {/* Scenario Cards - View Mode */}
+      <Card className="bg-card/50 border-border/50">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Eye className="w-5 h-5 text-primary" />
+            Cenários de Conversas
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Clique em "Ver conversas" para acessar diretamente no WhatsApp Inbox
+          </p>
+        </CardHeader>
+        <CardContent>
+          <CampaignScenarioSelector mode="view" />
+        </CardContent>
+      </Card>
+
+      <Separator />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-card/50 border-border/50">
           <CardContent className="p-4">
