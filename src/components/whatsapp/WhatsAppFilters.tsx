@@ -207,8 +207,8 @@ export function WhatsAppFilters({
           className={cn(
             "h-8 sm:h-7 text-[11px] sm:text-xs gap-1 sm:gap-1.5 px-2 sm:px-3 flex-shrink-0",
             interactionFilter === 'sem_resposta' 
-              ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground" 
-              : "border-destructive/30 text-destructive hover:bg-destructive/10"
+              ? "bg-orange-500 hover:bg-orange-600 text-white" 
+              : "border-orange-400 text-orange-600 hover:bg-orange-50 bg-orange-50/50"
           )}
           onClick={() => onInteractionFilterChange(
             interactionFilter === 'sem_resposta' ? 'all' : 'sem_resposta'
@@ -219,11 +219,11 @@ export function WhatsAppFilters({
           {counts.sem_resposta > 0 && (
             <Badge 
               variant="secondary" 
-              className={cn(
-                "h-4 px-1 text-[10px] ml-0.5",
-                interactionFilter === 'sem_resposta' 
-                  ? "bg-destructive-foreground/20 text-destructive-foreground" 
-                  : "bg-destructive/20 text-destructive"
+                className={cn(
+                  "h-4 px-1 text-[10px] ml-0.5",
+                  interactionFilter === 'sem_resposta' 
+                    ? "bg-white/20 text-white" 
+                    : "bg-orange-500/20 text-orange-600"
               )}
             >
               {counts.sem_resposta}
