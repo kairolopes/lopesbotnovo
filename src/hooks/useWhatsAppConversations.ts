@@ -418,10 +418,8 @@ export function useForwardMessage() {
       const content = message.content;
       const mediaUrl = message.media_url;
 
-      // Prepare content with [Encaminhado] prefix for text messages
-      const forwardedContent = messageType === 'text' 
-        ? `[Encaminhado]\n${content}`
-        : content;
+      // Send original content without modification
+      const forwardedContent = content;
 
       // Save forwarded message to database
       const { data: newMessage, error: dbError } = await supabase
