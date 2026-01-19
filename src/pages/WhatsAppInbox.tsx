@@ -34,6 +34,7 @@ import {
   MapPin,
   X,
   Mic,
+  Forward,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,8 +104,11 @@ import {
   useToggleAI,
   useMarkAsRead,
   useExecuteFlow,
+  useForwardMessage,
   type Conversation,
+  type Message,
 } from '@/hooks/useWhatsAppConversations';
+import { MessageForwardDialog } from '@/components/whatsapp/MessageForwardDialog';
 import { useUserProfile } from '@/hooks/useUserProfile';
 
 const statusColors: Record<string, string> = {
@@ -388,6 +392,10 @@ export default function WhatsAppInbox() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   
+  // Message forwarding states
+  const [forwardDialogOpen, setForwardDialogOpen] = useState(false);
+  const [messageToForward, setMessageToForward] = useState<Message | null>(null);
+  
   // Command autocomplete states
   const [showCommandMenu, setShowCommandMenu] = useState(false);
   const [commandFilter, setCommandFilter] = useState('');
@@ -434,6 +442,7 @@ export default function WhatsAppInbox() {
   const toggleAI = useToggleAI();
   const markAsRead = useMarkAsRead();
   const executeFlow = useExecuteFlow();
+  const forwardMessage = useForwardMessage();
   
   const activeFlows = flows?.filter(f => f.is_active) || [];
   
@@ -542,6 +551,35 @@ export default function WhatsAppInbox() {
   const handleSelectConversation = (conv: Conversation) => {
     setSelectedConversation(conv);
     setShowConversations(false);
+  };
+
+  // Handle message forwarding
+  const handleOpenForwardDialog = (message: Message) => {
+    setMessageToForward(message);
+    setForwardDialogOpen(true);
+  };
+
+  const handleForwardMessage = async (targetConversationId: string, targetPhone: string) => {
+    if (!messageToForward) return;
+    
+    try {
+      await forwardMessage.mutateAsync({
+        message: {
+          content: messageToForward.content,
+          message_type: messageToForward.message_type,
+          media_url: messageToForward.media_url,
+        },
+        targetConversationId,
+        targetPhone,
+      });
+      
+      toast.success('Mensagem encaminhada com sucesso!');
+      setForwardDialogOpen(false);
+      setMessageToForward(null);
+    } catch (error) {
+      console.error('Error forwarding message:', error);
+      toast.error('Erro ao encaminhar mensagem');
+    }
   };
 
   const handleSendMessage = async () => {
@@ -1512,10 +1550,29 @@ export default function WhatsAppInbox() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.2 }}
                             className={cn(
-                              "flex",
+                              "flex group",
                               msg.direction === 'outbound' ? 'justify-end' : 'justify-start'
                             )}
                           >
+                            {/* Forward button - left side for outbound messages */}
+                            {msg.direction === 'outbound' && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity self-center mr-1"
+                                    onClick={() => handleOpenForwardDialog(msg)}
+                                  >
+                                    <Forward className="w-3.5 h-3.5 text-muted-foreground" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Encaminhar mensagem</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                            
                             <div
                               className={cn(
                                 "max-w-[85%] sm:max-w-[70%] px-3.5 sm:px-4 py-2.5 shadow-sm",
@@ -1575,6 +1632,25 @@ export default function WhatsAppInbox() {
                                 )}
                               </div>
                             </div>
+
+                            {/* Forward button - right side for inbound messages */}
+                            {msg.direction === 'inbound' && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity self-center ml-1"
+                                    onClick={() => handleOpenForwardDialog(msg)}
+                                  >
+                                    <Forward className="w-3.5 h-3.5 text-muted-foreground" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Encaminhar mensagem</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
                           </motion.div>
                         </div>
                       );
@@ -2037,6 +2113,17 @@ export default function WhatsAppInbox() {
           </DialogContent>
         </Dialog>
       </motion.div>
+
+        {/* Message Forward Dialog */}
+        <MessageForwardDialog
+          open={forwardDialogOpen}
+          onOpenChange={setForwardDialogOpen}
+          message={messageToForward}
+          conversations={conversations || []}
+          currentConversationId={selectedConversation?.id || ''}
+          onForward={handleForwardMessage}
+          isForwarding={forwardMessage.isPending}
+        />
     </TooltipProvider>
   );
 }
