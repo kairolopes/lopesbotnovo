@@ -71,6 +71,7 @@ import { AssistanceNotification } from '@/components/whatsapp/AssistanceNotifica
 import { PatientDataPanel } from '@/components/whatsapp/PatientDataPanel';
 import { StatusSelectorDialog } from '@/components/whatsapp/StatusSelectorDialog';
 import { ScheduleEvaluationDialog } from '@/components/whatsapp/ScheduleEvaluationDialog';
+import { ConversationCloseDialog } from '@/components/whatsapp/ConversationCloseDialog';
 import { 
   WhatsAppFilters, 
   filterConversations, 
@@ -367,6 +368,7 @@ export default function WhatsAppInbox() {
   const [statusSelectorOpen, setStatusSelectorOpen] = useState(false);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [fullscreenImageUrl, setFullscreenImageUrl] = useState<string | null>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -1234,6 +1236,24 @@ export default function WhatsAppInbox() {
                       <span className="hidden sm:inline">ANGELL</span> {selectedConversation.ai_enabled ? 'ON' : 'OFF'}
                     </Button>
 
+                    {/* Close Conversation Button */}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCloseDialogOpen(true)}
+                          className="gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm border-success/50 text-success hover:bg-success/10 hover:text-success"
+                        >
+                          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">Concluir</span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Concluir conversa e encaminhar paciente</p>
+                      </TooltipContent>
+                    </Tooltip>
+
                     {/* Actions Button */}
                     <Button
                       variant="outline"
@@ -1793,6 +1813,22 @@ export default function WhatsAppInbox() {
             patientId={selectedConversation.patient_id || null}
             phone={selectedConversation.phone}
             profileName={selectedConversation.profile_name}
+          />
+        )}
+
+        {/* Conversation Close Dialog */}
+        {selectedConversation && (
+          <ConversationCloseDialog
+            open={closeDialogOpen}
+            onOpenChange={setCloseDialogOpen}
+            conversation={selectedConversation}
+            onSuccess={() => {
+              // Refresh conversations list
+              if (conversations) {
+                const updated = conversations.find(c => c.id === selectedConversation.id);
+                if (updated) setSelectedConversation(updated);
+              }
+            }}
           />
         )}
 
