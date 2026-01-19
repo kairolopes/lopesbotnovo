@@ -7,6 +7,7 @@ import { useUrgentConversations } from '@/hooks/useUrgentConversations';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+// Ranking component for conversations waiting for response
 function formatWaitTime(hours: number): string {
   if (hours < 1) {
     const minutes = Math.round(hours * 60);
