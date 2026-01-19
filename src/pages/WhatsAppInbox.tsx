@@ -748,9 +748,14 @@ export default function WhatsAppInbox() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
-      });
+      // Detectar formato de áudio suportado pelo navegador
+      const getSupportedMimeType = () => {
+        const types = ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus'];
+        return types.find(type => MediaRecorder.isTypeSupported(type)) || 'audio/webm';
+      };
+      
+      const mimeType = getSupportedMimeType();
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
       
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
@@ -765,9 +770,11 @@ export default function WhatsAppInbox() {
         // Stop all tracks
         stream.getTracks().forEach(track => track.stop());
         
-        // Create audio file from chunks
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const audioFile = new File([audioBlob], `audio-${Date.now()}.webm`, { type: 'audio/webm' });
+        // Create audio file from chunks usando o mesmo mimeType
+        const recordedMimeType = mediaRecorder.mimeType;
+        const extension = recordedMimeType.includes('mp4') ? 'mp4' : recordedMimeType.includes('ogg') ? 'ogg' : 'webm';
+        const audioBlob = new Blob(audioChunksRef.current, { type: recordedMimeType });
+        const audioFile = new File([audioBlob], `audio-${Date.now()}.${extension}`, { type: recordedMimeType });
         
         setSelectedFile(audioFile);
         setFilePreviewUrl(null);
@@ -1679,7 +1686,7 @@ export default function WhatsAppInbox() {
                       className="hidden"
                     />
                     
-                    <Popover open={showCommandMenu && filteredCommandFlows.length > 0} onOpenChange={setShowCommandMenu}>
+                    <Popover open={showCommandMenu && filteredCommandFlows.length > 0 && messageInput.startsWith('/')}>
                       <PopoverTrigger asChild>
                         <div className="flex-1 relative">
                           <Textarea
