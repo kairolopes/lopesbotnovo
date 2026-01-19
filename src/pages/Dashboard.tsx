@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import {
   Users,
   Calendar,
@@ -13,6 +14,8 @@ import {
   Sparkles,
   Target,
   Zap,
+  AlertTriangle,
+  MessageSquare,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDashboardKPIs, useRecentLeads, useTodayAppointments, useFunnelData, useQuickStats } from '@/hooks/useDashboard';
@@ -21,6 +24,7 @@ import { AnimatedKPICard } from '@/components/dashboard/AnimatedKPICard';
 import { TrendCharts } from '@/components/dashboard/TrendCharts';
 import { useAnimatedCounter } from '@/hooks/useAnimatedCounter';
 import { useDashboardNotifications } from '@/hooks/useDashboardNotifications';
+import { useUrgentConversations, useDashboardConversationStats } from '@/hooks/useUrgentConversations';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -108,6 +112,8 @@ export default function Dashboard() {
   const { data: todayAppointments, isLoading: appointmentsLoading } = useTodayAppointments();
   const { data: funnelData, isLoading: funnelLoading } = useFunnelData();
   const { data: quickStats, isLoading: statsLoading } = useQuickStats();
+  const { data: urgentConversations, isLoading: urgentLoading } = useUrgentConversations();
+  const { data: convStats } = useDashboardConversationStats();
   
   // Enable real-time notifications
   useDashboardNotifications();
@@ -428,6 +434,95 @@ export default function Dashboard() {
           </div>
         </motion.div>
       </div>
+
+      {/* Urgent Conversations Alert */}
+      {(convStats?.urgentCount || 0) > 0 && (
+        <motion.div
+          variants={itemVariants}
+          className="bg-destructive/10 border border-destructive/30 rounded-2xl p-5"
+        >
+          <div className="flex items-start gap-4">
+            <div className="p-3 rounded-xl bg-destructive/20">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-display font-semibold text-foreground mb-1">
+                Atenção: {convStats?.urgentCount} conversa{convStats?.urgentCount !== 1 ? 's' : ''} aguardando resposta
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Estas conversas estão há mais de 2 horas sem resposta da equipe.
+              </p>
+              
+              <div className="space-y-2">
+                {(urgentConversations || []).slice(0, 3).map((conv) => (
+                  <Link
+                    key={conv.id}
+                    to={`/whatsapp?conversation=${conv.id}`}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-card/50 hover:bg-card transition-colors"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
+                      <MessageSquare className="w-4 h-4 text-destructive" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {conv.patient?.full_name || conv.profile_name || conv.phone}
+                      </p>
+                      <p className="text-xs text-destructive font-medium">
+                        {conv.hours_without_response}h sem resposta
+                      </p>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                  </Link>
+                ))}
+              </div>
+              
+              {(urgentConversations?.length || 0) > 3 && (
+                <Link 
+                  to="/whatsapp?interactionFilter=sem_resposta"
+                  className="block mt-3 text-sm text-destructive hover:underline font-medium"
+                >
+                  Ver todas as {urgentConversations?.length} conversas urgentes →
+                </Link>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Conversation Stats Summary */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-card rounded-2xl border border-border/50 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <MessageCircle className="w-4 h-4 text-info" />
+            <span className="text-xs text-muted-foreground">Conversas Ativas</span>
+          </div>
+          <p className="text-2xl font-bold text-foreground">{convStats?.activeCount || 0}</p>
+        </div>
+        <div className="bg-card rounded-2xl border border-border/50 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <MessageSquare className="w-4 h-4 text-warning" />
+            <span className="text-xs text-muted-foreground">Aguardando Resposta</span>
+          </div>
+          <p className="text-2xl font-bold text-foreground">{convStats?.pendingCount || 0}</p>
+        </div>
+        <div className="bg-card rounded-2xl border border-border/50 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertTriangle className="w-4 h-4 text-destructive" />
+            <span className="text-xs text-muted-foreground">Urgentes (+2h)</span>
+          </div>
+          <p className="text-2xl font-bold text-destructive">{convStats?.urgentCount || 0}</p>
+        </div>
+        <Link 
+          to="/whatsapp"
+          className="bg-primary/10 rounded-2xl border border-primary/30 p-4 hover:bg-primary/20 transition-colors"
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <MessageCircle className="w-4 h-4 text-primary" />
+            <span className="text-xs text-primary">Abrir WhatsApp</span>
+          </div>
+          <p className="text-sm font-medium text-primary">Ver todas as conversas →</p>
+        </Link>
+      </motion.div>
 
       {/* Quick Stats with Animation */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
