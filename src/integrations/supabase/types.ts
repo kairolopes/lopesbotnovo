@@ -1771,6 +1771,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          shortcut: string | null
           trigger_keyword: string | null
           updated_at: string | null
         }
@@ -1782,6 +1783,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
+          shortcut?: string | null
           trigger_keyword?: string | null
           updated_at?: string | null
         }
@@ -1793,6 +1795,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
+          shortcut?: string | null
           trigger_keyword?: string | null
           updated_at?: string | null
         }

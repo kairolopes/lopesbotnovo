@@ -517,6 +517,36 @@ export default function WhatsAppInbox() {
     if ((!messageInput.trim() && !selectedFile) || !selectedConversation) return;
 
     const content = messageInput.trim();
+    
+    // Check if message is a command (starts with /)
+    if (content.startsWith('/') && !selectedFile) {
+      const command = content.slice(1).toLowerCase().trim();
+      
+      // Find flow by shortcut
+      const matchingFlow = activeFlows.find(
+        f => f.shortcut?.toLowerCase() === command
+      );
+      
+      if (matchingFlow) {
+        setMessageInput('');
+        handleFlowClick(matchingFlow.id);
+        return;
+      } else {
+        // Show available commands if no match found
+        const availableCommands = activeFlows
+          .filter(f => f.shortcut)
+          .map(f => `/${f.shortcut}`)
+          .join(', ');
+        
+        toast.error(`Comando /${command} não encontrado`, {
+          description: availableCommands 
+            ? `Comandos disponíveis: ${availableCommands}`
+            : 'Nenhum atalho configurado'
+        });
+        return;
+      }
+    }
+    
     setMessageInput('');
     
     let mediaUrl: string | undefined;
