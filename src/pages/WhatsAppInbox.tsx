@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, ChangeEvent } from 'react';
+import { useState, useEffect, useRef, ChangeEvent, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -62,7 +62,19 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { useWhatsAppFlows } from '@/hooks/useWhatsAppFlows';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { useWhatsAppFlows, type WhatsAppFlow } from '@/hooks/useWhatsAppFlows';
 import { FlowPreviewDialog } from '@/components/flows/FlowPreviewDialog';
 import { FlowConfirmDialog } from '@/components/whatsapp/FlowConfirmDialog';
 import { ConversationActionsDialog } from '@/components/whatsapp/ConversationActionsDialog';
@@ -376,6 +388,11 @@ export default function WhatsAppInbox() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   
+  // Command autocomplete states
+  const [showCommandMenu, setShowCommandMenu] = useState(false);
+  const [commandFilter, setCommandFilter] = useState('');
+  const [selectedCommandIndex, setSelectedCommandIndex] = useState(0);
+  
   // URL params for pre-filtering
   const [searchParams, setSearchParams] = useSearchParams();
   
@@ -419,6 +436,20 @@ export default function WhatsAppInbox() {
   const executeFlow = useExecuteFlow();
   
   const activeFlows = flows?.filter(f => f.is_active) || [];
+  
+  // Filter flows for command autocomplete
+  const flowsWithShortcuts = useMemo(() => {
+    return activeFlows.filter(f => f.shortcut);
+  }, [activeFlows]);
+  
+  const filteredCommandFlows = useMemo(() => {
+    if (!commandFilter) return flowsWithShortcuts;
+    const filter = commandFilter.toLowerCase();
+    return flowsWithShortcuts.filter(
+      f => f.shortcut?.toLowerCase().includes(filter) ||
+           f.name.toLowerCase().includes(filter)
+    );
+  }, [flowsWithShortcuts, commandFilter]);
   
   // Swipe handling for mobile/tablet
   const isTouchDevice = deviceType === 'mobile' || deviceType === 'tablet-portrait';
@@ -839,9 +870,64 @@ export default function WhatsAppInbox() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Handle command menu navigation
+    if (showCommandMenu && filteredCommandFlows.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelectedCommandIndex(prev => 
+          prev < filteredCommandFlows.length - 1 ? prev + 1 : 0
+        );
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedCommandIndex(prev => 
+          prev > 0 ? prev - 1 : filteredCommandFlows.length - 1
+        );
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const selectedFlow = filteredCommandFlows[selectedCommandIndex];
+        if (selectedFlow) {
+          handleCommandSelect(selectedFlow);
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowCommandMenu(false);
+        setCommandFilter('');
+        return;
+      }
+    }
+    
+    // Normal enter to send message
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
+    }
+  };
+  
+  const handleCommandSelect = (flow: WhatsAppFlow) => {
+    setMessageInput('');
+    setShowCommandMenu(false);
+    setCommandFilter('');
+    setSelectedCommandIndex(0);
+    handleFlowClick(flow.id);
+  };
+  
+  const handleMessageInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setMessageInput(value);
+    
+    if (value.startsWith('/')) {
+      setShowCommandMenu(true);
+      setCommandFilter(value.slice(1).toLowerCase());
+      setSelectedCommandIndex(0);
+    } else {
+      setShowCommandMenu(false);
+      setCommandFilter('');
     }
   };
 
@@ -1593,37 +1679,72 @@ export default function WhatsAppInbox() {
                       className="hidden"
                     />
                     
-                    <div className="flex-1 relative">
-                      <Textarea
-                        placeholder={selectedFile ? "Adicione uma legenda..." : "Digite uma mensagem..."}
-                        value={messageInput}
-                        onChange={(e) => setMessageInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-24 sm:pr-28 bg-secondary/50 border-border/50 focus:bg-background text-sm"
-                        rows={1}
-                      />
-                      <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
-                          <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-7 w-7 sm:h-8 sm:w-8"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-7 w-7 sm:h-8 sm:w-8"
-                          onClick={startRecording}
-                        >
-                          <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
-                        </Button>
-                      </div>
-                    </div>
+                    <Popover open={showCommandMenu && filteredCommandFlows.length > 0} onOpenChange={setShowCommandMenu}>
+                      <PopoverTrigger asChild>
+                        <div className="flex-1 relative">
+                          <Textarea
+                            placeholder={selectedFile ? "Adicione uma legenda..." : "Digite / para ver comandos..."}
+                            value={messageInput}
+                            onChange={handleMessageInputChange}
+                            onKeyDown={handleKeyDown}
+                            className="min-h-[42px] sm:min-h-[44px] max-h-28 resize-none pr-24 sm:pr-28 bg-secondary/50 border-border/50 focus:bg-background text-sm"
+                            rows={1}
+                          />
+                          <div className="absolute right-2 bottom-2 flex items-center gap-0.5">
+                            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8">
+                              <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-7 w-7 sm:h-8 sm:w-8"
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              <Paperclip className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-7 w-7 sm:h-8 sm:w-8"
+                              onClick={startRecording}
+                            >
+                              <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                            </Button>
+                          </div>
+                        </div>
+                      </PopoverTrigger>
+                      <PopoverContent 
+                        side="top" 
+                        align="start" 
+                        className="p-0 w-80"
+                        onOpenAutoFocus={(e) => e.preventDefault()}
+                      >
+                        <Command>
+                          <CommandList>
+                            <CommandEmpty>Nenhum comando encontrado</CommandEmpty>
+                            <CommandGroup heading="Fluxos Disponíveis">
+                              {filteredCommandFlows.map((flow, index) => (
+                                <CommandItem
+                                  key={flow.id}
+                                  value={flow.shortcut || ''}
+                                  onSelect={() => handleCommandSelect(flow)}
+                                  className={cn(
+                                    "cursor-pointer",
+                                    index === selectedCommandIndex && "bg-accent"
+                                  )}
+                                >
+                                  <Play className="w-4 h-4 mr-2 text-success" />
+                                  <span className="flex-1 truncate">{flow.name}</span>
+                                  <span className="text-xs text-muted-foreground ml-2">
+                                    /{flow.shortcut}
+                                  </span>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     <Button 
                       size="icon" 
                       className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-success hover:bg-success/90 shadow-sm"
