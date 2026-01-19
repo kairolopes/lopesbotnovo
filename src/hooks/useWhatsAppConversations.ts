@@ -395,3 +395,102 @@ export function useBulkDeleteConversations() {
     },
   });
 }
+
+export function useForwardMessage() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({
+      message,
+      targetConversationId,
+      targetPhone,
+    }: {
+      message: {
+        content: string;
+        message_type?: string | null;
+        media_url?: string | null;
+      };
+      targetConversationId: string;
+      targetPhone: string;
+    }) => {
+      const messageType = message.message_type || 'text';
+      const content = message.content;
+      const mediaUrl = message.media_url;
+
+      // Prepare content with [Encaminhado] prefix for text messages
+      const forwardedContent = messageType === 'text' 
+        ? `[Encaminhado]\n${content}`
+        : content;
+
+      // Save forwarded message to database
+      const { data: newMessage, error: dbError } = await supabase
+        .from('whatsapp_messages')
+        .insert({
+          conversation_id: targetConversationId,
+          content: forwardedContent,
+          direction: 'outbound',
+          message_type: messageType,
+          media_url: mediaUrl,
+          status: 'pending',
+          sent_by: user?.id || null,
+        })
+        .select()
+        .single();
+
+      if (dbError) throw dbError;
+
+      // Send via Z-API
+      const zapiPayload: Record<string, unknown> = {
+        phone: targetPhone,
+        type: messageType,
+      };
+
+      // Add content or mediaUrl based on message type
+      if (messageType === 'text') {
+        zapiPayload.content = forwardedContent;
+      } else if (mediaUrl) {
+        zapiPayload.mediaUrl = mediaUrl;
+        if (messageType === 'image' || messageType === 'video') {
+          zapiPayload.caption = forwardedContent !== '[Mídia]' && forwardedContent !== '[Mensagem sem conteúdo]' 
+            ? `[Encaminhado]\n${content}` 
+            : '';
+        }
+      }
+
+      const { data: sendResult, error: sendError } = await supabase.functions.invoke('zapi-send-message', {
+        body: zapiPayload,
+      });
+
+      if (sendError) {
+        // Update message status to failed
+        await supabase
+          .from('whatsapp_messages')
+          .update({ status: 'failed' })
+          .eq('id', newMessage.id);
+        throw sendError;
+      }
+
+      // Update message status to sent
+      await supabase
+        .from('whatsapp_messages')
+        .update({
+          status: 'sent',
+          wa_message_id: sendResult?.messageId || sendResult?.id,
+        })
+        .eq('id', newMessage.id);
+
+      // Update target conversation last_message_at
+      await supabase
+        .from('whatsapp_conversations')
+        .update({ last_message_at: new Date().toISOString() })
+        .eq('id', targetConversationId);
+
+      return newMessage;
+    },
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['whatsapp-messages', variables.targetConversationId] });
+      await queryClient.invalidateQueries({ queryKey: ['whatsapp-conversations'] });
+    },
+  });
+}
