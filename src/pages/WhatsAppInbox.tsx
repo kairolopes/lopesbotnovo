@@ -1044,9 +1044,9 @@ export default function WhatsAppInbox() {
             )}
           </div>
 
-          {/* Conversation List */}
+          {/* Conversation List - WhatsApp Style */}
           <ScrollArea className="flex-1">
-            <div className="p-2 space-y-1 pb-4">
+            <div className="divide-y divide-border/30">
               {isLoadingConversations ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
@@ -1061,6 +1061,8 @@ export default function WhatsAppInbox() {
                   const interactionStatus = getInteractionStatus(conv);
                   const isUrgent = interactionStatus === 'sem_resposta';
                   const isSelected = selectedConversationIds.has(conv.id);
+                  const hasUnread = (conv.unread_count || 0) > 0;
+                  const isActive = selectedConversation?.id === conv.id;
                   
                   // Calculate time waiting for response
                   const getWaitingTime = () => {
@@ -1069,35 +1071,38 @@ export default function WhatsAppInbox() {
                     const now = Date.now();
                     const diffHours = Math.floor((now - lastMsgTime) / (1000 * 60 * 60));
                     if (diffHours < 1) return 'Agora';
-                    if (diffHours < 24) return `${diffHours}h sem resposta`;
+                    if (diffHours < 24) return `${diffHours}h`;
                     const diffDays = Math.floor(diffHours / 24);
-                    return `${diffDays}d sem resposta`;
+                    return `${diffDays}d`;
                   };
                   const waitingTime = getWaitingTime();
                   
                   return (
                   <motion.div
                     key={conv.id}
-                    whileTap={{ scale: 0.98 }}
+                    whileTap={{ scale: 0.99 }}
                     className={cn(
-                      "w-full p-3 rounded-xl text-left transition-all duration-200 relative",
-                      selectedConversation?.id === conv.id
-                        ? "bg-primary/8 border border-primary/15"
+                      "relative transition-colors",
+                      isActive
+                        ? "bg-primary/8"
                         : isSelected
-                          ? "bg-primary/10 border border-primary/30"
+                          ? "bg-primary/10"
                           : isUrgent
-                            ? "hover:bg-destructive/10 border-2 border-destructive/50 bg-destructive/5 shadow-[0_0_0_1px_hsl(var(--destructive)/0.2)]"
-                            : "hover:bg-secondary/80 border border-transparent"
+                            ? "bg-destructive/5"
+                            : hasUnread
+                              ? "bg-muted/40"
+                              : "hover:bg-muted/50"
                     )}
                   >
-                    {/* Urgent indicator pulse */}
-                    {isUrgent && selectedConversation?.id !== conv.id && (
-                      <div className="absolute -left-0.5 top-1/2 -translate-y-1/2 w-1.5 h-8 rounded-full bg-destructive animate-pulse" />
+                    {/* Urgent indicator bar */}
+                    {isUrgent && !isActive && (
+                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-destructive animate-pulse" />
                     )}
+                    
                     {/* Checkbox for selection mode */}
                     {isSelectionModeAvailable && selectedConversationIds.size > 0 && (
                       <div 
-                        className="absolute left-1 top-1/2 -translate-y-1/2 z-10"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 z-10"
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleConversationSelection(conv.id);
@@ -1109,6 +1114,7 @@ export default function WhatsAppInbox() {
                         />
                       </div>
                     )}
+                    
                     <button
                       onClick={() => {
                         if (isSelectionModeAvailable && selectedConversationIds.size > 0) {
@@ -1117,61 +1123,70 @@ export default function WhatsAppInbox() {
                           handleSelectConversation(conv);
                         }
                       }}
-                      className="w-full text-left"
+                      className={cn(
+                        "w-full flex items-center gap-3 p-3 text-left",
+                        isSelectionModeAvailable && selectedConversationIds.size > 0 && "pl-9"
+                      )}
                     >
-                      <div className={cn(
-                        "flex items-start gap-3",
-                        isSelectionModeAvailable && selectedConversationIds.size > 0 && "pl-5"
-                      )}>
-                        <div className="relative flex-shrink-0">
-                          {conv.profile_photo_url ? (
-                            <img 
-                              src={conv.profile_photo_url} 
-                              alt={conv.profile_name || ''} 
-                              className={cn(
-                                "w-11 h-11 rounded-full object-cover",
-                                isUrgent && selectedConversation?.id !== conv.id && "ring-2 ring-destructive ring-offset-1 ring-offset-card"
-                              )}
-                            />
-                          ) : (
-                            <div className={cn(
-                              "w-11 h-11 rounded-full flex items-center justify-center shadow-sm",
-                              isUrgent && selectedConversation?.id !== conv.id 
-                                ? "bg-destructive/20 ring-2 ring-destructive ring-offset-1 ring-offset-card" 
-                                : "bg-gradient-accent"
-                            )}>
-                              <span className={cn(
-                                "text-sm font-semibold",
-                                isUrgent && selectedConversation?.id !== conv.id ? "text-destructive" : "text-primary"
-                              )}>
-                                {getInitials(conv.profile_name || conv.patient?.full_name)}
-                              </span>
-                            </div>
-                          )}
-                          {conv.ai_enabled && (
-                            <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-success flex items-center justify-center border-2 border-card">
-                              <Bot className="w-2.5 h-2.5 text-success-foreground" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-0.5">
+                      {/* Avatar */}
+                      <div className="relative flex-shrink-0">
+                        {conv.profile_photo_url ? (
+                          <img 
+                            src={conv.profile_photo_url} 
+                            alt={conv.profile_name || ''} 
+                            className={cn(
+                              "w-12 h-12 rounded-full object-cover",
+                              isUrgent && !isActive && "ring-2 ring-destructive ring-offset-2 ring-offset-card"
+                            )}
+                          />
+                        ) : (
+                          <div className={cn(
+                            "w-12 h-12 rounded-full flex items-center justify-center",
+                            isUrgent && !isActive 
+                              ? "bg-destructive/15 ring-2 ring-destructive ring-offset-2 ring-offset-card" 
+                              : "bg-gradient-to-br from-primary/20 to-accent/20"
+                          )}>
                             <span className={cn(
-                              "font-medium text-sm truncate",
-                              isUrgent && selectedConversation?.id !== conv.id ? "text-destructive" : "text-foreground"
+                              "text-sm font-semibold",
+                              isUrgent && !isActive ? "text-destructive" : "text-primary"
                             )}>
-                              {conv.profile_name || conv.patient?.full_name || conv.phone}
-                            </span>
-                            <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
-                              {formatTime(conv.last_message_at)}
+                              {getInitials(conv.profile_name || conv.patient?.full_name)}
                             </span>
                           </div>
-                          {/* Last message preview */}
-                          <p className="text-sm text-muted-foreground truncate">
+                        )}
+                        {conv.ai_enabled && (
+                          <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-success flex items-center justify-center border-2 border-card">
+                            <Bot className="w-2.5 h-2.5 text-success-foreground" />
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+                        {/* First Row: Name + Time */}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className={cn(
+                            "text-[15px] truncate",
+                            hasUnread || isUrgent ? "font-semibold" : "font-medium",
+                            isUrgent && !isActive ? "text-destructive" : "text-foreground"
+                          )}>
+                            {conv.profile_name || conv.patient?.full_name || conv.phone}
+                          </span>
+                          <span className={cn(
+                            "text-xs flex-shrink-0",
+                            hasUnread ? "text-[hsl(var(--whatsapp-unread))] font-medium" : "text-muted-foreground"
+                          )}>
+                            {formatTime(conv.last_message_at)}
+                          </span>
+                        </div>
+                        
+                        {/* Second Row: Last message + Badges */}
+                        <div className="flex items-center justify-between gap-2 mt-0.5">
+                          <p className="text-sm text-muted-foreground truncate flex-1">
                             {conv.last_message ? (
                               <>
                                 {conv.last_message.direction === 'outbound' && (
-                                  <span className="text-primary">Você: </span>
+                                  <CheckCheck className="w-4 h-4 text-muted-foreground/60 inline mr-1" />
                                 )}
                                 {conv.last_message.message_type === 'text' 
                                   ? conv.last_message.content 
@@ -1183,47 +1198,55 @@ export default function WhatsAppInbox() {
                                         ? '🎬 Vídeo'
                                         : conv.last_message.message_type === 'document'
                                           ? '📄 Documento'
-                                          : 'Mídia'}
+                                          : '📎 Mídia'}
                               </>
                             ) : (
-                              conv.phone
+                              <span className="text-muted-foreground/60">{conv.phone}</span>
                             )}
                           </p>
-                          <div className="flex items-center justify-between mt-2">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {/* Urgent waiting badge */}
-                              {isUrgent && waitingTime && selectedConversation?.id !== conv.id && (
-                                <Badge 
-                                  variant="destructive" 
-                                  className="text-xs font-medium gap-1 py-0 animate-pulse"
-                                >
-                                  ⏳ {waitingTime}
-                                </Badge>
-                              )}
-                              {/* Origin Badge */}
-                              {(conv.tracking_link?.source || conv.lead_source) && (
-                                <Badge 
-                                  variant="outline" 
-                                  className={cn(
-                                    "text-xs font-medium gap-1 py-0",
-                                    sourceColors[conv.tracking_link?.source || conv.lead_source || 'outro']
-                                  )}
-                                >
-                                  <span>{sourceIcons[conv.tracking_link?.source || conv.lead_source || 'outro']}</span>
-                                  {sourceLabels[conv.tracking_link?.source || conv.lead_source || 'outro']}
-                                </Badge>
-                              )}
-                              {/* Status Badge */}
-                              <Badge variant="secondary" className={cn("text-xs font-medium", statusColors[conv.status || 'novo'])}>
-                                {statusLabels[conv.status || 'novo']}
+                          
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            {/* Urgent waiting badge */}
+                            {isUrgent && waitingTime && !isActive && (
+                              <Badge 
+                                variant="destructive" 
+                                className="text-[10px] font-semibold gap-0.5 py-0 px-1.5 h-5"
+                              >
+                                ⏳ {waitingTime}
                               </Badge>
-                            </div>
-                            {(conv.unread_count || 0) > 0 && (
-                              <span className="w-5 h-5 rounded-full bg-success text-success-foreground text-xs font-semibold flex items-center justify-center shadow-sm">
+                            )}
+                            
+                            {/* Unread count badge - WhatsApp style */}
+                            {hasUnread && !isUrgent && (
+                              <span className="min-w-[20px] h-5 px-1.5 rounded-full whatsapp-unread-badge text-[11px] flex items-center justify-center">
                                 {conv.unread_count}
                               </span>
                             )}
                           </div>
+                        </div>
+                        
+                        {/* Third Row: Origin + Status (smaller, subtle) */}
+                        <div className="flex items-center gap-1.5 mt-1.5">
+                          {/* Origin Badge */}
+                          {(conv.tracking_link?.source || conv.lead_source) && (
+                            <Badge 
+                              variant="outline" 
+                              className={cn(
+                                "text-[10px] font-medium gap-0.5 py-0 h-4 px-1.5",
+                                sourceColors[conv.tracking_link?.source || conv.lead_source || 'outro']
+                              )}
+                            >
+                              {sourceIcons[conv.tracking_link?.source || conv.lead_source || 'outro']}
+                              {sourceLabels[conv.tracking_link?.source || conv.lead_source || 'outro']}
+                            </Badge>
+                          )}
+                          {/* Status Badge */}
+                          <Badge 
+                            variant="secondary" 
+                            className={cn("text-[10px] font-medium py-0 h-4 px-1.5", statusColors[conv.status || 'novo'])}
+                          >
+                            {statusLabels[conv.status || 'novo']}
+                          </Badge>
                         </div>
                       </div>
                     </button>
@@ -1490,8 +1513,8 @@ export default function WhatsAppInbox() {
                 )}
               </div>
 
-              {/* Messages */}
-              <ScrollArea className="flex-1 p-3 sm:p-4 bg-secondary/20">
+              {/* Messages - WhatsApp Style Background */}
+              <ScrollArea className="flex-1 p-3 sm:p-4 whatsapp-chat-bg">
                 <div className="space-y-3 sm:space-y-4 max-w-3xl mx-auto pb-6">
                   {isLoadingMessages ? (
                     <div className="flex items-center justify-center py-8">

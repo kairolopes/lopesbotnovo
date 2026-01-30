@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Search, Forward, Loader2, User, Phone } from 'lucide-react';
+import { Search, Forward, Loader2, User, Phone, Image, Video, FileText, Mic, MapPin, Sticker } from 'lucide-react';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -75,59 +75,81 @@ export function MessageForwardDialog({
     onOpenChange(false);
   };
 
-  // Get message preview text
+  // Get message type icon and preview
   const getMessagePreview = () => {
-    if (!message) return '';
+    if (!message) return { icon: null, text: '' };
     
     const type = message.message_type;
-    if (type === 'image') return '📷 Imagem';
-    if (type === 'video') return '🎬 Vídeo';
-    if (type === 'audio') return '🎤 Áudio';
-    if (type === 'document') return '📄 Documento';
-    if (type === 'sticker') return '🏷️ Sticker';
-    if (type === 'location') return '📍 Localização';
+    if (type === 'image') return { icon: <Image className="w-4 h-4 text-muted-foreground" />, text: 'Imagem' };
+    if (type === 'video') return { icon: <Video className="w-4 h-4 text-muted-foreground" />, text: 'Vídeo' };
+    if (type === 'audio') return { icon: <Mic className="w-4 h-4 text-muted-foreground" />, text: 'Áudio' };
+    if (type === 'document') return { icon: <FileText className="w-4 h-4 text-muted-foreground" />, text: 'Documento' };
+    if (type === 'sticker') return { icon: <Sticker className="w-4 h-4 text-muted-foreground" />, text: 'Sticker' };
+    if (type === 'location') return { icon: <MapPin className="w-4 h-4 text-muted-foreground" />, text: 'Localização' };
     
     // Text - truncate if too long
     const content = message.content || '';
-    return content.length > 100 ? content.substring(0, 100) + '...' : content;
+    return { 
+      icon: null, 
+      text: content.length > 150 ? content.substring(0, 150) + '...' : content 
+    };
   };
 
+  const preview = getMessagePreview();
+
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Forward className="w-5 h-5" />
-            Encaminhar Mensagem
-          </DialogTitle>
-        </DialogHeader>
+    <Sheet open={open} onOpenChange={handleClose}>
+      <SheetContent 
+        side="bottom" 
+        className="h-[85vh] sm:h-[70vh] sm:max-h-[600px] rounded-t-2xl p-0 flex flex-col"
+      >
+        {/* Header */}
+        <SheetHeader className="px-4 pt-4 pb-3 border-b">
+          <SheetTitle className="flex items-center gap-2 text-base">
+            <Forward className="w-5 h-5 text-primary" />
+            Encaminhar para
+          </SheetTitle>
+        </SheetHeader>
 
         {/* Message Preview */}
         {message && (
-          <div className="p-3 bg-secondary/50 rounded-lg border border-border/50">
-            <p className="text-xs text-muted-foreground mb-1">Mensagem a encaminhar:</p>
-            <p className="text-sm line-clamp-3">{getMessagePreview()}</p>
+          <div className="px-4 py-3 bg-muted/50 border-b">
+            <p className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide">Mensagem</p>
+            <div className="flex items-start gap-2">
+              {preview.icon && (
+                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0">
+                  {preview.icon}
+                </div>
+              )}
+              <p className="text-sm text-foreground line-clamp-2 flex-1">
+                {preview.icon ? preview.text : preview.text}
+              </p>
+            </div>
           </div>
         )}
 
         {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nome ou telefone..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+        <div className="px-4 py-3 border-b">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome ou telefone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-10 bg-secondary/50 border-0"
+              autoFocus
+            />
+          </div>
         </div>
 
         {/* Conversation List */}
-        <ScrollArea className="h-[300px] -mx-2">
-          <div className="space-y-1 px-2">
+        <ScrollArea className="flex-1">
+          <div className="divide-y divide-border/50">
             {filteredConversations.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                <User className="w-8 h-8 mb-2 opacity-50" />
-                <p className="text-sm">Nenhuma conversa encontrada</p>
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <User className="w-10 h-10 mb-3 opacity-50" />
+                <p className="text-sm font-medium">Nenhuma conversa encontrada</p>
+                <p className="text-xs mt-1">Tente buscar por outro nome</p>
               </div>
             ) : (
               filteredConversations.map((conv) => {
@@ -139,22 +161,34 @@ export function MessageForwardDialog({
                     key={conv.id}
                     onClick={() => setSelectedConversationId(conv.id)}
                     className={cn(
-                      "w-full flex items-center gap-3 p-3 rounded-lg transition-colors text-left",
+                      "w-full flex items-center gap-3 p-4 transition-colors text-left active:bg-muted",
                       isSelected 
-                        ? "bg-primary/10 border-2 border-primary" 
-                        : "hover:bg-secondary/80 border-2 border-transparent"
+                        ? "bg-primary/10" 
+                        : "hover:bg-muted/50"
                     )}
                   >
-                    <Avatar className="w-10 h-10">
-                      <AvatarImage src={conv.profile_photo_url || undefined} />
-                      <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                        {getInitials(displayName)}
-                      </AvatarFallback>
-                    </Avatar>
+                    <div className="relative">
+                      <Avatar className="w-12 h-12">
+                        <AvatarImage src={conv.profile_photo_url || undefined} />
+                        <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary text-sm font-medium">
+                          {getInitials(displayName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      {isSelected && (
+                        <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-primary flex items-center justify-center border-2 border-background">
+                          <Forward className="w-2.5 h-2.5 text-primary-foreground" />
+                        </div>
+                      )}
+                    </div>
                     
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{displayName}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <p className={cn(
+                        "font-medium text-sm truncate",
+                        isSelected && "text-primary"
+                      )}>
+                        {displayName}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                         <Phone className="w-3 h-3" />
                         <span className="truncate">{conv.phone}</span>
                       </div>
@@ -172,20 +206,25 @@ export function MessageForwardDialog({
           </div>
         </ScrollArea>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-2 pt-2 border-t">
-          <Button variant="outline" onClick={handleClose} disabled={isForwarding}>
+        {/* Footer Actions */}
+        <div className="flex gap-2 p-4 border-t bg-card">
+          <Button 
+            variant="outline" 
+            onClick={handleClose} 
+            disabled={isForwarding}
+            className="flex-1"
+          >
             Cancelar
           </Button>
           <Button 
             onClick={handleForward} 
             disabled={!selectedConversationId || isForwarding}
-            className="gap-2"
+            className="flex-1 gap-2"
           >
             {isForwarding ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Encaminhando...
+                Enviando...
               </>
             ) : (
               <>
@@ -195,7 +234,7 @@ export function MessageForwardDialog({
             )}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
