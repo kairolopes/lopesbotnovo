@@ -175,88 +175,87 @@
   .status-pending { @apply bg-warning/15 text-warning; }
   .status-completed { @apply bg-muted text-muted-foreground; }
 
-  /* WhatsApp Style Variables */
+  /* ========================================
+     WHATSAPP NATIVE DESIGN SYSTEM
+     Pixel-perfect recreation of WhatsApp
+     ======================================== */
+
+  /* WhatsApp Color Palette */
   :root {
-    --whatsapp-sent-bg: 120 34% 87%; /* #dcf8c6 - Verde WhatsApp */
-    --whatsapp-received-bg: 0 0% 100%; /* Branco */
-    --whatsapp-chat-bg: 30 22% 85%; /* #e5ddd5 - Fundo chat */
-    --whatsapp-unread: 142 70% 49%; /* #25d366 - Verde não lido */
+    /* Message bubbles */
+    --whatsapp-sent-bg: 120 34% 87%; /* #d9fdd3 - Verde claro enviado */
+    --whatsapp-received-bg: 0 0% 100%; /* #ffffff - Branco recebido */
+    
+    /* Chat background - padrão bege característico */
+    --whatsapp-chat-bg: 30 22% 85%; /* #e5ddd5 */
+    
+    /* Accent colors */
+    --whatsapp-green: 142 70% 49%; /* #25d366 - Verde principal */
+    --whatsapp-blue-check: 199 89% 62%; /* #53bdeb - Checkmark azul */
+    
+    /* List colors */
+    --whatsapp-hover: 210 14% 96%; /* #f5f6f6 */
+    --whatsapp-active: 210 17% 94%; /* #f0f2f5 */
   }
 
   .dark {
     --whatsapp-sent-bg: 160 30% 20%;
     --whatsapp-received-bg: 215 28% 17%;
-    --whatsapp-chat-bg: 215 50% 8%;
+    --whatsapp-chat-bg: 215 50% 6%;
+    --whatsapp-hover: 215 28% 12%;
+    --whatsapp-active: 215 28% 15%;
   }
 
-  /* WhatsApp Bubbles */
+  /* WhatsApp Message Bubbles */
   .whatsapp-bubble-sent {
     background-color: hsl(var(--whatsapp-sent-bg));
-    @apply text-foreground rounded-2xl rounded-br-sm relative;
-    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.08);
+    @apply text-foreground rounded-lg relative;
+    border-radius: 7.5px 7.5px 0 7.5px;
+    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
   }
 
   .whatsapp-bubble-sent::after {
     content: '';
     position: absolute;
-    right: -6px;
+    right: -8px;
     bottom: 0;
-    width: 0;
-    height: 0;
-    border: 6px solid transparent;
-    border-left-color: hsl(var(--whatsapp-sent-bg));
-    border-bottom-color: hsl(var(--whatsapp-sent-bg));
+    width: 8px;
+    height: 13px;
+    background: hsl(var(--whatsapp-sent-bg));
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
   }
 
   .whatsapp-bubble-received {
     background-color: hsl(var(--whatsapp-received-bg));
-    @apply text-foreground rounded-2xl rounded-bl-sm relative shadow-sm;
-    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.08);
+    @apply text-foreground rounded-lg relative;
+    border-radius: 7.5px 7.5px 7.5px 0;
+    box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
   }
 
   .whatsapp-bubble-received::after {
     content: '';
     position: absolute;
-    left: -6px;
+    left: -8px;
     bottom: 0;
-    width: 0;
-    height: 0;
-    border: 6px solid transparent;
-    border-right-color: hsl(var(--whatsapp-received-bg));
-    border-bottom-color: hsl(var(--whatsapp-received-bg));
+    width: 8px;
+    height: 13px;
+    background: hsl(var(--whatsapp-received-bg));
+    clip-path: polygon(100% 0, 0 100%, 100% 100%);
   }
 
-  /* WhatsApp Chat Background */
+  /* WhatsApp Chat Background with pattern */
   .whatsapp-chat-bg {
     background-color: hsl(var(--whatsapp-chat-bg));
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill-opacity='0.03'%3E%3Cpath fill='%23000' d='M50 25c-14 0-25 11-25 25s11 25 25 25 25-11 25-25-11-25-25-25zm0 40c-8.3 0-15-6.7-15-15s6.7-15 15-15 15 6.7 15 15-6.7 15-15 15z'/%3E%3C/g%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='412' height='732' viewBox='0 0 412 732'%3E%3Cg fill='%23000' fill-opacity='0.05'%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Ccircle cx='50' cy='25' r='1.5'/%3E%3Ccircle cx='90' cy='15' r='2'/%3E%3Ccircle cx='130' cy='30' r='1'/%3E%3Ccircle cx='170' cy='20' r='2'/%3E%3Ccircle cx='210' cy='35' r='1.5'/%3E%3Ccircle cx='250' cy='10' r='1'/%3E%3Ccircle cx='290' cy='28' r='2'/%3E%3Ccircle cx='330' cy='18' r='1.5'/%3E%3Ccircle cx='370' cy='32' r='1'/%3E%3C/g%3E%3C/svg%3E");
   }
 
-  /* WhatsApp Unread Badge */
-  .whatsapp-unread-badge {
-    background-color: hsl(var(--whatsapp-unread));
-    @apply text-white font-semibold;
+  /* Scrollbar hidden utility */
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
-
-  /* WhatsApp Conversation List Item */
-  .whatsapp-conversation-item {
-    @apply flex items-center p-3 cursor-pointer transition-colors border-b border-border/30;
-  }
-
-  .whatsapp-conversation-item:hover {
-    @apply bg-muted/50;
-  }
-
-  .whatsapp-conversation-item.active {
-    background-color: hsl(var(--primary) / 0.08);
-  }
-
-  .whatsapp-conversation-item.unread {
-    @apply bg-muted/30;
-  }
-
-  .whatsapp-conversation-item.urgent {
-    @apply bg-destructive/5 border-l-4 border-l-destructive;
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
   }
 
   /* Kanban */
