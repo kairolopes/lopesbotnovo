@@ -1,99 +1,83 @@
 
-# Plano: Redesenhar Interface do WhatsApp Inbox
 
-## Problema Identificado
-A interface atual do WhatsApp Inbox precisa de melhorias significativas para parecer mais com o WhatsApp nativo, especialmente em dispositivos móveis:
+# Plano: Redesign WhatsApp Inbox - Fidelidade ao WhatsApp Nativo
 
-1. **Lista de conversas** - Difícil distinguir conversas lidas/não lidas
-2. **MessageForwardDialog** - Usando Dialog sem estilização adequada de shadcn/ui
-3. **Bolhas de mensagens** - Cores muito sutis, não parecem com WhatsApp
-4. **Mobile UX** - Interface não otimizada para responder rapidamente
-5. **Indicadores visuais** - Falta clareza visual sobre status das conversas
+## Diferenças Identificadas (Referência vs Atual)
+
+Analisando a screenshot do WhatsApp Desktop fornecida, identifiquei as seguintes diferenças principais:
+
+### Lista de Conversas (Sidebar Esquerda)
+
+| Elemento | WhatsApp Nativo | Implementação Atual |
+|----------|-----------------|---------------------|
+| **Header** | "WhatsApp" + ícones de ação (novo chat, menu) | Apenas busca e filtros |
+| **Abas de filtro** | "Tudo", "Não lidas", "Favoritas", "Grupos" | Filtros mais complexos em dropdown |
+| **Avatar** | Circular, ~50px, sem bordas extras | Similar, mas com rings de urgência |
+| **Nome** | Negrito se não lido, preto | Ok, mas vermelho para urgentes |
+| **Horário** | Direita, verde se não lido | Ok, mas formato diferente |
+| **Última mensagem** | Checkmarks azuis/cinza + preview | Checkmarks ok, preview precisa ajuste |
+| **Badge não lido** | Verde (#25d366), arredondado | Ok |
+| **Ícone mudo** | Ao lado do badge | Não implementado |
+| **Seleção ativa** | Fundo cinza claro | Fundo azul claro |
+
+### Área do Chat (Lado Direito)
+
+| Elemento | WhatsApp Nativo | Implementação Atual |
+|----------|-----------------|---------------------|
+| **Header do chat** | Nome + "online/digitando" + ícones | Ok, mas sem status "online" |
+| **Background** | Padrão bege característico (#e5ddd5) | Ok (whatsapp-chat-bg) |
+| **Separadores de data** | Pill centralizada: "Hoje", "Monday" | Ok |
+| **Bolha enviada** | Verde claro (#dcf8c6), alinhada direita | Ok |
+| **Bolha recebida** | Branca, alinhada esquerda | Ok |
+| **Rabinhos** | Cantos arredondados com tail | Ok (CSS já implementado) |
+| **Horário** | Pequeno, canto inferior direito | Ok |
+| **Checkmarks** | Duplo azul (lido), duplo cinza (entregue) | Ok |
+| **Input** | Emoji + campo + clipe + mic | Ok |
 
 ---
 
-## Solução Proposta
+## Mudanças Necessárias
 
-### 1. Redesenhar Lista de Conversas (WhatsApp-like)
+### 1. Adicionar Abas de Filtro Simples (WhatsApp-style)
 
-**Melhorias visuais:**
-- Conversas não lidas: fundo mais destacado + nome em **negrito** + cor verde no contador
-- Última mensagem: preview mais claro com ícones de mídia
-- Horário: posição fixa, alinhado à direita
-- Avatar: maior e mais destacado
-- Indicador de "digitando..." quando aplicável
+Substituir os filtros complexos por abas simples como no WhatsApp:
+- **Tudo** - Todas as conversas
+- **Não lidas** - Conversas com mensagens não lidas
+- **Favoritas** - Conversas marcadas como favoritas (opcional)
+- **Pacientes** - Filtro por pacientes cadastrados
 
 ```text
-┌─────────────────────────────────────────────┐
-│ 🔍 Buscar conversa...                       │
-├─────────────────────────────────────────────┤
-│ [Avatar] **Maria Silva**         14:30      │
-│          Você: Ok, combinado!    ✓✓  (2)   │
-├─────────────────────────────────────────────┤
-│ [Avatar] João Souza              Ontem      │
-│          📷 Imagem                          │
-├─────────────────────────────────────────────┤
-│ [Avatar] Ana Costa               12:45      │
-│          🎵 Áudio                           │
-└─────────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  🔍 Buscar conversa...                  │
+├─────────────────────────────────────────┤
+│  [Tudo] [Não lidas] [Pacientes] [Mais ▾]│
+└─────────────────────────────────────────┘
 ```
 
-### 2. Redesenhar Bolhas de Mensagens (WhatsApp-like)
+### 2. Melhorar Itens da Lista de Conversas
 
-**Cores mais próximas do WhatsApp:**
-- Mensagens enviadas: `#dcf8c6` (verde claro WhatsApp)
-- Mensagens recebidas: `#ffffff` (branco)
-- Bordas arredondadas com "tail" (rabinho) característico
+- Remover badges de status muito detalhados (simplificar)
+- Manter apenas: nome, preview, horário, badge não lido
+- Ícone de mudo (se conversa silenciada)
+- Conversa selecionada = fundo cinza claro (não azul)
 
-**CSS atualizado:**
-```css
-.whatsapp-bubble-sent {
-  background-color: #dcf8c6; /* Verde WhatsApp */
-  border-radius: 8px 8px 0 8px;
-  position: relative;
-}
+### 3. Adicionar Status "online" no Header do Chat
 
-.whatsapp-bubble-received {
-  background-color: #ffffff;
-  border-radius: 8px 8px 8px 0;
-  box-shadow: 0 1px 1px rgba(0,0,0,0.08);
-}
-```
+Como no WhatsApp: mostrar "online" ou "última vez às XX:XX" abaixo do nome.
 
-### 3. Redesenhar MessageForwardDialog com Sheet (Mobile-first)
+### 4. Ajustar Preview de Mídia na Lista
 
-**De:** Dialog centralizado
-**Para:** Sheet deslizante do bottom (mobile) / lado direito (desktop)
+- 📷 Foto (não "Imagem")
+- 🎵 Áudio
+- 📹 Vídeo
+- 📄 Documento
 
-- Melhor UX para touch
-- Lista de conversas com busca
-- Preview da mensagem no topo
-- Estilização consistente com shadcn/ui
+### 5. Melhorar Responsividade Mobile
 
-### 4. Melhorar Indicadores de Status
-
-**Conversas não lidas:**
-- Badge verde vibrante com número
-- Nome em negrito
-- Fundo sutilmente diferenciado
-
-**Conversas "sem resposta" (urgentes):**
-- Borda vermelha pulsante
-- Badge com tempo de espera
-- Nome em vermelho
-
-**Conversas normais:**
-- Fonte regular
-- Sem destaque especial
-
-### 5. Otimizar Mobile UX
-
-**Melhorias:**
-- Área de toque maior para itens da lista
-- Swipe mais responsivo
-- Input de mensagem fixo no bottom com safe-area
-- Header compacto mas funcional
-- Transições mais suaves entre lista/chat
+- Lista de conversas ocupa 100% da tela quando ativa
+- Chat ocupa 100% quando ativo
+- Transição suave entre os dois
+- Input de mensagem sempre visível e acessível
 
 ---
 
@@ -101,98 +85,95 @@ A interface atual do WhatsApp Inbox precisa de melhorias significativas para par
 
 | Arquivo | Alterações |
 |---------|------------|
-| `src/index.css` | Atualizar cores das bolhas WhatsApp (verde/branco) |
-| `src/pages/WhatsAppInbox.tsx` | Redesenhar lista de conversas e chat |
-| `src/components/whatsapp/MessageForwardDialog.tsx` | Converter para Sheet + melhorar estilização |
+| `src/pages/WhatsAppInbox.tsx` | Redesenhar lista de conversas com abas simples, simplificar itens, adicionar status "online", melhorar responsividade |
+| `src/index.css` | Adicionar novas classes para tabs WhatsApp-style, ajustar cores de seleção |
+| `src/components/whatsapp/WhatsAppFilters.tsx` | Simplificar para abas no estilo WhatsApp (ou mover filtros avançados para um menu) |
 
 ---
 
-## Detalhes Técnicos
+## Detalhes de Implementação
 
-### Cores WhatsApp Atualizadas (Light Mode)
-```css
-/* Bolha enviada - Verde WhatsApp */
---whatsapp-sent-bg: #dcf8c6;
---whatsapp-sent-text: #111111;
+### Novas Abas de Filtro
 
-/* Bolha recebida - Branco */
---whatsapp-received-bg: #ffffff;
---whatsapp-received-text: #111111;
-
-/* Background do chat */
---whatsapp-chat-bg: #e5ddd5;
-
-/* Não lido - Verde */
---whatsapp-unread: #25d366;
+```typescript
+// Abas simples no topo da lista
+<div className="flex items-center gap-1 p-2 border-b overflow-x-auto">
+  <button className={cn(
+    "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap",
+    activeTab === 'all' 
+      ? "bg-[#25d366]/15 text-[#25d366]" 
+      : "text-muted-foreground hover:bg-muted"
+  )}>
+    Tudo
+  </button>
+  <button className={cn(/* ... */)}>Não lidas</button>
+  <button className={cn(/* ... */)}>Pacientes</button>
+  {/* Menu dropdown para filtros avançados */}
+  <DropdownMenu>...</DropdownMenu>
+</div>
 ```
 
-### Lista de Conversas - Estrutura
+### Item de Conversa Simplificado
+
 ```typescript
-// Conversa não lida
-<div className="flex items-center p-3 hover:bg-muted/50 cursor-pointer">
-  <Avatar className="h-12 w-12 mr-3" />
-  <div className="flex-1 min-w-0">
+<div className={cn(
+  "flex items-center gap-3 px-3 py-2.5 cursor-pointer",
+  isActive ? "bg-[#f0f2f5]" : "hover:bg-[#f5f6f6]"
+)}>
+  <Avatar className="w-[50px] h-[50px]" />
+  
+  <div className="flex-1 min-w-0 border-b border-border/20 pb-2.5">
     <div className="flex justify-between items-baseline">
-      <span className="font-semibold text-foreground truncate">
+      <span className={cn(
+        "text-[17px] truncate",
+        hasUnread ? "font-semibold" : "font-normal"
+      )}>
         {name}
       </span>
-      <span className="text-xs text-muted-foreground ml-2">
+      <span className={cn(
+        "text-xs ml-2",
+        hasUnread ? "text-[#25d366]" : "text-muted-foreground"
+      )}>
         {time}
       </span>
     </div>
+    
     <div className="flex justify-between items-center mt-0.5">
-      <span className="text-sm text-muted-foreground truncate">
-        {lastMessage}
-      </span>
-      {unreadCount > 0 && (
-        <Badge className="bg-[#25d366] text-white rounded-full px-2">
+      <p className="text-sm text-muted-foreground truncate flex-1">
+        {checkmarks} {lastMessage}
+      </p>
+      {hasUnread && (
+        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#25d366] text-white text-[11px]">
           {unreadCount}
-        </Badge>
+        </span>
       )}
     </div>
   </div>
 </div>
 ```
 
-### MessageForwardDialog como Sheet
+### Header do Chat com Status
+
 ```typescript
-<Sheet open={open} onOpenChange={onOpenChange}>
-  <SheetContent 
-    side="bottom" 
-    className="h-[85vh] sm:h-auto sm:max-h-[600px] rounded-t-2xl"
-  >
-    <SheetHeader>
-      <SheetTitle>Encaminhar para</SheetTitle>
-    </SheetHeader>
-    
-    {/* Preview da mensagem */}
-    <div className="p-3 bg-muted rounded-lg mb-4">
-      <p className="text-sm">{messagePreview}</p>
-    </div>
-    
-    {/* Busca */}
-    <div className="relative mb-4">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2" />
-      <Input placeholder="Buscar..." className="pl-10" />
-    </div>
-    
-    {/* Lista de conversas */}
-    <ScrollArea className="h-[calc(100%-200px)]">
-      {conversations.map(conv => (
-        <ConversationItem key={conv.id} {...conv} />
-      ))}
-    </ScrollArea>
-  </SheetContent>
-</Sheet>
+<div className="px-4 py-3 border-b flex items-center gap-3">
+  <Avatar />
+  <div>
+    <h3 className="font-medium">{name}</h3>
+    <p className="text-xs text-muted-foreground">
+      {isOnline ? "online" : `última vez às ${lastSeen}`}
+    </p>
+  </div>
+</div>
 ```
 
 ---
 
 ## Resultado Esperado
 
-1. Interface visualmente idêntica ao WhatsApp nativo
-2. Conversas não lidas claramente identificáveis
-3. Mobile-first design com UX otimizada para touch
-4. Bolhas de mensagens com cores características do WhatsApp
-5. Transições suaves e responsivas
-6. Dialog de encaminhamento intuitivo em qualquer dispositivo
+1. Interface visualmente muito mais próxima do WhatsApp Desktop
+2. Filtros simplificados com abas fáceis de usar
+3. Lista de conversas limpa e fácil de escanear
+4. Status de "online" visível no chat
+5. Mobile-first design com transições suaves
+6. Separação clara entre lido/não lido com cores do WhatsApp
+
