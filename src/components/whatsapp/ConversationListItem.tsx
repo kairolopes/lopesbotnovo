@@ -154,24 +154,15 @@ export function ConversationListItem({
       >
         {/* Avatar - WhatsApp style 50px */}
         <div className="relative flex-shrink-0">
-          {conv.profile_photo_url ? (
+        {conv.profile_photo_url ? (
             <img 
               src={conv.profile_photo_url} 
               alt={displayName} 
-              className={cn(
-                "w-[50px] h-[50px] rounded-full object-cover",
-                isUrgent && !isActive && "ring-2 ring-destructive ring-offset-2 ring-offset-card"
-              )}
+              className="w-[50px] h-[50px] rounded-full object-cover"
             />
           ) : (
-            <div className={cn(
-              "w-[50px] h-[50px] rounded-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80",
-              isUrgent && !isActive && "ring-2 ring-destructive ring-offset-2 ring-offset-card"
-            )}>
-              <span className={cn(
-                "text-base font-semibold",
-                isUrgent && !isActive ? "text-destructive" : "text-muted-foreground"
-              )}>
+            <div className="w-[50px] h-[50px] rounded-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
+              <span className="text-base font-semibold text-muted-foreground">
                 {getInitials(displayName)}
               </span>
             </div>
@@ -189,9 +180,8 @@ export function ConversationListItem({
           {/* First Row: Name + Time */}
           <div className="flex items-baseline justify-between gap-2">
             <span className={cn(
-              "text-[17px] truncate",
-              hasUnread || isUrgent ? "font-semibold" : "font-normal",
-              isUrgent && !isActive ? "text-destructive" : "text-foreground"
+              "text-[17px] truncate text-foreground",
+              hasUnread || isUrgent ? "font-semibold" : "font-normal"
             )}>
               {displayName}
             </span>
