@@ -1,83 +1,77 @@
 
 
-# Plano: Redesign WhatsApp Inbox - Fidelidade ao WhatsApp Nativo
+# Plano: Correção Completa da Interface do WhatsApp Inbox
 
-## Diferenças Identificadas (Referência vs Atual)
+## Problemas Identificados na Screenshot
 
-Analisando a screenshot do WhatsApp Desktop fornecida, identifiquei as seguintes diferenças principais:
+Analisando a screenshot do usuário, identifiquei os seguintes problemas graves:
 
-### Lista de Conversas (Sidebar Esquerda)
+### 1. Nomes em Vermelho (Desconfigurado)
+Os nomes das conversas "urgentes" (sem resposta) estão aparecendo em **vermelho**, o que é visualmente agressivo e confuso. No WhatsApp real, os nomes nunca ficam vermelhos.
 
-| Elemento | WhatsApp Nativo | Implementação Atual |
-|----------|-----------------|---------------------|
-| **Header** | "WhatsApp" + ícones de ação (novo chat, menu) | Apenas busca e filtros |
-| **Abas de filtro** | "Tudo", "Não lidas", "Favoritas", "Grupos" | Filtros mais complexos em dropdown |
-| **Avatar** | Circular, ~50px, sem bordas extras | Similar, mas com rings de urgência |
-| **Nome** | Negrito se não lido, preto | Ok, mas vermelho para urgentes |
-| **Horário** | Direita, verde se não lido | Ok, mas formato diferente |
-| **Última mensagem** | Checkmarks azuis/cinza + preview | Checkmarks ok, preview precisa ajuste |
-| **Badge não lido** | Verde (#25d366), arredondado | Ok |
-| **Ícone mudo** | Ao lado do badge | Não implementado |
-| **Seleção ativa** | Fundo cinza claro | Fundo azul claro |
+**Arquivo afetado:** `src/components/whatsapp/ConversationListItem.tsx` (linhas 191-195)
+```typescript
+// PROBLEMA - nomes vermelhos para urgentes
+isUrgent && !isActive ? "text-destructive" : "text-foreground"
+```
 
-### Área do Chat (Lado Direito)
+### 2. Badges de Contagem Muito Altos nas Abas
+As abas estão mostrando números absurdos (466, 500) que representam conversas totais, não conversas do filtro atual. Isso cria confusão visual.
 
-| Elemento | WhatsApp Nativo | Implementação Atual |
-|----------|-----------------|---------------------|
-| **Header do chat** | Nome + "online/digitando" + ícones | Ok, mas sem status "online" |
-| **Background** | Padrão bege característico (#e5ddd5) | Ok (whatsapp-chat-bg) |
-| **Separadores de data** | Pill centralizada: "Hoje", "Monday" | Ok |
-| **Bolha enviada** | Verde claro (#dcf8c6), alinhada direita | Ok |
-| **Bolha recebida** | Branca, alinhada esquerda | Ok |
-| **Rabinhos** | Cantos arredondados com tail | Ok (CSS já implementado) |
-| **Horário** | Pequeno, canto inferior direito | Ok |
-| **Checkmarks** | Duplo azul (lido), duplo cinza (entregue) | Ok |
-| **Input** | Emoji + campo + clipe + mic | Ok |
+**Solução:** Limitar a exibição do badge apenas para "Não lidas" e "Aguardando", e mostrar apenas quando há items relevantes.
+
+### 3. Bordas Vermelhas Pulsantes nos Avatares
+Os avatares de conversas urgentes têm `ring-2 ring-destructive ring-offset-2` que cria um efeito de "alerta" exagerado e polui visualmente a lista.
+
+**Arquivo afetado:** `src/components/whatsapp/ConversationListItem.tsx` (linhas 161-169)
+
+### 4. Layout Geral Confuso
+- Falta de separação clara entre lista e chat
+- Header do chat muito denso com muitos botões
+- Cores de destaque excessivas
 
 ---
 
-## Mudanças Necessárias
+## Solução Proposta
 
-### 1. Adicionar Abas de Filtro Simples (WhatsApp-style)
+### Mudança 1: Remover Cores Vermelhas dos Nomes
+Os nomes devem ser sempre pretos/brancos (modo claro/escuro), como no WhatsApp real. A urgência deve ser indicada de forma sutil.
 
-Substituir os filtros complexos por abas simples como no WhatsApp:
-- **Tudo** - Todas as conversas
-- **Não lidas** - Conversas com mensagens não lidas
-- **Favoritas** - Conversas marcadas como favoritas (opcional)
-- **Pacientes** - Filtro por pacientes cadastrados
-
-```text
-┌─────────────────────────────────────────┐
-│  🔍 Buscar conversa...                  │
-├─────────────────────────────────────────┤
-│  [Tudo] [Não lidas] [Pacientes] [Mais ▾]│
-└─────────────────────────────────────────┘
+**De:**
+```typescript
+isUrgent && !isActive ? "text-destructive" : "text-foreground"
 ```
 
-### 2. Melhorar Itens da Lista de Conversas
+**Para:**
+```typescript
+"text-foreground" // Sempre cor padrão, independente de urgência
+```
 
-- Remover badges de status muito detalhados (simplificar)
-- Manter apenas: nome, preview, horário, badge não lido
-- Ícone de mudo (se conversa silenciada)
-- Conversa selecionada = fundo cinza claro (não azul)
+### Mudança 2: Remover Bordas Pulsantes dos Avatares
+Remover o efeito de "anel vermelho" que cria confusão visual.
 
-### 3. Adicionar Status "online" no Header do Chat
+**De:**
+```typescript
+isUrgent && !isActive && "ring-2 ring-destructive ring-offset-2 ring-offset-card"
+```
 
-Como no WhatsApp: mostrar "online" ou "última vez às XX:XX" abaixo do nome.
+**Para:**
+```typescript
+// Sem bordas extras - avatar limpo como no WhatsApp
+```
 
-### 4. Ajustar Preview de Mídia na Lista
+### Mudança 3: Simplificar Indicador de Urgência
+Manter apenas a **barra lateral vermelha sutil** (já existe) e o **badge de tempo de espera**, que são suficientes para indicar urgência sem poluir a interface.
 
-- 📷 Foto (não "Imagem")
-- 🎵 Áudio
-- 📹 Vídeo
-- 📄 Documento
+### Mudança 4: Limpar Contadores das Abas
+Mostrar contadores apenas quando faz sentido:
+- "Tudo" - Sem contador
+- "Não lidas" - Contador apenas se > 0
+- "Aguardando" - Contador apenas se > 0
+- "Pacientes" - Sem contador (categoria, não status)
 
-### 5. Melhorar Responsividade Mobile
-
-- Lista de conversas ocupa 100% da tela quando ativa
-- Chat ocupa 100% quando ativo
-- Transição suave entre os dois
-- Input de mensagem sempre visível e acessível
+### Mudança 5: Ajustar Cores do Header do Chat
+O header está muito carregado. Simplificar removendo badges desnecessários e agrupando melhor as ações.
 
 ---
 
@@ -85,95 +79,49 @@ Como no WhatsApp: mostrar "online" ou "última vez às XX:XX" abaixo do nome.
 
 | Arquivo | Alterações |
 |---------|------------|
-| `src/pages/WhatsAppInbox.tsx` | Redesenhar lista de conversas com abas simples, simplificar itens, adicionar status "online", melhorar responsividade |
-| `src/index.css` | Adicionar novas classes para tabs WhatsApp-style, ajustar cores de seleção |
-| `src/components/whatsapp/WhatsAppFilters.tsx` | Simplificar para abas no estilo WhatsApp (ou mover filtros avançados para um menu) |
+| `src/components/whatsapp/ConversationListItem.tsx` | Remover cores vermelhas, bordas pulsantes, e simplificar visual |
+| `src/components/whatsapp/WhatsAppTabs.tsx` | Limpar exibição de contadores |
 
 ---
 
-## Detalhes de Implementação
+## Detalhes Técnicos
 
-### Novas Abas de Filtro
-
-```typescript
-// Abas simples no topo da lista
-<div className="flex items-center gap-1 p-2 border-b overflow-x-auto">
-  <button className={cn(
-    "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap",
-    activeTab === 'all' 
-      ? "bg-[#25d366]/15 text-[#25d366]" 
-      : "text-muted-foreground hover:bg-muted"
-  )}>
-    Tudo
-  </button>
-  <button className={cn(/* ... */)}>Não lidas</button>
-  <button className={cn(/* ... */)}>Pacientes</button>
-  {/* Menu dropdown para filtros avançados */}
-  <DropdownMenu>...</DropdownMenu>
-</div>
-```
-
-### Item de Conversa Simplificado
+### ConversationListItem.tsx - Alterações
 
 ```typescript
-<div className={cn(
-  "flex items-center gap-3 px-3 py-2.5 cursor-pointer",
-  isActive ? "bg-[#f0f2f5]" : "hover:bg-[#f5f6f6]"
+// Linha 191-195 - Nome sempre na cor padrão
+<span className={cn(
+  "text-[17px] truncate",
+  hasUnread || isUrgent ? "font-semibold" : "font-normal",
+  "text-foreground" // REMOVIDO: isUrgent && !isActive ? "text-destructive"
 )}>
-  <Avatar className="w-[50px] h-[50px]" />
-  
-  <div className="flex-1 min-w-0 border-b border-border/20 pb-2.5">
-    <div className="flex justify-between items-baseline">
-      <span className={cn(
-        "text-[17px] truncate",
-        hasUnread ? "font-semibold" : "font-normal"
-      )}>
-        {name}
-      </span>
-      <span className={cn(
-        "text-xs ml-2",
-        hasUnread ? "text-[#25d366]" : "text-muted-foreground"
-      )}>
-        {time}
-      </span>
-    </div>
-    
-    <div className="flex justify-between items-center mt-0.5">
-      <p className="text-sm text-muted-foreground truncate flex-1">
-        {checkmarks} {lastMessage}
-      </p>
-      {hasUnread && (
-        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#25d366] text-white text-[11px]">
-          {unreadCount}
-        </span>
-      )}
-    </div>
-  </div>
-</div>
+
+// Linha 161-165 - Avatar sem bordas vermelhas
+<img 
+  src={conv.profile_photo_url} 
+  alt={displayName} 
+  className="w-[50px] h-[50px] rounded-full object-cover"
+  // REMOVIDO: ring-2 ring-destructive...
+/>
+
+// Linha 167-170 - Fallback avatar sem bordas vermelhas
+<div className="w-[50px] h-[50px] rounded-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
+  // REMOVIDO: ring-2 ring-destructive...
+  <span className="text-base font-semibold text-muted-foreground">
+    // REMOVIDO: isUrgent ? "text-destructive"
 ```
 
-### Header do Chat com Status
+### WhatsAppTabs.tsx - Ajustes nos Contadores
 
-```typescript
-<div className="px-4 py-3 border-b flex items-center gap-3">
-  <Avatar />
-  <div>
-    <h3 className="font-medium">{name}</h3>
-    <p className="text-xs text-muted-foreground">
-      {isOnline ? "online" : `última vez às ${lastSeen}`}
-    </p>
-  </div>
-</div>
-```
+Manter apenas os contadores essenciais e com visual mais limpo seguindo o padrão do WhatsApp.
 
 ---
 
 ## Resultado Esperado
 
-1. Interface visualmente muito mais próxima do WhatsApp Desktop
-2. Filtros simplificados com abas fáceis de usar
-3. Lista de conversas limpa e fácil de escanear
-4. Status de "online" visível no chat
-5. Mobile-first design com transições suaves
-6. Separação clara entre lido/não lido com cores do WhatsApp
+1. **Interface limpa e profissional** - Sem cores vermelhas agressivas
+2. **Legibilidade melhorada** - Nomes sempre em cor padrão
+3. **Indicadores sutis de urgência** - Apenas barra lateral + badge de tempo
+4. **Visual mais próximo do WhatsApp** - Simples e funcional
+5. **Mobile e Desktop otimizados** - Layout responsivo sem elementos excessivos
 
