@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Stethoscope,
+  RefreshCw,
+  Camera,
 } from 'lucide-react';
 import {
   Sheet,
@@ -25,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Select,
   SelectContent,
@@ -58,6 +61,7 @@ interface PatientData {
   gender: string | null;
   procedure_interest_id: string | null;
   notes: string | null;
+  profile_photo_url: string | null;
   address: {
     street?: string;
     number?: string;
@@ -97,6 +101,7 @@ export function PatientDataPanel({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchingCep, setSearchingCep] = useState(false);
+  const [fetchingPhoto, setFetchingPhoto] = useState(false);
   const [patientData, setPatientData] = useState<PatientData>({
     full_name: profileName || '',
     phone: phone,
@@ -106,6 +111,7 @@ export function PatientDataPanel({
     gender: null,
     procedure_interest_id: null,
     notes: null,
+    profile_photo_url: null,
     address: {},
     status: 'lead',
   });
@@ -127,6 +133,7 @@ export function PatientDataPanel({
         gender: null,
         procedure_interest_id: null,
         notes: null,
+        profile_photo_url: null,
         address: {},
         status: 'lead',
       });
@@ -157,6 +164,7 @@ export function PatientDataPanel({
           gender: data.gender,
           procedure_interest_id: data.procedure_interest_id,
           notes: data.notes,
+          profile_photo_url: data.profile_photo_url,
           address: (data.address as PatientData['address']) || {},
           status: data.status || 'lead',
         });
@@ -313,6 +321,29 @@ export function PatientDataPanel({
     return Math.round((filled / fields.length) * 100);
   };
 
+  const fetchProfilePhoto = async () => {
+    setFetchingPhoto(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('zapi-fetch-profile-picture', {
+        body: { phone, conversationId },
+      });
+
+      if (error) throw error;
+
+      if (data.success && data.profilePhotoUrl) {
+        setPatientData(prev => ({ ...prev, profile_photo_url: data.profilePhotoUrl }));
+        toast.success('Foto atualizada com sucesso!');
+      } else {
+        toast.info(data.message || 'Foto não disponível');
+      }
+    } catch (error) {
+      console.error('Error fetching profile photo:', error);
+      toast.error('Erro ao buscar foto do WhatsApp');
+    } finally {
+      setFetchingPhoto(false);
+    }
+  };
+
   const completionPercent = getCompletionStatus();
 
   return (
@@ -350,24 +381,48 @@ export function PatientDataPanel({
               )}
             </div>
 
-            {/* Patient Status Badge */}
-            <div className="flex items-center gap-2 mb-6">
-              <Badge variant={patientData.id ? 'default' : 'secondary'} className="gap-1">
-                {patientData.id ? (
-                  <>
-                    <CheckCircle2 className="w-3 h-3" />
-                    Paciente cadastrado
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="w-3 h-3" />
-                    Novo paciente
-                  </>
-                )}
-              </Badge>
-              <Badge variant="outline">
-                {statusLabels[patientData.status] || 'Lead'}
-              </Badge>
+            {/* Profile Photo Section */}
+            <div className="flex items-center gap-4 mb-6">
+              <Avatar className="w-16 h-16 border-2 border-border">
+                <AvatarImage src={patientData.profile_photo_url || undefined} />
+                <AvatarFallback className="bg-primary/10 text-primary text-lg">
+                  {patientData.full_name?.charAt(0)?.toUpperCase() || 'P'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant={patientData.id ? 'default' : 'secondary'} className="gap-1">
+                    {patientData.id ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3" />
+                        Paciente cadastrado
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="w-3 h-3" />
+                        Novo paciente
+                      </>
+                    )}
+                  </Badge>
+                  <Badge variant="outline">
+                    {statusLabels[patientData.status] || 'Lead'}
+                  </Badge>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchProfilePhoto}
+                  disabled={fetchingPhoto}
+                  className="gap-1.5"
+                >
+                  {fetchingPhoto ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  {patientData.profile_photo_url ? 'Atualizar foto' : 'Buscar foto do WhatsApp'}
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-6">
