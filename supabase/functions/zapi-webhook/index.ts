@@ -226,7 +226,7 @@ serve(async (req) => {
       // Update existing conversation
       const updateData: any = {
         profile_name: senderName || conversation.profile_name,
-        profile_photo_url: senderPhoto || conversation.profile_photo_url,
+        profile_photo_url: profilePhoto || conversation.profile_photo_url,
         unread_count: (conversation.unread_count || 0) + 1,
         last_message_at: new Date().toISOString(),
       };
