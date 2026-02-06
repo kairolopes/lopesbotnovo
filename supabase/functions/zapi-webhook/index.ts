@@ -32,6 +32,7 @@ serve(async (req) => {
       audio,          // Z-API format for audio
       document,       // Z-API format for documents
       location,       // Z-API format for location
+      sticker,        // Z-API format for stickers
       senderName, 
       senderPhoto,
       photo,          // Alternative photo field
@@ -62,36 +63,61 @@ serve(async (req) => {
     // Get message content based on Z-API format
     let messageContent = '';
     let messageType = 'text';
-    let mediaUrl = null;
+    let mediaUrl: string | null = null;
+    let thumbnailUrl: string | null = null;
+    let mediaMimeType: string | null = null;
+    let mediaWidth: number | null = null;
+    let mediaHeight: number | null = null;
+    let isViewOnce = false;
 
     if (text?.message) {
       // Text message: { text: { message: "content" } }
       messageContent = text.message;
       messageType = 'text';
     } else if (image) {
-      // Image message
+      // Image message with full metadata
       messageContent = image.caption || '[Imagem]';
       messageType = 'image';
       mediaUrl = image.imageUrl || image.url;
+      thumbnailUrl = image.thumbnailUrl || null;
+      mediaMimeType = image.mimeType || 'image/jpeg';
+      mediaWidth = image.width || null;
+      mediaHeight = image.height || null;
+      isViewOnce = image.viewOnce || false;
     } else if (video) {
-      // Video message
+      // Video message with metadata
       messageContent = video.caption || '[Vídeo]';
       messageType = 'video';
       mediaUrl = video.videoUrl || video.url;
+      thumbnailUrl = video.thumbnailUrl || null;
+      mediaMimeType = video.mimeType || 'video/mp4';
+      mediaWidth = video.width || null;
+      mediaHeight = video.height || null;
+      isViewOnce = video.viewOnce || false;
     } else if (audio) {
       // Audio message
       messageContent = '[Áudio]';
       messageType = 'audio';
       mediaUrl = audio.audioUrl || audio.url;
+      mediaMimeType = audio.mimeType || 'audio/ogg';
     } else if (document) {
-      // Document message
+      // Document message with thumbnail
       messageContent = document.fileName || '[Documento]';
       messageType = 'document';
       mediaUrl = document.documentUrl || document.url;
+      thumbnailUrl = document.thumbnailUrl || null;
+      mediaMimeType = document.mimeType || 'application/pdf';
+    } else if (sticker) {
+      // Sticker message
+      messageContent = '[Sticker]';
+      messageType = 'sticker';
+      mediaUrl = sticker.stickerUrl || sticker.url;
+      mediaMimeType = sticker.mimeType || 'image/webp';
     } else if (location) {
-      // Location message
+      // Location message with thumbnail
       messageContent = `[Localização: ${location.name || 'Local'}]`;
       messageType = 'location';
+      thumbnailUrl = location.thumbnailUrl || null;
     } else {
       console.log('Unsupported message type or empty message');
       return new Response(JSON.stringify({ success: true, ignored: true }), {
@@ -305,7 +331,7 @@ serve(async (req) => {
       console.log('Linked conversation to patient:', patientId);
     }
 
-    // Save the message
+    // Save the message with full metadata
     const { data: savedMessage, error: msgError } = await supabase
       .from('whatsapp_messages')
       .insert({
@@ -314,6 +340,11 @@ serve(async (req) => {
         direction: 'inbound',
         message_type: messageType,
         media_url: mediaUrl,
+        thumbnail_url: thumbnailUrl,
+        media_mime_type: mediaMimeType,
+        media_width: mediaWidth,
+        media_height: mediaHeight,
+        is_view_once: isViewOnce,
         wa_message_id: messageId || null,
         status: 'received',
       })
