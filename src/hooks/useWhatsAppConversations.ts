@@ -10,7 +10,13 @@ export type Conversation = Tables<'whatsapp_conversations'> & {
   internal_notes?: string | null;
   instructions?: string | null;
   assigned_user?: { full_name: string; id: string; role: string; avatar_url: string | null } | null;
-  last_message?: { content: string; direction: string; message_type: string } | null;
+  last_message?: { 
+    content: string; 
+    direction: string; 
+    message_type: string;
+    thumbnail_url?: string | null;
+    media_url?: string | null;
+  } | null;
   tracking_link?: { id: string; name: string; source: string; code: string } | null;
   lead_analysis?: {
     funnel_stage: string;
@@ -43,7 +49,7 @@ export function useWhatsAppConversations() {
           assigned_user:profiles!whatsapp_conversations_assigned_to_fkey(id, full_name, role, avatar_url),
           tracking_link:tracking_links(id, name, source, code),
           lead_analysis:lead_analysis(funnel_stage, procedure_interest, objection_type, reactivation_score, suggested_action),
-          messages:whatsapp_messages(direction, content, message_type, created_at)
+          messages:whatsapp_messages(direction, content, message_type, created_at, thumbnail_url, media_url)
         `)
         .order('last_message_at', { ascending: false, nullsFirst: false });
 
@@ -78,6 +84,8 @@ export function useWhatsAppConversations() {
             content: lastMsg.content,
             direction: lastMsg.direction,
             message_type: lastMsg.message_type,
+            thumbnail_url: lastMsg.thumbnail_url || null,
+            media_url: lastMsg.media_url || null,
           } : null,
           lead_analysis: leadAnalysis,
           inbound_count,

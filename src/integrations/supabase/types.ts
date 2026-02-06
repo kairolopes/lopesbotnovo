@@ -1810,10 +1810,15 @@ export type Database = {
           id: string
           is_ai_response: boolean | null
           is_system_message: boolean | null
+          is_view_once: boolean | null
+          media_height: number | null
+          media_mime_type: string | null
           media_url: string | null
+          media_width: number | null
           message_type: string | null
           sent_by: string | null
           status: string | null
+          thumbnail_url: string | null
           wa_message_id: string | null
         }
         Insert: {
@@ -1824,10 +1829,15 @@ export type Database = {
           id?: string
           is_ai_response?: boolean | null
           is_system_message?: boolean | null
+          is_view_once?: boolean | null
+          media_height?: number | null
+          media_mime_type?: string | null
           media_url?: string | null
+          media_width?: number | null
           message_type?: string | null
           sent_by?: string | null
           status?: string | null
+          thumbnail_url?: string | null
           wa_message_id?: string | null
         }
         Update: {
@@ -1838,10 +1848,15 @@ export type Database = {
           id?: string
           is_ai_response?: boolean | null
           is_system_message?: boolean | null
+          is_view_once?: boolean | null
+          media_height?: number | null
+          media_mime_type?: string | null
           media_url?: string | null
+          media_width?: number | null
           message_type?: string | null
           sent_by?: string | null
           status?: string | null
+          thumbnail_url?: string | null
           wa_message_id?: string | null
         }
         Relationships: [

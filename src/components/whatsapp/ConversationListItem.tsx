@@ -52,15 +52,15 @@ function getInteractionStatus(conv: Conversation): 'sem_resposta' | 'aguardando_
   return 'sem_mensagens';
 }
 
-function getMediaPreview(messageType: string | null | undefined): string {
+function getMediaPreview(messageType: string | null | undefined): { icon: string; label: string } {
   switch (messageType) {
-    case 'image': return '📷 Foto';
-    case 'audio': return '🎵 Áudio';
-    case 'video': return '📹 Vídeo';
-    case 'document': return '📄 Documento';
-    case 'sticker': return '🎨 Sticker';
-    case 'location': return '📍 Localização';
-    default: return '📎 Mídia';
+    case 'image': return { icon: '📷', label: 'Foto' };
+    case 'audio': return { icon: '🎵', label: 'Áudio' };
+    case 'video': return { icon: '📹', label: 'Vídeo' };
+    case 'document': return { icon: '📄', label: 'Documento' };
+    case 'sticker': return { icon: '🎨', label: 'Sticker' };
+    case 'location': return { icon: '📍', label: 'Localização' };
+    default: return { icon: '📎', label: 'Mídia' };
   }
 }
 
@@ -93,18 +93,27 @@ export function ConversationListItem({
   
   // Get last message preview
   const getLastMessagePreview = () => {
-    if (!conv.last_message) return conv.phone;
+    if (!conv.last_message) return { text: conv.phone, thumbnailUrl: null };
     
     const msg = conv.last_message;
     const isOutbound = msg.direction === 'outbound';
     const prefix = isOutbound ? 'Você: ' : '';
     
     if (msg.message_type && msg.message_type !== 'text') {
-      return prefix + getMediaPreview(msg.message_type);
+      const media = getMediaPreview(msg.message_type);
+      // For media messages, include caption if present
+      const caption = msg.content && !msg.content.startsWith('[') ? msg.content : '';
+      return { 
+        text: prefix + media.icon + ' ' + (caption || media.label),
+        thumbnailUrl: msg.thumbnail_url || msg.media_url || null,
+        isMedia: true,
+      };
     }
     
-    return prefix + (msg.content || '');
+    return { text: prefix + (msg.content || ''), thumbnailUrl: null, isMedia: false };
   };
+
+  const lastMessagePreview = getLastMessagePreview();
 
   return (
     <motion.div
@@ -195,12 +204,24 @@ export function ConversationListItem({
           
           {/* Second Row: Last message + Badges */}
           <div className="flex items-center justify-between gap-2 mt-0.5">
-            <p className="text-[14px] text-muted-foreground truncate flex-1 flex items-center gap-1">
+            <div className="text-[14px] text-muted-foreground truncate flex-1 flex items-center gap-1.5">
               {conv.last_message?.direction === 'outbound' && (
                 <CheckCheck className="w-4 h-4 flex-shrink-0 text-muted-foreground/60" />
               )}
-              <span className="truncate">{getLastMessagePreview()}</span>
-            </p>
+              {/* Show thumbnail for media messages */}
+              {lastMessagePreview.thumbnailUrl && (
+                <img 
+                  src={lastMessagePreview.thumbnailUrl} 
+                  alt="" 
+                  className="w-4 h-4 rounded-[2px] object-cover flex-shrink-0"
+                  onError={(e) => {
+                    // Hide broken images
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              )}
+              <span className="truncate">{lastMessagePreview.text}</span>
+            </div>
             
             <div className="flex items-center gap-1.5 flex-shrink-0">
               {/* Urgent waiting badge */}
