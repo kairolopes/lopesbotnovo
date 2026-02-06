@@ -1,199 +1,109 @@
 
 
-# Plano: Exibir Fotos de Perfil e Previews de Mídias do WhatsApp
+# Plano: Corrigir Captura de Fotos de Perfil do WhatsApp
 
-## Objetivo
-Implementar a captura e exibição completa de fotos de perfil do WhatsApp e thumbnails/previews das mídias conforme a documentação oficial da Z-API.
+## Problema Identificado
 
-## Análise Atual
+Analisando o banco de dados, detectei que a maioria das conversas tem `profile_photo_url: null`:
 
-### O que a Z-API fornece (documentação oficial):
+| Contato | Foto |
+|---------|------|
+| Vanilda | null |
+| Luzia | null |
+| Ana Silvia | null |
+| Elenice | null |
+| Dr. Alexandre | Tem foto |
+| Adrielly | Tem foto |
 
-**Dados do Contato:**
-- `senderName` - Nome do perfil WhatsApp
-- `senderPhoto` / `photo` - URL da foto de perfil (expira em 30 dias)
-- `senderLid` - ID único do contato
+### Causa Raiz
 
-**Thumbnails de Mídias:**
-- `image.thumbnailUrl` - Preview pequeno da imagem
-- `document.thumbnailUrl` - Preview do documento
-- `location.thumbnailUrl` - Preview do mapa
+Existe um bug no webhook que usa a variavel errada ao atualizar conversas existentes:
 
-### O que está implementado:
-- senderName e senderPhoto estao sendo capturados
-- Fotos de perfil salvas em `profile_photo_url`
-- URLs de mídias principais salvas em `media_url`
+```text
+Linha 229 do webhook (INCORRETO):
+profile_photo_url: senderPhoto || conversation.profile_photo_url
 
-### O que falta:
-- Thumbnails de mídias NAO estao sendo salvos
-- Suporte a stickers nao existe
-- Metadados das mídias (width, height, mimeType) nao estao salvos
+Deveria ser:
+profile_photo_url: profilePhoto || conversation.profile_photo_url
+```
+
+A variavel `profilePhoto` combina ambos os campos da Z-API (`photo || senderPhoto`), mas o codigo usa apenas `senderPhoto` direto.
 
 ---
 
-## Plano de Implementacao
+## Solucao Proposta
 
-### Fase 1: Atualizar Schema do Banco de Dados
+### Fase 1: Corrigir Bug no Webhook
 
-Adicionar novos campos na tabela `whatsapp_messages`:
+Alterar a linha 229 de `zapi-webhook/index.ts`:
 
 ```text
-+------------------------+------------+--------------------------------+
-| Campo                  | Tipo       | Descricao                      |
-+------------------------+------------+--------------------------------+
-| thumbnail_url          | TEXT       | URL do thumbnail da midia      |
-| media_mime_type        | TEXT       | Tipo MIME (image/jpeg, etc)    |
-| media_width            | INTEGER    | Largura da imagem/video        |
-| media_height           | INTEGER    | Altura da imagem/video         |
-| is_view_once           | BOOLEAN    | Mensagem visualizacao unica    |
-+------------------------+------------+--------------------------------+
+// ANTES (bug):
+profile_photo_url: senderPhoto || conversation.profile_photo_url,
+
+// DEPOIS (correto):
+profile_photo_url: profilePhoto || conversation.profile_photo_url,
 ```
 
-### Fase 2: Atualizar o Webhook zapi-webhook
+### Fase 2: Buscar Fotos Existentes via API Z-API
 
-Modificar `supabase/functions/zapi-webhook/index.ts` para:
+Como a Z-API nem sempre envia a foto em todas as mensagens, podemos criar uma funcao para buscar fotos de perfil sob demanda.
 
-1. Extrair thumbnails da Z-API:
-   - `image.thumbnailUrl`
-   - `document.thumbnailUrl`
-   - `location.thumbnailUrl`
+Endpoint Z-API para buscar foto:
+```text
+GET /profile-picture/{phone}
+```
 
-2. Extrair metadados das midias:
-   - `mimeType`, `width`, `height`, `viewOnce`
+Criar edge function `zapi-fetch-profile-picture`:
+- Recebe um telefone
+- Chama a API da Z-API para buscar a foto
+- Atualiza a conversa e o paciente com a foto obtida
 
-3. Adicionar suporte a stickers:
-   - `sticker.stickerUrl`
-   - `sticker.mimeType`
+### Fase 3: Adicionar Botao "Atualizar Foto" na Interface
 
-4. Salvar todos os novos campos na tabela
-
-### Fase 3: Atualizar a Interface (Lista de Conversas)
-
-Modificar `ConversationListItem.tsx`:
-
-1. Exibir foto de perfil (ja implementado)
-2. Mostrar thumbnail da ultima mensagem de midia no preview
-3. Adicionar fallback para foto padrao do WhatsApp
-
-### Fase 4: Atualizar a Interface (Chat/Mensagens)
-
-Atualizar componentes de renderizacao de mensagens para:
-
-1. Usar thumbnails como preview enquanto midia carrega
-2. Exibir indicador de "visualizacao unica"
-3. Mostrar dimensoes corretas das imagens
-4. Renderizar stickers corretamente
+Na PatientDataPanel ou no header do chat, adicionar opcao para forcar a busca da foto de perfil do WhatsApp.
 
 ---
 
-## Codigo Atualizado do Webhook
+## Arquivos a Modificar
 
-Principais alteracoes no `zapi-webhook/index.ts`:
-
-```text
-// Extrair dados completos de imagem
-if (image) {
-  messageContent = image.caption || '[Imagem]';
-  messageType = 'image';
-  mediaUrl = image.imageUrl;
-  thumbnailUrl = image.thumbnailUrl;      // NOVO
-  mediaMimeType = image.mimeType;          // NOVO
-  mediaWidth = image.width;                // NOVO
-  mediaHeight = image.height;              // NOVO
-  isViewOnce = image.viewOnce || false;    // NOVO
-}
-
-// Adicionar suporte a sticker
-if (sticker) {
-  messageContent = '[Sticker]';
-  messageType = 'sticker';
-  mediaUrl = sticker.stickerUrl;
-  mediaMimeType = sticker.mimeType;
-}
-
-// Salvar na tabela com novos campos
-await supabase.from('whatsapp_messages').insert({
-  ...campos_existentes,
-  thumbnail_url: thumbnailUrl,
-  media_mime_type: mediaMimeType,
-  media_width: mediaWidth,
-  media_height: mediaHeight,
-  is_view_once: isViewOnce,
-});
-```
-
----
-
-## Preview Visual das Mudancas
-
-### Lista de Conversas (ConversationListItem)
-```text
-+--------------------------------------------------+
-| [Foto Perfil]  Nome do Contato         12:30     |
-|                [Thumbnail] Legenda...   (1)      |
-+--------------------------------------------------+
-```
-
-### Mensagem de Imagem no Chat
-```text
-+--------------------------------+
-| [Thumbnail carregando...]      |
-|        ou                      |
-| [Imagem completa]              |
-| "Legenda da imagem"            |
-+--------------------------------+
-```
-
----
-
-## Arquivos a Serem Modificados
-
-| Arquivo | Modificacao |
-|---------|-------------|
-| `supabase/functions/zapi-webhook/index.ts` | Capturar thumbnails, stickers e metadados |
-| `src/components/whatsapp/ConversationListItem.tsx` | Exibir thumbnail no preview da mensagem |
-| `src/hooks/useWhatsAppConversations.ts` | Incluir novos campos na query |
-| Componentes de chat (se existirem) | Usar thumbnails na renderizacao |
+| Arquivo | Alteracao |
+|---------|-----------|
+| `supabase/functions/zapi-webhook/index.ts` | Corrigir bug: usar `profilePhoto` em vez de `senderPhoto` |
+| Nova edge function `zapi-fetch-profile-picture/index.ts` | Buscar foto via API Z-API |
+| `src/components/whatsapp/PatientDataPanel.tsx` | Adicionar botao para atualizar foto |
 
 ---
 
 ## Secao Tecnica
 
-### Migracao SQL
+### Correcao do Bug
 
-```sql
-ALTER TABLE whatsapp_messages
-ADD COLUMN thumbnail_url TEXT,
-ADD COLUMN media_mime_type TEXT,
-ADD COLUMN media_width INTEGER,
-ADD COLUMN media_height INTEGER,
-ADD COLUMN is_view_once BOOLEAN DEFAULT FALSE;
+```typescript
+// Linha 227-232 do zapi-webhook/index.ts
+const updateData: any = {
+  profile_name: senderName || conversation.profile_name,
+  profile_photo_url: profilePhoto || conversation.profile_photo_url, // CORRIGIDO
+  unread_count: (conversation.unread_count || 0) + 1,
+  last_message_at: new Date().toISOString(),
+};
 ```
 
-### Campos Z-API Completos Suportados
+### Nova Edge Function para Buscar Foto
 
-```text
-{
-  "senderName": "Nome do Contato",
-  "senderPhoto": "https://pps.whatsapp.net/...",
-  "photo": "https://pps.whatsapp.net/...",
-  "image": {
-    "imageUrl": "https://...",
-    "thumbnailUrl": "https://...",
-    "caption": "Legenda",
-    "mimeType": "image/jpeg",
-    "width": 800,
-    "height": 600,
-    "viewOnce": false
-  },
-  "sticker": {
-    "stickerUrl": "https://...",
-    "mimeType": "image/webp"
-  }
-}
+```typescript
+// zapi-fetch-profile-picture/index.ts
+const response = await fetch(
+  `https://api.z-api.io/instances/${INSTANCE_ID}/token/${TOKEN}/profile-picture/${phone}`,
+  { headers: { 'Client-Token': CLIENT_TOKEN } }
+);
+const data = await response.json();
+// data.link contém a URL da foto
 ```
 
-### Nota sobre Expiracao
+### Notas sobre a Z-API
 
-Conforme documentacao Z-API: URLs de midia expiram em **30 dias**. Para persistir permanentemente, seria necessario baixar e salvar no storage do Lovable Cloud.
+- Fotos de perfil tem URLs que expiram em 30 dias
+- A Z-API pode não enviar a foto em todas as mensagens
+- Usuarios com privacidade restrita podem não ter foto acessível
 
