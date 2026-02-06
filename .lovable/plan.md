@@ -1,127 +1,199 @@
 
 
-# Plano: Correção Completa da Interface do WhatsApp Inbox
+# Plano: Exibir Fotos de Perfil e Previews de Mídias do WhatsApp
 
-## Problemas Identificados na Screenshot
+## Objetivo
+Implementar a captura e exibição completa de fotos de perfil do WhatsApp e thumbnails/previews das mídias conforme a documentação oficial da Z-API.
 
-Analisando a screenshot do usuário, identifiquei os seguintes problemas graves:
+## Análise Atual
 
-### 1. Nomes em Vermelho (Desconfigurado)
-Os nomes das conversas "urgentes" (sem resposta) estão aparecendo em **vermelho**, o que é visualmente agressivo e confuso. No WhatsApp real, os nomes nunca ficam vermelhos.
+### O que a Z-API fornece (documentação oficial):
 
-**Arquivo afetado:** `src/components/whatsapp/ConversationListItem.tsx` (linhas 191-195)
-```typescript
-// PROBLEMA - nomes vermelhos para urgentes
-isUrgent && !isActive ? "text-destructive" : "text-foreground"
-```
+**Dados do Contato:**
+- `senderName` - Nome do perfil WhatsApp
+- `senderPhoto` / `photo` - URL da foto de perfil (expira em 30 dias)
+- `senderLid` - ID único do contato
 
-### 2. Badges de Contagem Muito Altos nas Abas
-As abas estão mostrando números absurdos (466, 500) que representam conversas totais, não conversas do filtro atual. Isso cria confusão visual.
+**Thumbnails de Mídias:**
+- `image.thumbnailUrl` - Preview pequeno da imagem
+- `document.thumbnailUrl` - Preview do documento
+- `location.thumbnailUrl` - Preview do mapa
 
-**Solução:** Limitar a exibição do badge apenas para "Não lidas" e "Aguardando", e mostrar apenas quando há items relevantes.
+### O que está implementado:
+- senderName e senderPhoto estao sendo capturados
+- Fotos de perfil salvas em `profile_photo_url`
+- URLs de mídias principais salvas em `media_url`
 
-### 3. Bordas Vermelhas Pulsantes nos Avatares
-Os avatares de conversas urgentes têm `ring-2 ring-destructive ring-offset-2` que cria um efeito de "alerta" exagerado e polui visualmente a lista.
-
-**Arquivo afetado:** `src/components/whatsapp/ConversationListItem.tsx` (linhas 161-169)
-
-### 4. Layout Geral Confuso
-- Falta de separação clara entre lista e chat
-- Header do chat muito denso com muitos botões
-- Cores de destaque excessivas
-
----
-
-## Solução Proposta
-
-### Mudança 1: Remover Cores Vermelhas dos Nomes
-Os nomes devem ser sempre pretos/brancos (modo claro/escuro), como no WhatsApp real. A urgência deve ser indicada de forma sutil.
-
-**De:**
-```typescript
-isUrgent && !isActive ? "text-destructive" : "text-foreground"
-```
-
-**Para:**
-```typescript
-"text-foreground" // Sempre cor padrão, independente de urgência
-```
-
-### Mudança 2: Remover Bordas Pulsantes dos Avatares
-Remover o efeito de "anel vermelho" que cria confusão visual.
-
-**De:**
-```typescript
-isUrgent && !isActive && "ring-2 ring-destructive ring-offset-2 ring-offset-card"
-```
-
-**Para:**
-```typescript
-// Sem bordas extras - avatar limpo como no WhatsApp
-```
-
-### Mudança 3: Simplificar Indicador de Urgência
-Manter apenas a **barra lateral vermelha sutil** (já existe) e o **badge de tempo de espera**, que são suficientes para indicar urgência sem poluir a interface.
-
-### Mudança 4: Limpar Contadores das Abas
-Mostrar contadores apenas quando faz sentido:
-- "Tudo" - Sem contador
-- "Não lidas" - Contador apenas se > 0
-- "Aguardando" - Contador apenas se > 0
-- "Pacientes" - Sem contador (categoria, não status)
-
-### Mudança 5: Ajustar Cores do Header do Chat
-O header está muito carregado. Simplificar removendo badges desnecessários e agrupando melhor as ações.
+### O que falta:
+- Thumbnails de mídias NAO estao sendo salvos
+- Suporte a stickers nao existe
+- Metadados das mídias (width, height, mimeType) nao estao salvos
 
 ---
 
-## Arquivos a Modificar
+## Plano de Implementacao
 
-| Arquivo | Alterações |
-|---------|------------|
-| `src/components/whatsapp/ConversationListItem.tsx` | Remover cores vermelhas, bordas pulsantes, e simplificar visual |
-| `src/components/whatsapp/WhatsAppTabs.tsx` | Limpar exibição de contadores |
+### Fase 1: Atualizar Schema do Banco de Dados
 
----
+Adicionar novos campos na tabela `whatsapp_messages`:
 
-## Detalhes Técnicos
-
-### ConversationListItem.tsx - Alterações
-
-```typescript
-// Linha 191-195 - Nome sempre na cor padrão
-<span className={cn(
-  "text-[17px] truncate",
-  hasUnread || isUrgent ? "font-semibold" : "font-normal",
-  "text-foreground" // REMOVIDO: isUrgent && !isActive ? "text-destructive"
-)}>
-
-// Linha 161-165 - Avatar sem bordas vermelhas
-<img 
-  src={conv.profile_photo_url} 
-  alt={displayName} 
-  className="w-[50px] h-[50px] rounded-full object-cover"
-  // REMOVIDO: ring-2 ring-destructive...
-/>
-
-// Linha 167-170 - Fallback avatar sem bordas vermelhas
-<div className="w-[50px] h-[50px] rounded-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
-  // REMOVIDO: ring-2 ring-destructive...
-  <span className="text-base font-semibold text-muted-foreground">
-    // REMOVIDO: isUrgent ? "text-destructive"
+```text
++------------------------+------------+--------------------------------+
+| Campo                  | Tipo       | Descricao                      |
++------------------------+------------+--------------------------------+
+| thumbnail_url          | TEXT       | URL do thumbnail da midia      |
+| media_mime_type        | TEXT       | Tipo MIME (image/jpeg, etc)    |
+| media_width            | INTEGER    | Largura da imagem/video        |
+| media_height           | INTEGER    | Altura da imagem/video         |
+| is_view_once           | BOOLEAN    | Mensagem visualizacao unica    |
++------------------------+------------+--------------------------------+
 ```
 
-### WhatsAppTabs.tsx - Ajustes nos Contadores
+### Fase 2: Atualizar o Webhook zapi-webhook
 
-Manter apenas os contadores essenciais e com visual mais limpo seguindo o padrão do WhatsApp.
+Modificar `supabase/functions/zapi-webhook/index.ts` para:
+
+1. Extrair thumbnails da Z-API:
+   - `image.thumbnailUrl`
+   - `document.thumbnailUrl`
+   - `location.thumbnailUrl`
+
+2. Extrair metadados das midias:
+   - `mimeType`, `width`, `height`, `viewOnce`
+
+3. Adicionar suporte a stickers:
+   - `sticker.stickerUrl`
+   - `sticker.mimeType`
+
+4. Salvar todos os novos campos na tabela
+
+### Fase 3: Atualizar a Interface (Lista de Conversas)
+
+Modificar `ConversationListItem.tsx`:
+
+1. Exibir foto de perfil (ja implementado)
+2. Mostrar thumbnail da ultima mensagem de midia no preview
+3. Adicionar fallback para foto padrao do WhatsApp
+
+### Fase 4: Atualizar a Interface (Chat/Mensagens)
+
+Atualizar componentes de renderizacao de mensagens para:
+
+1. Usar thumbnails como preview enquanto midia carrega
+2. Exibir indicador de "visualizacao unica"
+3. Mostrar dimensoes corretas das imagens
+4. Renderizar stickers corretamente
 
 ---
 
-## Resultado Esperado
+## Codigo Atualizado do Webhook
 
-1. **Interface limpa e profissional** - Sem cores vermelhas agressivas
-2. **Legibilidade melhorada** - Nomes sempre em cor padrão
-3. **Indicadores sutis de urgência** - Apenas barra lateral + badge de tempo
-4. **Visual mais próximo do WhatsApp** - Simples e funcional
-5. **Mobile e Desktop otimizados** - Layout responsivo sem elementos excessivos
+Principais alteracoes no `zapi-webhook/index.ts`:
+
+```text
+// Extrair dados completos de imagem
+if (image) {
+  messageContent = image.caption || '[Imagem]';
+  messageType = 'image';
+  mediaUrl = image.imageUrl;
+  thumbnailUrl = image.thumbnailUrl;      // NOVO
+  mediaMimeType = image.mimeType;          // NOVO
+  mediaWidth = image.width;                // NOVO
+  mediaHeight = image.height;              // NOVO
+  isViewOnce = image.viewOnce || false;    // NOVO
+}
+
+// Adicionar suporte a sticker
+if (sticker) {
+  messageContent = '[Sticker]';
+  messageType = 'sticker';
+  mediaUrl = sticker.stickerUrl;
+  mediaMimeType = sticker.mimeType;
+}
+
+// Salvar na tabela com novos campos
+await supabase.from('whatsapp_messages').insert({
+  ...campos_existentes,
+  thumbnail_url: thumbnailUrl,
+  media_mime_type: mediaMimeType,
+  media_width: mediaWidth,
+  media_height: mediaHeight,
+  is_view_once: isViewOnce,
+});
+```
+
+---
+
+## Preview Visual das Mudancas
+
+### Lista de Conversas (ConversationListItem)
+```text
++--------------------------------------------------+
+| [Foto Perfil]  Nome do Contato         12:30     |
+|                [Thumbnail] Legenda...   (1)      |
++--------------------------------------------------+
+```
+
+### Mensagem de Imagem no Chat
+```text
++--------------------------------+
+| [Thumbnail carregando...]      |
+|        ou                      |
+| [Imagem completa]              |
+| "Legenda da imagem"            |
++--------------------------------+
+```
+
+---
+
+## Arquivos a Serem Modificados
+
+| Arquivo | Modificacao |
+|---------|-------------|
+| `supabase/functions/zapi-webhook/index.ts` | Capturar thumbnails, stickers e metadados |
+| `src/components/whatsapp/ConversationListItem.tsx` | Exibir thumbnail no preview da mensagem |
+| `src/hooks/useWhatsAppConversations.ts` | Incluir novos campos na query |
+| Componentes de chat (se existirem) | Usar thumbnails na renderizacao |
+
+---
+
+## Secao Tecnica
+
+### Migracao SQL
+
+```sql
+ALTER TABLE whatsapp_messages
+ADD COLUMN thumbnail_url TEXT,
+ADD COLUMN media_mime_type TEXT,
+ADD COLUMN media_width INTEGER,
+ADD COLUMN media_height INTEGER,
+ADD COLUMN is_view_once BOOLEAN DEFAULT FALSE;
+```
+
+### Campos Z-API Completos Suportados
+
+```text
+{
+  "senderName": "Nome do Contato",
+  "senderPhoto": "https://pps.whatsapp.net/...",
+  "photo": "https://pps.whatsapp.net/...",
+  "image": {
+    "imageUrl": "https://...",
+    "thumbnailUrl": "https://...",
+    "caption": "Legenda",
+    "mimeType": "image/jpeg",
+    "width": 800,
+    "height": 600,
+    "viewOnce": false
+  },
+  "sticker": {
+    "stickerUrl": "https://...",
+    "mimeType": "image/webp"
+  }
+}
+```
+
+### Nota sobre Expiracao
+
+Conforme documentacao Z-API: URLs de midia expiram em **30 dias**. Para persistir permanentemente, seria necessario baixar e salvar no storage do Lovable Cloud.
 
